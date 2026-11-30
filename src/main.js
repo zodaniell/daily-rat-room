@@ -5,7 +5,7 @@ import { initRegistry, interactables } from './scene/builders.js';
 import { buildBase, DOOR_POS } from './scene/base.js';
 import { createStage, createKeyMesh, createHintArrow, createRoomRat } from './scene/stage.js';
 import { createParticles } from './scene/particles.js';
-import { THEME_MODULES } from './themes/index.js';
+import { THEME_MODULES, READY_THEME_IDS } from './themes/index.js';
 import { applyOutfit } from './rat/outfits.js';
 import { ensureAudio, sfx, isMuted, setMuted } from './audio/sfx.js';
 import { initMusic, startMusic, applyMute } from './audio/music.js';
@@ -35,7 +35,9 @@ const roomNumber =
   Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - LAUNCH) / 86400000) + 1;
 const weekday = today.getDay();
 
-const room = generateRoom(todayKey, difficultyFor(weekday));
+const room = generateRoom(todayKey, difficultyFor(weekday), READY_THEME_IDS);
+const previewTheme = override ? new URLSearchParams(location.search).get('theme') : null;
+if (previewTheme && THEMES[previewTheme] && THEME_MODULES[previewTheme]) room.theme = previewTheme;
 const THEME = THEMES[room.theme];
 const THEME_MODULE = THEME_MODULES[room.theme];
 initState(room, THEME_MODULE.layout.ratStart.rotation ?? 0);

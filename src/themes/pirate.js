@@ -113,4 +113,4 @@ export function buildPirate({ THEME, layout: L }) {
   register('hideC', crates, { type: 'hide', sparkleY: 2.0 });
 }
 
-export const pirateTheme = { layout, camera, lighting, music, build: buildPirate };
+export const pirateTheme = { ready: true, layout, camera, lighting, music, build: buildPirate };

@@ -15,6 +15,7 @@ export function validateTheme(theme, key = 'theme') {
   const err = (m) => errors.push(`${key}: ${m}`);
   if (!theme || typeof theme !== 'object') return [`${key}: not an object`];
   if (typeof theme.build !== 'function') err('build must be a function');
+  if (typeof theme.ready !== 'boolean') err('ready must be a boolean');
   const layout = theme.layout;
   if (!layout || typeof layout !== 'object') {
     err('layout missing');

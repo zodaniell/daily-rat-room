@@ -102,4 +102,4 @@ export function buildPantry({ THEME, layout: L }) {
   register('hideC', pumpkin, { type: 'hide', sparkleY: 1.6 });
 }
 
-export const pantryTheme = { layout, camera, lighting, music, build: buildPantry };
+export const pantryTheme = { ready: true, layout, camera, lighting, music, build: buildPantry };

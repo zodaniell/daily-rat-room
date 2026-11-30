@@ -112,4 +112,4 @@ export function buildLab({ THEME, layout: L }) {
   register('hideC', cage, { type: 'hide', sparkleY: 1.5 });
 }
 
-export const labTheme = { layout, camera, lighting, music, build: buildLab };
+export const labTheme = { ready: true, layout, camera, lighting, music, build: buildLab };

@@ -1,5 +1,6 @@
 import { xmur3, mulberry32, shuffle } from './seed.js';
 import { THEMES, THEME_KEYS } from '../themes/data.js';
+import { themeForDate } from '../themes/pick.js';
 
 export const CLUE_IDS = ['clue1', 'clue2', 'clue3'];
 export const HIDE_IDS = ['hideA', 'hideB', 'hideC'];
@@ -30,10 +31,11 @@ export function isSolvable(room) {
   return true;
 }
 
-export function generateRoom(key, difficulty) {
+export function generateRoom(key, difficulty, readyIds = THEME_KEYS) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const rand = mulberry32(xmur3(`${key}#${attempt}`)());
-    const theme = THEME_KEYS[Math.floor(rand() * THEME_KEYS.length)];
+    rand();
+    const theme = themeForDate(key, readyIds);
     const order = shuffle(['code', 'pattern', 'item'], rand);
     const code = [0, 1, 2].map(() => Math.floor(rand() * 10));
     const clues = {};

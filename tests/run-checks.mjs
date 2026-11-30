@@ -8,6 +8,7 @@ import { difficultyFor, mulberry32, xmur3 } from '../src/core/seed.js';
 import { register } from 'node:module';
 import { buildMelody } from '../src/audio/music.js';
 import { validateTheme } from '../src/themes/contract.js';
+import { themeForDate, dayNumber } from '../src/themes/pick.js';
 import { layoutCamera } from '../src/scene/camera.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -77,6 +78,41 @@ for (const key of THEME_FILES) {
   if (errors.length) fail(`theme contract violated\n${errors.join('\n')}`);
 }
 console.log(`themes valid: ${THEME_FILES.length}`);
+
+const { THEME_MODULES, READY_THEME_IDS } = await import('../src/themes/index.js');
+for (const key of THEME_FILES) {
+  if (typeof THEME_MODULES[key].ready !== 'boolean') fail(`theme ${key} ready flag must be a boolean`);
+  if (THEME_MODULES[key].ready !== true) fail(`theme ${key} should be ready`);
+}
+if (READY_THEME_IDS.length !== THEME_FILES.length) fail('READY_THEME_IDS does not list the four ready themes');
+
+const addDays = (n) => {
+  const d = new Date(Date.UTC(2026, 0, 1 + n));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+};
+const allIds = ['kitchen', 'lab', 'pantry', 'pirate', 'garage', 'attic', 'library', 'garden', 'arcade', 'beach', 'castle'];
+for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+  const ids = allIds.slice(0, k);
+  const seq = Array.from({ length: 366 }, (_, i) => themeForDate(addDays(i), ids));
+  const again = Array.from({ length: 366 }, (_, i) => themeForDate(addDays(i), ids.slice().reverse()));
+  if (JSON.stringify(seq) !== JSON.stringify(again)) fail(`theme pick depends on id order for ${k} themes`);
+  const counts = Object.fromEntries(ids.map((id) => [id, 0]));
+  for (const t of seq) {
+    if (!(t in counts)) fail(`picked unknown theme ${t}`);
+    counts[t]++;
+  }
+  const expected = 366 / k;
+  for (const id of ids) {
+    if (counts[id] < Math.floor(expected) - 1 || counts[id] > Math.ceil(expected) + 1) fail(`uneven spread for ${k} themes: ${id} ${counts[id]} vs ${expected.toFixed(2)}`);
+  }
+  if (k > 1) {
+    for (let i = 1; i < seq.length; i++) {
+      if (seq[i] === seq[i - 1]) fail(`theme repeats on consecutive days ${addDays(i - 1)} and ${addDays(i)} with ${k} themes`);
+    }
+  }
+}
+if (dayNumber('2026-01-02') - dayNumber('2026-01-01') !== 1) fail('dayNumber not consecutive');
+console.log('theme picker: 366 days x 1-11 themes even, no repeats, deterministic');
 
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 const todayLayout = (w, h) => {

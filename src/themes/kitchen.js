@@ -104,4 +104,4 @@ export function buildKitchen({ THEME, layout: L }) {
   register('hideC', sack, { type: 'hide', sparkleY: 1.7 });
 }
 
-export const kitchenTheme = { layout, camera, lighting, music, build: buildKitchen };
+export const kitchenTheme = { ready: true, layout, camera, lighting, music, build: buildKitchen };
