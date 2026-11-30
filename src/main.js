@@ -87,7 +87,7 @@ function startPlaying() {
 }
 
 function init() {
-  ({ lightMats, lanterns, doorPivot } = buildBase({ THEME, scene, layout: THEME_MODULE.layout }));
+  ({ lightMats, lanterns, doorPivot } = buildBase({ THEME, scene, layout: THEME_MODULE.layout, custom: THEME_MODULE.base }));
   THEME_MODULE.build({ THEME, layout: THEME_MODULE.layout });
   const roomRat = createRoomRat(scene, THEME_MODULE.layout.ratStart);
   rat = roomRat.rat;

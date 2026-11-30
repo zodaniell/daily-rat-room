@@ -19,7 +19,7 @@ const MAX_GRID = 32;
 
 const params = new URLSearchParams(location.search);
 const only = params.get('theme');
-const themeIds = only ? READY_THEME_IDS.filter((id) => id === only) : READY_THEME_IDS;
+const themeIds = only ? Object.keys(THEME_MODULES).filter((id) => id === only) : READY_THEME_IDS;
 
 const isShown = (o) => {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
@@ -34,7 +34,7 @@ function buildTheme(id) {
   const canvas = document.createElement('canvas');
   const stage = createStage({ $: () => canvas, THEME, themeModule: mod, onResize: () => {} });
   initRegistry(THEME);
-  buildBase({ THEME, scene: stage.scene, layout: mod.layout });
+  buildBase({ THEME, scene: stage.scene, layout: mod.layout, custom: mod.base });
   mod.build({ THEME, layout: mod.layout });
   createKeyMesh(stage.scene);
   createHintArrow(stage.scene);
