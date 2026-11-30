@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../core/seed.js';
-import { pickMeshes } from '../scene/builders.js';
+import { pickMeshes, padTap, interactables } from '../scene/builders.js';
 import { closet, preview } from '../ui/closet.js';
 import { padKey, closePad } from '../puzzles/code.js';
 import { patPress, closePattern } from '../puzzles/pattern.js';
@@ -13,7 +13,11 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(pickMeshes, false);
-    return hits.length ? { id: hits[0].object.userData.pickId, point: hits[0].point } : null;
+    if (hits.length) return { id: hits[0].object.userData.pickId, point: hits[0].point };
+    const id = padTap(e.clientX - r.left, e.clientY - r.top, camera, r.width, r.height);
+    if (!id) return null;
+    const root = interactables.get(id).root;
+    return { id, point: root.getWorldPosition(new THREE.Vector3()) };
   }
 
   let drag = null;

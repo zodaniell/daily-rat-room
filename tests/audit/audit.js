@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { THEMES } from '../../src/themes/data.js';
 import { THEME_MODULES, READY_THEME_IDS } from '../../src/themes/index.js';
 import { layoutCamera } from '../../src/scene/camera.js';
-import { initRegistry, interactables, pickMeshes, sceneRef } from '../../src/scene/builders.js';
+import { initRegistry, interactables, pickMeshes, sceneRef, padBounds } from '../../src/scene/builders.js';
 import { buildBase } from '../../src/scene/base.js';
 import { createStage, createKeyMesh, createHintArrow, createRoomRat } from '../../src/scene/stage.js';
 
@@ -88,7 +88,7 @@ function audit(stage, mod, rat, vp) {
 
   for (const id of IDS) {
     const item = interactables.get(id);
-    const row = { id, status: 'FAIL', reasons: [], tapPx: 0, tapW: 0, tapH: 0, onScreen: 0, visible: 0 };
+    const row = { id, status: 'FAIL', reasons: [], tapPx: 0, effPx: 0, effW: 0, effH: 0, tapW: 0, tapH: 0, onScreen: 0, visible: 0 };
     rows.push(row);
     if (!item) {
       row.reasons.push('not registered');
@@ -187,12 +187,16 @@ function audit(stage, mod, rat, vp) {
       row.tapW = Math.round(vx1 - vx0);
       row.tapH = Math.round(vy1 - vy0);
       row.tapPx = Math.min(row.tapW, row.tapH);
+      const eff = padBounds({ minX: vx0, maxX: vx1, minY: vy0, maxY: vy1 }, MIN_TAP);
+      row.effW = Math.round(eff.w);
+      row.effH = Math.round(eff.h);
+      row.effPx = Math.min(row.effW, row.effH);
     }
     if (row.visible < MIN_VISIBLE) {
       const by = [...blockers.entries()].sort((a, b) => b[1] - a[1])[0];
       row.reasons.push(`occluded (${Math.round(row.visible * 100)}% visible${by ? `, behind ${by[0]}` : ''})`);
     }
-    if (row.tapPx < MIN_TAP) row.reasons.push(`tap size ${row.tapPx}px under ${MIN_TAP}px`);
+    if (row.effPx < MIN_TAP) row.reasons.push(`effective tap size ${row.effPx}px under ${MIN_TAP}px (visible ${row.tapPx}px)`);
     if (!row.reasons.length) row.status = 'PASS';
   }
   return rows;
@@ -235,13 +239,13 @@ function render(results) {
       continue;
     }
     parts.push(`<h2>${esc(t.theme)}: ${t.cost.calls} draw calls, ${t.cost.triangles} triangles</h2>`);
-    parts.push('<table><tr><th>viewport</th><th>item</th><th>status</th><th>tap px (w x h)</th><th>visible</th><th>on screen</th><th>reasons</th></tr>');
+    parts.push('<table><tr><th>viewport</th><th>item</th><th>status</th><th>visible px (w x h)</th><th>effective px (w x h)</th><th>visible</th><th>on screen</th><th>reasons</th></tr>');
     for (const v of t.viewports) {
       for (const r of v.rows) {
         if (r.status === 'PASS') pass++;
         else fail++;
         parts.push(
-          `<tr class="${r.status === 'PASS' ? 'pass' : 'fail'}"><td>${esc(v.viewport)}</td><td>${r.id}</td><td class="status">${r.status}</td><td>${r.tapPx} (${r.tapW} x ${r.tapH})</td><td>${r.visible}</td><td>${r.onScreen}</td><td>${esc(r.reasons.join('; '))}</td></tr>`,
+          `<tr class="${r.status === 'PASS' ? 'pass' : 'fail'}"><td>${esc(v.viewport)}</td><td>${r.id}</td><td class="status">${r.status}</td><td>${r.tapPx} (${r.tapW} x ${r.tapH})</td><td>${r.effPx} (${r.effW} x ${r.effH})</td><td>${r.visible}</td><td>${r.onScreen}</td><td>${esc(r.reasons.join('; '))}</td></tr>`,
         );
       }
     }

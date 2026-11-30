@@ -86,3 +86,74 @@ export function register(id, root, { type, sparkleY = null }) {
   const label = THEME.clues[id]?.label ?? THEME.hides[id]?.label ?? extra[id] ?? id;
   interactables.set(id, { id, root, type, label, sparkle, sparkleY: sparkleY ?? 1, pop: -1, seen: false });
 }
+
+export const MIN_TAP_PX = 40;
+const boundsBox = new THREE.Box3();
+const boundsCorner = new THREE.Vector3();
+
+const meshShown = (o) => {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+};
+
+export function projectBounds(meshes, camera, width, height) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let behind = false;
+  for (const m of meshes) {
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    boundsBox.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+    for (let i = 0; i < 8; i++) {
+      boundsCorner.set(i & 1 ? boundsBox.max.x : boundsBox.min.x, i & 2 ? boundsBox.max.y : boundsBox.min.y, i & 4 ? boundsBox.max.z : boundsBox.min.z);
+      boundsCorner.applyMatrix4(camera.matrixWorldInverse);
+      if (boundsCorner.z > -camera.near) {
+        behind = true;
+        continue;
+      }
+      boundsCorner.applyMatrix4(camera.projectionMatrix);
+      const sx = (boundsCorner.x * 0.5 + 0.5) * width;
+      const sy = (-boundsCorner.y * 0.5 + 0.5) * height;
+      minX = Math.min(minX, sx);
+      maxX = Math.max(maxX, sx);
+      minY = Math.min(minY, sy);
+      maxY = Math.max(maxY, sy);
+    }
+  }
+  if (!Number.isFinite(minX)) return { box: null, behind };
+  return { box: { minX, minY, maxX, maxY }, behind };
+}
+
+export function padBounds(b, minPx = MIN_TAP_PX) {
+  const cx = (b.minX + b.maxX) / 2;
+  const cy = (b.minY + b.maxY) / 2;
+  const hw = Math.max(b.maxX - b.minX, minPx) / 2;
+  const hh = Math.max(b.maxY - b.minY, minPx) / 2;
+  return { minX: cx - hw, maxX: cx + hw, minY: cy - hh, maxY: cy + hh, cx, cy, w: hw * 2, h: hh * 2 };
+}
+
+export function padTap(x, y, camera, width, height, minPx = MIN_TAP_PX) {
+  const groups = new Map();
+  for (const m of pickMeshes) {
+    if (!meshShown(m)) continue;
+    const id = m.userData.pickId;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(m);
+  }
+  let best = null;
+  let bestD = Infinity;
+  for (const [id, meshes] of groups) {
+    const { box, behind } = projectBounds(meshes, camera, width, height);
+    if (!box || behind) continue;
+    if (box.maxX - box.minX >= minPx && box.maxY - box.minY >= minPx) continue;
+    const p = padBounds(box, minPx);
+    if (x < p.minX || x > p.maxX || y < p.minY || y > p.maxY) continue;
+    const d = Math.hypot(x - p.cx, y - p.cy);
+    if (d < bestD) {
+      bestD = d;
+      best = id;
+    }
+  }
+  return best;
+}
