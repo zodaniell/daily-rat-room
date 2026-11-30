@@ -4,46 +4,12 @@ import { getAudioContext, isMuted, setNoteFreq } from './sfx.js';
 export const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const MUSIC_VOL = 0.6;
 
-export const MUSIC = {
-  kitchen: {
-    bpm: 112, spb: 16, root: 60, reg: 12, third: 4, swing: 0.2,
-    scale: [0, 2, 4, 7, 9],
-    prog: [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]],
-    bass: { 0: 'r', 6: 'f', 8: 'r', 12: 'f' },
-    lead: { type: 'triangle', cut: 3400, attack: 0.008, len: 1.6, vol: 0.11 },
-    density: 0.62, kick: [0, 8], hat: [2, 6, 10, 14], arp: [0, 3, 6, 9, 12], pad: 0.03,
-  },
-  lab: {
-    bpm: 122, spb: 16, root: 57, reg: 12, third: 3, swing: 0,
-    scale: [0, 3, 5, 7, 10],
-    prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-2, 2, 5]],
-    bass: { 0: 'r', 2: 'r', 4: 'r', 6: 'r', 8: 'r', 10: 'r', 12: 'r', 14: 'r' },
-    lead: { type: 'square', cut: 1700, attack: 0.005, len: 1.2, vol: 0.06 },
-    density: 0.7, kick: [0, 4, 8, 12], hat: [2, 6, 10, 14], arp: [0, 2, 4, 6, 8, 10, 12, 14], pad: 0.025,
-  },
-  pantry: {
-    bpm: 84, spb: 16, root: 62, reg: 24, third: 3, swing: 0,
-    scale: [0, 2, 3, 5, 7, 8, 11],
-    prog: [[0, 3, 7], [-4, 0, 3], [5, 8, 12], [7, 11, 14]],
-    bass: { 0: 'r', 8: 'f' },
-    lead: { type: 'sine', cut: 5200, attack: 0.004, len: 3.2, vol: 0.12, partial: 2 },
-    density: 0.5, kick: [], hat: [], arp: [0, 4, 8, 12], pad: 0.04,
-  },
-  pirate: {
-    bpm: 128, spb: 12, root: 57, reg: 12, third: 3, swing: 0,
-    scale: [0, 2, 3, 5, 7, 8, 10],
-    prog: [[0, 3, 7], [-2, 2, 5], [0, 3, 7], [-5, -1, 2]],
-    bass: { 0: 'r', 4: 'f', 8: 'f' },
-    lead: { type: 'sawtooth', cut: 1500, attack: 0.03, len: 2.2, vol: 0.055 },
-    density: 0.55, kick: [0], hat: [4, 8], arp: [0, 4, 8], pad: 0.03,
-  },
-};
 let MUS = null;
 let dateKeyValue = '';
 let getStep = () => 0;
 
-export function initMusic({ theme, dateKey, step }) {
-  MUS = MUSIC[theme];
+export function initMusic({ themeMusic, dateKey, step }) {
+  MUS = themeMusic;
   dateKeyValue = dateKey;
   getStep = step;
   setNoteFreq(lanternFreq);

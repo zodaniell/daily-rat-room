@@ -4,8 +4,9 @@ export const HINT_PENALTY = 30;
 
 let currentRoom = null;
 
-export function initState(room) {
+export function initState(room, ratYaw = 0) {
   currentRoom = room;
+  state.ratYaw = ratYaw;
 }
 
 export const state = {
@@ -23,7 +24,7 @@ export const state = {
   doorT: 0,
   escapeT: 0,
   escapeFrom: new THREE.Vector3(),
-  ratYaw: 0.6,
+  ratYaw: 0,
   hopT: -1,
   entered: [],
   found: new Set(),

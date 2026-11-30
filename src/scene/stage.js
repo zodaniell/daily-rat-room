@@ -91,11 +91,11 @@ export function createHintArrow(scene) {
   return hintArrow;
 }
 
-export function createRoomRat(scene) {
+export function createRoomRat(scene, start) {
   const ratModel = createRatModel();
   const rat = ratModel.rat;
-  rat.position.set(0.4, 0.05, 1.3);
-  rat.rotation.y = 0.6;
+  rat.position.set(start.position[0], start.position[1], start.position[2]);
+  rat.rotation.y = start.rotation ?? 0;
   scene.add(rat);
   return { ratModel, rat, ratParts: ratModel.ratParts };
 }

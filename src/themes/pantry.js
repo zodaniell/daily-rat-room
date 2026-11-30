@@ -1,8 +1,31 @@
 import * as THREE from 'three';
 import { mat, mesh, rbox, sphere, cyl, grp, canvasTexture, planeWithTexture, register } from '../scene/builders.js';
+import { placeSlot } from './contract.js';
 
-export function buildPantry({ THEME }) {
-  const shelf = grp(-2.9, 0, -3.1);
+const layout = {
+  clue1: { position: [-2.9, 0, -3.1] },
+  clue2: { position: [-2.5, 1.17, 0.4] },
+  clue3: { position: [-0.5, 2.8, -3.9] },
+  hideA: { position: [-3.35, 1.17, 2.7] },
+  hideB: { position: [0.4, 0, 1.3] },
+  hideC: { position: [3.35, 0, -1.7] },
+  note: { position: [2.4, 0.03, 2.3] },
+  board: { position: [-3.93, 2.75, 1.7] },
+  door: { position: [2.4, 0, -3.86] },
+  ratStart: { position: [0.4, 0.05, 1.3], rotation: 0.6 },
+};
+
+const music = {
+  bpm: 84, spb: 16, root: 62, reg: 24, third: 3, swing: 0,
+  scale: [0, 2, 3, 5, 7, 8, 11],
+  prog: [[0, 3, 7], [-4, 0, 3], [5, 8, 12], [7, 11, 14]],
+  bass: { 0: 'r', 8: 'f' },
+  lead: { type: 'sine', cut: 5200, attack: 0.004, len: 3.2, vol: 0.12, partial: 2 },
+  density: 0.5, kick: [], hat: [], arp: [0, 4, 8, 12], pad: 0.04,
+};
+
+export function buildPantry({ THEME, layout: L }) {
+  const shelf = placeSlot(grp(), L.clue1);
   const wood = mat(0x6d4c41);
   mesh(rbox(0.12, 3.6, 0.9, 0.04), wood, -0.8, 1.8, 0, shelf);
   mesh(rbox(0.12, 3.6, 0.9, 0.04), wood, 0.8, 1.8, 0, shelf);
@@ -19,7 +42,7 @@ export function buildPantry({ THEME }) {
   });
   register('clue1', shelf, { type: 'clue', sparkleY: 4.1 });
 
-  const ghostJar = grp(-2.5, 1.17, 0.4);
+  const ghostJar = placeSlot(grp(), L.clue2);
   mesh(cyl(0.38, 0.38, 0.8, 18), mat(0xdff6ff, { transparent: true, opacity: 0.3, roughness: 0.15 }), -0.2, 0.4, 0, ghostJar);
   mesh(cyl(0.2, 0.3, 0.38, 14), mat(0xffffff, { emissive: 0x9a9acb, emissiveIntensity: 0.5 }), -0.2, 0.3, 0, ghostJar);
   mesh(sphere(0.2, 14, 10), mat(0xffffff, { emissive: 0x9a9acb, emissiveIntensity: 0.5 }), -0.2, 0.55, 0, ghostJar);
@@ -45,12 +68,12 @@ export function buildPantry({ THEME }) {
     x.ellipse(w / 2, h / 2 + 40, 12, 18, 0, 0, Math.PI * 2);
     x.fill();
   });
-  const portrait = grp(-0.5, 2.8, -3.9);
+  const portrait = placeSlot(grp(), L.clue3);
   mesh(rbox(1.2, 1.55, 0.08, 0.04), mat(THEME.frame, { metalness: 0.3, roughness: 0.5 }), 0, 0, 0, portrait);
   planeWithTexture(1.0, 1.33, portraitTex, portrait, 0, 0, 0.05);
   register('clue3', portrait, { type: 'clue', sparkleY: 1.2 });
 
-  const cauldron = grp(-3.35, 1.17, 2.7);
+  const cauldron = placeSlot(grp(), L.hideA);
   mesh(sphere(0.5, 20, 14), mat(0x2b2540, { roughness: 0.5 }), 0, 0.42, 0, cauldron).scale.set(1, 0.85, 1);
   const rim = mesh(new THREE.TorusGeometry(0.42, 0.06, 10, 24), mat(0x3d3560), 0, 0.72, 0, cauldron);
   rim.rotation.x = Math.PI / 2;
@@ -58,10 +81,12 @@ export function buildPantry({ THEME }) {
   [-0.35, 0.35].forEach((lx) => mesh(cyl(0.05, 0.05, 0.22, 8), mat(0x2b2540), lx, 0.08, 0.2, cauldron));
   register('hideA', cauldron, { type: 'hide', sparkleY: 1.3 });
 
-  const pumpkin = grp(3.35, 0, -1.7);
+  const pumpkin = placeSlot(grp(), L.hideC);
   mesh(sphere(0.55, 20, 14), mat(0xff8f2f), 0, 0.5, 0, pumpkin).scale.set(1.1, 0.88, 1.1);
   mesh(cyl(0.07, 0.09, 0.22, 8), mat(0x4f8f3f), 0, 1.04, 0, pumpkin);
   [-0.2, 0.2].forEach((ex) => mesh(new THREE.ConeGeometry(0.1, 0.16, 3), mat(0x3a1f12), ex, 0.62, 0.52, pumpkin));
   mesh(rbox(0.36, 0.1, 0.06, 0.03), mat(0x3a1f12), 0, 0.36, 0.55, pumpkin);
   register('hideC', pumpkin, { type: 'hide', sparkleY: 1.6 });
 }
+
+export const pantryTheme = { layout, music, build: buildPantry };

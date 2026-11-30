@@ -9,12 +9,13 @@ import { finish } from './gameplay.js';
 
 export const shortest = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const easeInOut = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
-const ESCAPE_TO = new THREE.Vector3(DOOR_POS.x, 0.05, -4.3);
+const ESCAPE_TO = new THREE.Vector3();
 
 export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts, particles }) {
   let time = 0;
   const clock = new THREE.Clock();
   const lookTarget = new THREE.Vector3();
+  ESCAPE_TO.set(DOOR_POS.x, 0.05, -4.3);
 
   function update(dt) {
     time += dt;

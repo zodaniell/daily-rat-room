@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { computeRooms, computeMelodies } from './golden/compute.mjs';
 import { generateRoom, isSolvable } from '../src/core/generation.js';
 import { difficultyFor, mulberry32, xmur3 } from '../src/core/seed.js';
-import { buildMelody, MUSIC } from '../src/audio/music.js';
+import { register } from 'node:module';
+import { buildMelody } from '../src/audio/music.js';
+import { validateTheme } from '../src/themes/contract.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = (msg) => {
@@ -31,6 +33,23 @@ for (const f of files) {
 }
 console.log(`syntax ok: ${files.length} files`);
 
+const threeNames = new Set(['Object3D']);
+for (const f of files.filter((f) => f.includes(`${path.sep}src${path.sep}`))) {
+  for (const m of fs.readFileSync(f, 'utf8').matchAll(/THREE\.([A-Za-z0-9_]+)/g)) threeNames.add(m[1]);
+}
+const stubSource = [...threeNames].map((n) => `export class ${n} { constructor() {} }`).join('\n') + '\nexport class RoundedBoxGeometry { constructor() {} }\n';
+const hooks = `
+export async function resolve(specifier, context, next) {
+  if (specifier === 'three' || specifier.startsWith('three/')) return { url: 'three-stub:' + specifier, shortCircuit: true };
+  return next(specifier, context);
+}
+export async function load(url, context, next) {
+  if (url.startsWith('three-stub:')) return { format: 'module', source: ${JSON.stringify(stubSource)}, shortCircuit: true };
+  return next(url, context);
+}
+`;
+register(`data:text/javascript,${encodeURIComponent(hooks)}`);
+
 const golden = (name) => JSON.parse(fs.readFileSync(path.join(root, 'tests/golden', name), 'utf8'));
 
 const rooms = computeRooms({ generateRoom, difficultyFor });
@@ -48,6 +67,17 @@ rooms.forEach((r) => {
 });
 console.log(`all ${rooms.length} rooms solvable`);
 
+const THEME_FILES = ['kitchen', 'lab', 'pantry', 'pirate'];
+const registered = {};
+for (const key of THEME_FILES) {
+  const mod = await import(`../src/themes/${key}.js`);
+  registered[key] = mod[`${key}Theme`];
+  const errors = validateTheme(registered[key], key);
+  if (errors.length) fail(`theme contract violated\n${errors.join('\n')}`);
+}
+console.log(`themes valid: ${THEME_FILES.length}`);
+
+const MUSIC = Object.fromEntries(THEME_FILES.map((k) => [k, registered[k].music]));
 const melodies = computeMelodies({ buildMelody, MUSIC, mulberry32, xmur3 });
 const goldenMelodies = golden('melodies.json');
 for (const theme of Object.keys(goldenMelodies)) {

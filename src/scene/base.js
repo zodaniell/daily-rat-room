@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { mat, mesh, rbox, sphere, cyl, grp, canvasTexture, planeWithTexture, register, interactables } from './builders.js';
+import { placeSlot } from '../themes/contract.js';
 import { PATTERN_COLORS, PATTERN_GLYPHS, LANTERN_IDLE } from '../puzzles/pattern.js';
 
 export const DOOR_POS = new THREE.Vector3(2.4, 0, -3.86);
 
-export function buildBase({ THEME, scene }) {
+export function buildBase({ THEME, scene, layout }) {
+  DOOR_POS.set(layout.door.position[0], layout.door.position[1], layout.door.position[2]);
   const lightMats = [];
   const lanterns = [];
   const floorTex = canvasTexture(256, 256, (x, w) => {
@@ -33,7 +35,7 @@ export function buildBase({ THEME, scene }) {
   exitLight.position.set(DOOR_POS.x, 1.6, -3.985);
   scene.add(exitLight);
 
-  const door = grp(DOOR_POS.x, 0, DOOR_POS.z);
+  const door = placeSlot(grp(), layout.door);
   const doorPivot = grp(-0.9, 0, 0, door);
   mesh(rbox(1.8, 3.2, 0.1, 0.06), mat(THEME.door[0]), 0.9, 1.6, 0, doorPivot);
   mesh(rbox(1.4, 0.9, 0.04, 0.05), mat(THEME.door[1]), 0.9, 2.3, 0.06, doorPivot);
@@ -50,12 +52,12 @@ export function buildBase({ THEME, scene }) {
   register('door', door, { type: 'door', sparkleY: 3.8 });
   interactables.get('door').sparkle.position.x = -0.2;
 
-  const table = grp(-2.5, 0, 0.4);
+  const table = grp(layout.clue2.position[0], 0, layout.clue2.position[2]);
   mesh(rbox(1.9, 0.14, 1.9, 0.06), mat(THEME.table), 0, 1.1, 0, table);
   [[-0.78, -0.78], [0.78, -0.78], [-0.78, 0.78], [0.78, 0.78]].forEach(([lx, lz]) => {
     mesh(cyl(0.08, 0.08, 1.1, 10), mat(THEME.tableLeg), lx, 0.55, lz, table);
   });
-  const counter = grp(-3.35, 0, 2.7);
+  const counter = grp(layout.hideA.position[0], 0, layout.hideA.position[2]);
   mesh(rbox(1.3, 1.1, 1.8, 0.08), mat(THEME.counter), 0, 0.55, 0, counter);
   mesh(rbox(1.36, 0.1, 1.86, 0.04), mat(THEME.counterTop), 0, 1.12, 0, counter);
 
@@ -71,7 +73,7 @@ export function buildBase({ THEME, scene }) {
   win.add(moon);
   register('window', win, { type: 'flavor' });
 
-  const rug = grp(0.4, 0, 1.3);
+  const rug = placeSlot(grp(), layout.hideB);
   mesh(cyl(1.7, 1.7, 0.05, 36), mat(THEME.rug[0]), 0, 0.025, 0, rug);
   mesh(cyl(1.2, 1.2, 0.06, 36), mat(THEME.rug[1]), 0, 0.03, 0, rug);
   register('hideB', rug, { type: 'hide', sparkleY: 0.9 });
@@ -88,14 +90,14 @@ export function buildBase({ THEME, scene }) {
       x.stroke();
     }
   });
-  const note = grp(2.4, 0.03, 2.3);
+  const note = placeSlot(grp(), layout.note);
   const paper = planeWithTexture(0.9, 0.68, noteTex, note, 0, 0, 0);
   paper.rotation.x = -Math.PI / 2;
   paper.rotation.z = 0.4;
   paper.receiveShadow = true;
   register('note', note, { type: 'note', sparkleY: 0.7 });
 
-  const board = grp(-3.93, 2.75, 1.7);
+  const board = placeSlot(grp(), layout.board);
   mesh(rbox(0.14, 0.85, 2.5, 0.05), mat(THEME.frame), 0, 0, 0, board);
   [-0.9, -0.3, 0.3, 0.9].forEach((lz, i) => {
     const m = new THREE.MeshStandardMaterial({ color: PATTERN_COLORS[i], emissive: PATTERN_COLORS[i], emissiveIntensity: LANTERN_IDLE, roughness: 0.5 });

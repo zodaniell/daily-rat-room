@@ -5,7 +5,7 @@ import { initRegistry, interactables } from './scene/builders.js';
 import { buildBase, DOOR_POS } from './scene/base.js';
 import { createStage, createKeyMesh, createHintArrow, createRoomRat } from './scene/stage.js';
 import { createParticles } from './scene/particles.js';
-import { THEME_BUILDERS } from './themes/index.js';
+import { THEME_MODULES } from './themes/index.js';
 import { applyOutfit } from './rat/outfits.js';
 import { ensureAudio, sfx, isMuted, setMuted } from './audio/sfx.js';
 import { initMusic, startMusic, applyMute } from './audio/music.js';
@@ -37,7 +37,8 @@ const weekday = today.getDay();
 
 const room = generateRoom(todayKey, difficultyFor(weekday));
 const THEME = THEMES[room.theme];
-initState(room);
+const THEME_MODULE = THEME_MODULES[room.theme];
+initState(room, THEME_MODULE.layout.ratStart.rotation ?? 0);
 initRegistry(THEME);
 initHud({ $, room, state });
 let lightMats;
@@ -56,7 +57,7 @@ const saveStats = () => {
 };
 
 setMuted(storage.get('drr-muted') === '1');
-initMusic({ theme: room.theme, dateKey: todayKey, step: () => state.step });
+initMusic({ themeMusic: THEME_MODULE.music, dateKey: todayKey, step: () => state.step });
 function updateMuteIcon() {
   $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
 }
@@ -84,9 +85,9 @@ function startPlaying() {
 }
 
 function init() {
-  ({ lightMats, lanterns, doorPivot } = buildBase({ THEME, scene }));
-  THEME_BUILDERS[room.theme]({ THEME });
-  const roomRat = createRoomRat(scene);
+  ({ lightMats, lanterns, doorPivot } = buildBase({ THEME, scene, layout: THEME_MODULE.layout }));
+  THEME_MODULE.build({ THEME, layout: THEME_MODULE.layout });
+  const roomRat = createRoomRat(scene, THEME_MODULE.layout.ratStart);
   rat = roomRat.rat;
   ratModel = roomRat.ratModel;
   ({ frame, clock } = createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts: roomRat.ratParts, particles }));
