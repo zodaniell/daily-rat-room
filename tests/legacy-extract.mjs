@@ -1,3 +1,5 @@
+import * as seed from '../src/core/seed.js';
+
 const sectionStart = (src, name) => {
   const marker = `/* ---------- ${name}`;
   const i = src.indexOf(marker);
@@ -32,36 +34,22 @@ const audioStub = () => ({
 });
 
 export function extractLegacy(gameJsText) {
-  const dateSeed = section(gameJsText, 'date, seed', 'themes');
-  const themes = section(gameJsText, 'themes', 'room generation');
-  const genStart = sectionStart(gameJsText, 'room generation');
-  const genEnd = gameJsText.indexOf('const room = generateRoom', genStart);
-  if (genEnd < 0) throw new Error('generateRoom call site not found in game.js');
-  const generation = gameJsText.slice(genStart, genEnd);
   const music = section(gameJsText, 'music', 'renderer');
 
-  const pure = dateSeed
-    .split('\n')
-    .filter((l) => !/location|override|today|yesterday|LAUNCH|roomNumber|weekday/.test(l))
-    .join('\n');
-
   const prelude = `
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const { clamp, xmur3, mulberry32 } = __seed;
 const ORD = ['first', 'second', 'third'];
 const ORD_SHORT = ['1st', '2nd', '3rd'];
 `;
 
   const body = `${prelude}
-${pure}
-${themes}
-${generation}
 const todayKey = '2026-06-01';
 const ac = __stubs.audio();
 let muted = false;
 const state = { step: 0 };
 const room = { theme: 'kitchen' };
 ${music}
-return { generateRoom, isSolvable, difficultyFor, buildMelody, MUSIC, mulberry32, xmur3, THEMES };
+return { buildMelody, MUSIC };
 `;
 
   const saved = {};
@@ -75,7 +63,7 @@ return { generateRoom, isSolvable, difficultyFor, buildMelody, MUSIC, mulberry32
     Object.defineProperty(globalThis, k, { value: globals[k], configurable: true, writable: true });
   }
   try {
-    return new Function('__stubs', body)({ audio: audioStub });
+    return new Function('__stubs', '__seed', body)({ audio: audioStub }, seed);
   } finally {
     for (const k of Object.keys(globals)) {
       if (saved[k]) Object.defineProperty(globalThis, k, saved[k]);

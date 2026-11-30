@@ -1,24 +1,17 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { clamp, pad2, dateKey, parseKey, difficultyFor, xmur3, mulberry32 } from './src/core/seed.js';
+import { THEMES } from './src/themes/data.js';
+import { CLUE_IDS, STEP_META, generateRoom, isSolvable } from './src/core/generation.js';
 
 const $ = (id) => document.getElementById(id);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ORD = ['first', 'second', 'third'];
 const ORD_SHORT = ['1st', '2nd', '3rd'];
 const HINT_PENALTY = 30;
 
 /* ---------- date, seed, PRNG ---------- */
-
-const pad2 = (n) => String(n).padStart(2, '0');
-const dateKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-function parseKey(k) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || '');
-  if (!m) return null;
-  const d = new Date(+m[1], +m[2] - 1, +m[3]);
-  return dateKey(d) === k ? d : null;
-}
 
 const override = parseKey(new URLSearchParams(location.search).get('date'));
 const today = override || new Date();
@@ -28,285 +21,13 @@ const LAUNCH = new Date(2026, 0, 1);
 const roomNumber =
   Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - LAUNCH) / 86400000) + 1;
 const weekday = today.getDay();
-const difficultyFor = (day) => (day === 1 || day === 2 ? 0 : day === 3 || day === 4 ? 1 : 2);
-
-function xmur3(str) {
-  let h = 1779033703 ^ str.length;
-  for (let i = 0; i < str.length; i++) {
-    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
-    h = (h << 13) | (h >>> 19);
-  }
-  return () => {
-    h = Math.imul(h ^ (h >>> 16), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return (h ^= h >>> 16) >>> 0;
-  };
-}
-function mulberry32(a) {
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-function shuffle(arr, rand) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
 
 /* ---------- themes ---------- */
 
-const CLUE_IDS = ['clue1', 'clue2', 'clue3'];
-const HIDE_IDS = ['hideA', 'hideB', 'hideC'];
-
-const STEP_META = {
-  code: { icon: '🔢', name: 'code lock' },
-  pattern: { icon: '🎵', name: 'lantern lock' },
-  item: { icon: '🔑', name: 'key lock' },
-};
 const PATTERN_COLORS = [0xff6b6b, 0x6bb6ff, 0x6be08a, 0xffd75e];
 const PATTERN_CSS = ['#ff6b6b', '#6bb6ff', '#6be08a', '#ffd75e'];
 const PATTERN_GLYPHS = ['●', '■', '▲', '★'];
 const LANTERN_IDLE = 0.32;
-
-const rugHide = {
-  label: 'rug',
-  plain: 'A very cozy rug. Perfect for a rat nap.',
-  found: 'You found a tiny key under the rug!',
-  hint: 'Psst: the key is under the rug.',
-  riddle: 'I like to sleep under soft things.',
-};
-
-const THEMES = {
-  kitchen: {
-    name: 'Cozy Kitchen',
-    bg: 0x2b2640,
-    back: 0xcdb8e8,
-    left: 0xb7d3f2,
-    floorA: '#f7e3d4',
-    floorB: '#f2c9c0',
-    slab: 0x5b4b7a,
-    trim: 0xf6eefc,
-    rug: [0xf59fb7, 0xffc9d8],
-    table: 0xd9a066,
-    tableLeg: 0xb37d49,
-    counter: 0xf4d6e0,
-    counterTop: 0xd9a066,
-    frame: 0x7a5a45,
-    hemi: [0xfff1e0, 0x4a4068, 1.0],
-    key: [0xffe2b8, 2.0],
-    door: [0xc98f5a, 0xb27a46],
-    emoji: '🧀',
-    moon: 'A big round moon. Freedom is out there somewhere.',
-    flavor: 'The kitchen is quiet. Too quiet.',
-    clues: {
-      clue1: { label: 'fridge', text: (w, n, d) => `A sticky note on the fridge says: "The ${w} digit is ${d}."` },
-      clue2: { label: 'cheese wheel', text: (w, n, d) => `Tiny teeth marks in the cheese spell out: "${w} digit = ${d}".` },
-      clue3: { label: 'poster', text: (w, n, d) => `Scribbled behind the poster: "Number ${n} is ${d}. Shh."` },
-    },
-    hides: {
-      hideA: {
-        label: 'soup pot',
-        plain: 'Smells like soup. You are a rat. You are thinking about soup.',
-        found: 'You found a tiny key in the soup pot!',
-        hint: 'Psst: the key is in the soup pot.',
-        riddle: 'I swim where the soup lives.',
-      },
-      hideB: rugHide,
-      hideC: {
-        label: 'flour sack',
-        plain: 'A fluffy flour sack. Achoo!',
-        found: 'You found a tiny key in the flour sack!',
-        hint: 'Psst: the key is in the flour sack by the door.',
-        riddle: 'Powdery and plump, I sit by the door.',
-      },
-    },
-  },
-  lab: {
-    name: 'Mad Scientist Lab',
-    bg: 0x1d2b38,
-    back: 0xbfe3e0,
-    left: 0xd3e3f3,
-    floorA: '#e8f1f2',
-    floorB: '#c4dadd',
-    slab: 0x3f5560,
-    trim: 0xf2fbfb,
-    rug: [0x7fd0c2, 0xa9e6dc],
-    table: 0xcfd8dc,
-    tableLeg: 0x90a4ae,
-    counter: 0xdfe9ee,
-    counterTop: 0x90a4ae,
-    frame: 0x6b5a45,
-    hemi: [0xeaffff, 0x3d5a6a, 1.05],
-    key: [0xdff6ff, 1.9],
-    door: [0xe3ecf2, 0xc3d3de],
-    emoji: '🧪',
-    moon: 'The moon looks like a giant wheel of cheese. Science!',
-    flavor: 'Something in here hums. Probably fine.',
-    clues: {
-      clue1: { label: 'lab computer', text: (w, n, d) => `The lab computer blinks: "Digit ${n}: ${d}."` },
-      clue2: { label: 'beakers', text: (w, n, d) => `A beaker label reads: "${w} digit - ${d}".` },
-      clue3: { label: 'chalkboard', text: (w, n, d) => `Chalked on the board: "${n}) ${d}".` },
-    },
-    hides: {
-      hideA: {
-        label: 'bubbling flask',
-        plain: 'It bubbles. It glows. It is probably fine.',
-        found: 'You found a tiny key in the bubbling flask!',
-        hint: 'Psst: the key is in the bubbling flask.',
-        riddle: 'I bubble and glow, and something sinks in me.',
-      },
-      hideB: rugHide,
-      hideC: {
-        label: 'rat cage',
-        plain: 'An empty cage. The rats are on a coffee break.',
-        found: 'You found a tiny key in the rat cage!',
-        hint: 'Psst: the key is in the cage by the door.',
-        riddle: 'Bars on all sides, a home for lab rats, by the door.',
-      },
-    },
-  },
-  pantry: {
-    name: 'Haunted Pantry',
-    bg: 0x1c1630,
-    back: 0x8b6bb8,
-    left: 0x6a5a9a,
-    floorA: '#7a68a0',
-    floorB: '#625088',
-    slab: 0x2c2144,
-    trim: 0xd9c9f0,
-    rug: [0xff9f43, 0xffc78a],
-    table: 0x7a5646,
-    tableLeg: 0x5a3e32,
-    counter: 0x5a4a7a,
-    counterTop: 0x7a5646,
-    frame: 0xd9b04a,
-    hemi: [0xd9c8ff, 0x2a1f4a, 0.95],
-    key: [0xffb36b, 1.6],
-    door: [0xb9783f, 0x9a5f2e],
-    emoji: '🎃',
-    moon: 'A pale moon. Something waves back from the glass.',
-    flavor: 'The pantry creaks. Spooky, but cute.',
-    clues: {
-      clue1: { label: 'tall shelf', text: (w, n, d) => `A jar label on the shelf says: "The ${w} digit is ${d}."` },
-      clue2: { label: 'ghost jar', text: (w, n, d) => `The candle flickers and spells: "${w} = ${d}".` },
-      clue3: { label: 'portrait', text: (w, n, d) => `The portrait whispers: "Number ${n} is ${d}..."` },
-    },
-    hides: {
-      hideA: {
-        label: 'cauldron',
-        plain: 'Something green is bubbling. It smells like regret.',
-        found: 'You found a tiny key in the cauldron!',
-        hint: 'Psst: the key is in the cauldron.',
-        riddle: 'Stirred by a witch, I hold a green brew.',
-      },
-      hideB: rugHide,
-      hideC: {
-        label: 'pumpkin',
-        plain: 'A grinning pumpkin. It grins back.',
-        found: 'You found a tiny key in the pumpkin!',
-        hint: 'Psst: the key is in the pumpkin by the door.',
-        riddle: 'Orange and grinning, I sit by the door.',
-      },
-    },
-  },
-  pirate: {
-    name: 'Pirate Ship Cabin',
-    bg: 0x14223a,
-    back: 0xa57a55,
-    left: 0x8d6445,
-    floorA: '#c19564',
-    floorB: '#a97f50',
-    slab: 0x4a3524,
-    trim: 0x5d3f27,
-    rug: [0x3a7ca5, 0x6fb1d6],
-    table: 0x8b5e3c,
-    tableLeg: 0x5d3f27,
-    counter: 0x7a5233,
-    counterTop: 0x9a6b3f,
-    frame: 0x5d3f27,
-    hemi: [0xfff0d6, 0x3a3050, 0.95],
-    key: [0xffd9a0, 1.9],
-    door: [0x3f7d8c, 0x2f6472],
-    emoji: '🏴‍☠️',
-    moon: 'Moonlight on the waves. The sea wants you home by dawn.',
-    flavor: 'The cabin sways. Yo ho ho, little rat.',
-    clues: {
-      clue1: { label: 'barrels', text: (w, n, d) => `Carved into a barrel: "${w} digit: ${d}".` },
-      clue2: { label: 'treasure chest', text: (w, n, d) => `Scratched on the chest: "Digit ${n} is ${d}".` },
-      clue3: { label: 'treasure map', text: (w, n, d) => `In the map margin: "X marks digit ${n}: ${d}".` },
-    },
-    hides: {
-      hideA: {
-        label: 'rum bottle',
-        plain: 'Empty. Rats do not drink rum. Probably.',
-        found: 'You found a tiny key in the bottle!',
-        hint: 'Psst: the key is in the bottle.',
-        riddle: 'A message in a bottle? No, a key in one.',
-      },
-      hideB: rugHide,
-      hideC: {
-        label: 'crates',
-        plain: 'Just crates. Crates are for crates.',
-        found: 'You found a tiny key in the crates!',
-        hint: 'Psst: the key is in the crates by the door.',
-        riddle: 'Wooden and stacked, I sit by the door.',
-      },
-    },
-  },
-};
-const THEME_KEYS = Object.keys(THEMES);
-
-/* ---------- room generation ---------- */
-
-function isSolvable(room) {
-  if (!THEMES[room.theme]) return false;
-  const theme = THEMES[room.theme];
-  if (room.order.length !== 3 || new Set(room.order).size !== 3) return false;
-  if (!room.order.every((s) => STEP_META[s])) return false;
-  if (room.code.length !== 3 || !room.code.every((d) => Number.isInteger(d) && d >= 0 && d <= 9)) return false;
-  const positions = new Set();
-  for (const id of CLUE_IDS) {
-    const c = room.clues[id];
-    if (!c || room.code[c.position] !== c.digit) return false;
-    positions.add(c.position);
-  }
-  if (positions.size !== 3) return false;
-  if (room.pattern.length < 4 || !room.pattern.every((s) => Number.isInteger(s) && s >= 0 && s <= 3)) return false;
-  if (new Set(room.pattern).size < 3) return false;
-  if (!HIDE_IDS.includes(room.hide) || !theme.hides[room.hide]) return false;
-  return true;
-}
-
-function generateRoom(key, difficulty) {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const rand = mulberry32(xmur3(`${key}#${attempt}`)());
-    const theme = THEME_KEYS[Math.floor(rand() * THEME_KEYS.length)];
-    const order = shuffle(['code', 'pattern', 'item'], rand);
-    const code = [0, 1, 2].map(() => Math.floor(rand() * 10));
-    const clues = {};
-    shuffle(CLUE_IDS.slice(), rand).forEach((id, pos) => {
-      clues[id] = { position: pos, digit: code[pos] };
-    });
-    const len = [4, 4, 5][difficulty];
-    const pattern = [];
-    while (pattern.length < len) {
-      const s = Math.floor(rand() * 4);
-      const n = pattern.length;
-      if (n >= 2 && pattern[n - 1] === s && pattern[n - 2] === s) continue;
-      pattern.push(s);
-    }
-    const hide = HIDE_IDS[Math.floor(rand() * 3)];
-    const room = { theme, difficulty, order, code, clues, pattern, hide };
-    if (isSolvable(room)) return room;
-  }
-  throw new Error('Could not generate a solvable room');
-}
 
 const room = generateRoom(todayKey, difficultyFor(weekday));
 const THEME = THEMES[room.theme];
