@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { extractLegacy, computeRooms, computeMelodies } from './legacy-extract.mjs';
+import { computeRooms, computeMelodies } from './golden/compute.mjs';
 import { generateRoom, isSolvable } from '../src/core/generation.js';
 import { difficultyFor, mulberry32, xmur3 } from '../src/core/seed.js';
+import { buildMelody, MUSIC } from '../src/audio/music.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = (msg) => {
@@ -30,8 +31,6 @@ for (const f of files) {
 }
 console.log(`syntax ok: ${files.length} files`);
 
-const api = extractLegacy(fs.readFileSync(path.join(root, 'game.js'), 'utf8'));
-
 const golden = (name) => JSON.parse(fs.readFileSync(path.join(root, 'tests/golden', name), 'utf8'));
 
 const rooms = computeRooms({ generateRoom, difficultyFor });
@@ -49,7 +48,7 @@ rooms.forEach((r) => {
 });
 console.log(`all ${rooms.length} rooms solvable`);
 
-const melodies = computeMelodies({ ...api, mulberry32, xmur3 });
+const melodies = computeMelodies({ buildMelody, MUSIC, mulberry32, xmur3 });
 const goldenMelodies = golden('melodies.json');
 for (const theme of Object.keys(goldenMelodies)) {
   for (const date of Object.keys(goldenMelodies[theme])) {
