@@ -3,9 +3,12 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { clamp, pad2, dateKey, parseKey, difficultyFor } from './src/core/seed.js';
 import { sceneRef, mat, mesh, rbox, sphere, cyl, grp, barrelGeo, canvasTexture, planeWithTexture } from './src/scene/builders.js';
 import { createRatModel } from './src/rat/model.js';
-import { ITEM_UI, applyOutfit } from './src/rat/outfits.js';
+import { applyOutfit } from './src/rat/outfits.js';
 import { ensureAudio, sfx, isMuted, setMuted } from './src/audio/sfx.js';
 import { initMusic, startMusic, applyMute, setMusicLevel } from './src/audio/music.js';
+import { net, initServer, submitRun, connectServer } from './src/net/server.js';
+import { authState, initAuth, readAuthError, setMode, showLoginMessage, friendlyAuthError, enterAfterAuth, onAuthSubmit, signOut, onPasswordRecovery, toggleMode } from './src/net/auth.js';
+import { closet, preview, initCloset, loadClosetData, layoutPreviewCamera, updatePreview, refreshUserLine, renderCoinsLine, openCloset, closeCloset, buyTryOn } from './src/ui/closet.js';
 import { THEMES } from './src/themes/data.js';
 import { CLUE_IDS, STEP_META, generateRoom, isSolvable } from './src/core/generation.js';
 
@@ -68,6 +71,8 @@ const serverMode = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const syncRuns = serverMode && !override;
 if (serverMode) $('loginScreen').hidden = false;
 const stats = syncRuns ? blankStats() : loadStats();
+initAuth({ $, enterGame, override, todayKey });
+initServer({ storage, todayKey, yesterdayKey, syncRuns, stats, loadClosetData });
 const saveStats = () => {
   if (!syncRuns) storage.set(STATS_KEY, JSON.stringify(stats));
 };
@@ -108,9 +113,6 @@ const CAM_HEIGHT = 5.8;
 const camFocus = { pos: new THREE.Vector3(), t: 99 };
 const lookTarget = new THREE.Vector3();
 let camScale = 1;
-let previewScene = null;
-let previewCam = null;
-let previewModel = null;
 
 function resize() {
   const w = window.innerWidth;
@@ -1066,7 +1068,7 @@ function finish() {
         stats.longest = d.longest_streak;
         stats.total = d.total_escapes;
         stats.lastDate = todayKey;
-        profile.coins = d.coins;
+        net.profile.coins = d.coins;
         state.coinsEarned = d.already ? 0 : d.coins_earned;
         showResult(t, d.is_new_best);
       } else {
@@ -1161,7 +1163,7 @@ function showResult(time, newBest) {
   $('resultHint').textContent = hint ? `Hint used (+${HINT_PENALTY}s)` : 'No hint. Nicely done!';
   $('resultFlag').hidden = !newBest;
   renderCoinsLine();
-  $('closetBtn2').hidden = !(closet.available && profile);
+  $('closetBtn2').hidden = !(closet.available && net.profile);
   $('statBest').textContent = stats.best === null ? '-' : fmt(stats.best);
   $('statStreak').textContent = stats.streak;
   $('statTotal').textContent = stats.total;
@@ -1264,7 +1266,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (closet.open) {
     if (closet.dragging) {
-      previewModel.rat.rotation.y += (e.clientX - closet.dragX) * 0.012;
+      preview.model.rat.rotation.y += (e.clientX - closet.dragX) * 0.012;
       closet.dragX = e.clientX;
     }
     return;
@@ -1414,510 +1416,8 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.1);
   update(dt);
-  if (closet.open) updatePreview(dt);
-  renderer.render(closet.open ? previewScene : scene, closet.open ? previewCam : camera);
-}
-
-/* ---------- server ---------- */
-
-let sb = null;
-let session = null;
-let profile = null;
-
-const loadPending = () => {
-  try {
-    const list = JSON.parse(storage.get('drr-pending'));
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-};
-const savePending = (list) => storage.set('drr-pending', JSON.stringify(list));
-const isRejection = (e) => /out of range|implausible|missing fields|not signed in|no profile/.test(e?.message || '');
-
-function readAuthError() {
-  const params = new URLSearchParams(location.search);
-  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const msg = params.get('error_description') || hash.get('error_description');
-  if (msg || params.has('error') || hash.has('error')) {
-    history.replaceState(null, '', location.pathname + (override ? `?date=${todayKey}` : ''));
-  }
-  return msg || null;
-}
-
-let authMode = 'signin';
-let recovering = false;
-let authBusy = false;
-
-const AUTH_MODES = {
-  signin: { msg: 'Sign in to play.', submit: 'Sign in', toggle: 'New here? Create an account', name: false, email: true, pass: true, forgot: true, passAuto: 'current-password' },
-  signup: { msg: 'Create your account.', submit: 'Create account', toggle: 'Already have an account? Sign in', name: true, email: true, pass: true, forgot: false, passAuto: 'new-password' },
-  reset: { msg: "Enter your email and we'll send a reset link.", submit: 'Send reset link', toggle: 'Back to sign in', name: false, email: true, pass: false, forgot: false, passAuto: 'current-password' },
-  newpass: { msg: 'Choose a new password.', submit: 'Save password', toggle: null, name: false, email: false, pass: true, forgot: false, passAuto: 'new-password' },
-};
-
-function setLoginMsg(text, kind = '') {
-  const el = $('loginMsg');
-  el.textContent = text;
-  el.className = kind ? `how ${kind}` : 'how';
-}
-function setMode(mode, message, kind) {
-  authMode = mode;
-  const m = AUTH_MODES[mode];
-  setLoginMsg(message ?? m.msg, kind);
-  $('nameInput').hidden = !m.name;
-  $('emailInput').hidden = !m.email;
-  $('passInput').hidden = !m.pass;
-  $('passInput').autocomplete = m.passAuto;
-  $('authSubmit').textContent = m.submit;
-  $('toggleMode').hidden = !m.toggle;
-  if (m.toggle) $('toggleMode').textContent = m.toggle;
-  $('forgotBtn').hidden = !m.forgot;
-  $('authForm').hidden = false;
-  $('authLinks').hidden = mode === 'newpass';
-  $('loginNote').hidden = mode === 'newpass' || mode === 'reset';
-  $('loginScreen').hidden = false;
-}
-function showLoginMessage(text, kind) {
-  setLoginMsg(text, kind);
-  $('authForm').hidden = true;
-  $('authLinks').hidden = true;
-  $('loginNote').hidden = true;
-  $('loginScreen').hidden = false;
-}
-
-function friendlyAuthError(raw) {
-  const msg = String(raw || '').replace(/\+/g, ' ');
-  if (/invalid login credentials/i.test(msg)) return "That email and password don't match.";
-  if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link.';
-  if (/already (been )?registered/i.test(msg)) return 'That email already has an account. Try signing in.';
-  if (/saving new user|invite list|only email/i.test(msg)) return "That email isn't on the invite list yet. Ask for an invite, then try again.";
-  if (/rate limit|too many|security purposes/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
-  if (/not authorized|error sending|smtp/i.test(msg)) return "We can't send emails yet. Tell whoever runs the game that email sending isn't set up.";
-  if (/password/i.test(msg)) return msg;
-  if (/invalid or has expired|otp_expired/i.test(msg)) return 'That link has expired. Request a new one.';
-  return `Something went wrong: ${msg || 'unknown error'}`;
-}
-
-async function enterAfterAuth() {
-  await loadServerData();
-  $('passInput').value = '';
-  $('loginScreen').hidden = true;
-  enterGame();
-}
-
-async function runAuth(mode, { email, password, name }) {
-  const redirect = location.origin + location.pathname;
-  if (mode === 'signin') {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    session = data.session;
-    await enterAfterAuth();
-  } else if (mode === 'signup') {
-    const { data, error } = await sb.auth.signUp({
-      email,
-      password,
-      options: { data: { display_name: name }, emailRedirectTo: redirect },
-    });
-    if (error) throw error;
-    if (data.session) {
-      session = data.session;
-      await enterAfterAuth();
-    } else {
-      $('passInput').value = '';
-      setMode('signin', 'Almost there! We sent a confirmation link to your email. Click it, then sign in.', 'ok');
-    }
-  } else if (mode === 'reset') {
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect });
-    if (error) throw error;
-    setMode('signin', 'If that email has an account, a reset link is on its way.', 'ok');
-  } else if (mode === 'newpass') {
-    const { error } = await sb.auth.updateUser({ password });
-    if (error) throw error;
-    recovering = false;
-    await enterAfterAuth();
-  }
-}
-
-async function onAuthSubmit(e) {
-  e.preventDefault();
-  if (authBusy) return;
-  const m = AUTH_MODES[authMode];
-  const email = $('emailInput').value.trim().toLowerCase();
-  const password = $('passInput').value;
-  const name = $('nameInput').value.trim();
-  if (m.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    setLoginMsg('Enter a valid email address.', 'err');
-    return;
-  }
-  if (m.pass && password.length < 8) {
-    setLoginMsg('Use a password with at least 8 characters.', 'err');
-    return;
-  }
-  if (authMode === 'signup' && !name) {
-    setLoginMsg('Pick a display name.', 'err');
-    return;
-  }
-  authBusy = true;
-  $('authSubmit').disabled = true;
-  try {
-    await runAuth(authMode, { email, password, name });
-  } catch (err) {
-    setLoginMsg(friendlyAuthError(err?.message), 'err');
-  } finally {
-    authBusy = false;
-    $('authSubmit').disabled = false;
-  }
-}
-
-async function signOut() {
-  try {
-    await sb.auth.signOut();
-  } catch {}
-  location.reload();
-}
-
-async function flushPending() {
-  const mine = loadPending().filter((r) => r.uid === session.user.id);
-  const others = loadPending().filter((r) => r.uid !== session.user.id);
-  const rest = [];
-  for (const run of mine) {
-    try {
-      const { error } = await sb.rpc('submit_run', { p_date: run.date, p_time: run.time, p_hint: run.hint });
-      if (error && !isRejection(error)) rest.push(run);
-    } catch {
-      rest.push(run);
-    }
-  }
-  savePending([...others, ...rest]);
-}
-
-async function submitRun(time, hint) {
-  const run = { uid: session.user.id, date: todayKey, time, hint };
-  try {
-    const { data, error } = await sb.rpc('submit_run', { p_date: run.date, p_time: run.time, p_hint: run.hint });
-    if (error) throw error;
-    return { ok: true, data };
-  } catch (e) {
-    if (!isRejection(e)) savePending([...loadPending(), run]);
-    return { ok: false };
-  }
-}
-
-async function loadServerData() {
-  await flushPending();
-  const profileQuery = sb.from('profiles').select('*').eq('id', session.user.id).single();
-  const runsQuery = syncRuns
-    ? sb.from('runs').select('play_date,time_seconds,hint_used').order('play_date', { ascending: false }).limit(500)
-    : Promise.resolve({ data: [], error: null });
-  const [p, r] = await Promise.all([profileQuery, runsQuery]);
-  if (p.error) throw p.error;
-  if (r.error) throw r.error;
-  profile = p.data;
-  closet.outfit = profile.outfit && typeof profile.outfit === 'object' ? { ...profile.outfit } : {};
-  try {
-    const [cat, inv] = await Promise.all([
-      sb.from('shop_items').select('id,slot,name,price,sort').order('sort', { ascending: true }),
-      sb.from('inventory').select('item_id'),
-    ]);
-    if (!cat.error && !inv.error && cat.data?.length) {
-      closet.items = cat.data.filter((i) => ITEM_UI[i.id]);
-      closet.owned = new Set(inv.data.map((r) => r.item_id));
-      closet.available = closet.items.length > 0;
-    }
-  } catch {}
-  if (!syncRuns) return;
-  const days = {};
-  r.data.forEach((row) => {
-    days[row.play_date] = { time: Number(row.time_seconds), hint: row.hint_used };
-  });
-  const alive = profile.last_played && profile.last_played >= yesterdayKey;
-  Object.assign(stats, {
-    days,
-    best: profile.best_time === null ? null : Number(profile.best_time),
-    streak: alive ? profile.streak : 0,
-    longest: profile.longest_streak,
-    total: profile.total_escapes,
-    lastDate: profile.last_played,
-  });
-}
-
-async function connectServer() {
-  const mod = await import('@supabase/supabase-js');
-  sb = mod.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-  });
-  sb.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      recovering = true;
-      setMode('newpass');
-    }
-  });
-}
-
-/* ---------- closet ---------- */
-
-const SLOTS = [
-  { id: 'fur', label: 'Fur', icon: '🎨' },
-  { id: 'hat', label: 'Hats', icon: '🎩' },
-  { id: 'face', label: 'Face', icon: '👓' },
-  { id: 'neck', label: 'Neck', icon: '🎀' },
-  { id: 'back', label: 'Back', icon: '🦸' },
-];
-const closet = {
-  available: false,
-  open: false,
-  slot: 'hat',
-  items: [],
-  owned: new Set(),
-  outfit: {},
-  tryOn: null,
-  returnTo: 'start',
-  queue: Promise.resolve(),
-  busy: false,
-  yawTarget: 0.5,
-  holdT: 0,
-  dragging: false,
-  dragX: 0,
-};
-function layoutPreviewCamera() {
-  if (!previewCam) return;
-  const aspect = window.innerWidth / window.innerHeight;
-  previewCam.aspect = aspect;
-  previewCam.fov = aspect < 1 ? 50 : 42;
-  previewCam.updateProjectionMatrix();
-  const dist = aspect < 1 ? 7.6 : 6.4;
-  previewCam.position.set(0, 1.9, dist);
-  previewCam.lookAt(0, aspect < 1 ? -0.35 : -0.15, 0);
-}
-
-function ensurePreview() {
-  if (previewScene) return;
-  previewScene = new THREE.Scene();
-  previewScene.background = new THREE.Color(0x2b2640);
-  previewScene.add(new THREE.HemisphereLight(0xfff1e0, 0x4a4068, 1.15));
-  const light = new THREE.DirectionalLight(0xffe2b8, 2.0);
-  light.position.set(2, 5, 4);
-  previewScene.add(light);
-  const stage = new THREE.Mesh(cyl(1.5, 1.6, 0.18, 40), mat(0x5b4b7a));
-  stage.position.y = -0.09;
-  previewScene.add(stage);
-  const ring = new THREE.Mesh(cyl(1.15, 1.15, 0.02, 40), mat(0xf59fb7));
-  ring.position.y = 0.005;
-  previewScene.add(ring);
-  previewModel = createRatModel();
-  previewModel.rat.position.set(0, 0.03, 0);
-  previewModel.rat.rotation.y = 0.5;
-  previewScene.add(previewModel.rat);
-  previewCam = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
-  layoutPreviewCamera();
-}
-
-function updatePreview(dt) {
-  const r = previewModel.rat;
-  if (!closet.dragging) {
-    if (closet.holdT > 0) {
-      closet.holdT -= dt;
-      r.rotation.y += shortest(closet.yawTarget - r.rotation.y) * Math.min(1, dt * 6);
-    } else if (!reduceMotion) {
-      r.rotation.y += dt * 0.5;
-    }
-  }
-  if (reduceMotion) return;
-  r.scale.set(1, 1 + Math.sin(time * 3) * 0.02, 1);
-  previewModel.ratParts.tail.rotation.y = Math.sin(time * 2.6) * 0.18;
-  previewModel.ratParts.ears.forEach((e) => {
-    e.ear.rotation.z = e.base + Math.sin(time * 2.2 + e.s) * 0.06;
-  });
-}
-
-const itemById = (id) => closet.items.find((i) => i.id === id);
-const isOwned = (it) => it.price === 0 || closet.owned.has(it.id);
-
-function previewOutfit() {
-  const o = { ...closet.outfit };
-  const t = closet.tryOn && itemById(closet.tryOn);
-  if (t) o[t.slot] = t.id;
-  return o;
-}
-function refreshPreview() {
-  applyOutfit(previewModel, previewOutfit());
-}
-
-function refreshUserLine() {
-  if (profile) $('startUser').textContent = `${profile.display_name}  ·  🪙 ${profile.coins}`;
-}
-function renderCoinsLine() {
-  const el = $('resultCoins');
-  if (state.syncPending) {
-    el.textContent = 'Saved on this device. It will sync when you are back online.';
-    el.hidden = false;
-  } else if (profile) {
-    el.textContent = state.coinsEarned > 0 ? `+${state.coinsEarned} 🪙  ·  ${profile.coins} total` : `🪙 ${profile.coins} total`;
-    el.hidden = false;
-  } else {
-    el.hidden = true;
-  }
-}
-
-function friendlyShopError(raw) {
-  const msg = String(raw || '');
-  if (/not enough coins/i.test(msg)) return 'Not enough coins yet. Escape more rooms to earn them!';
-  if (/already owned/i.test(msg)) return 'You already own that.';
-  return 'Could not do that. Please try again.';
-}
-
-function renderClosetAction() {
-  const buy = $('closetBuy');
-  const note = $('closetNote');
-  const it = closet.tryOn && itemById(closet.tryOn);
-  if (!it) {
-    buy.hidden = true;
-    note.textContent = 'Tap an item to try it on.';
-    return;
-  }
-  const need = it.price - profile.coins;
-  note.textContent = need > 0 ? `${it.name} costs 🪙 ${it.price}. You need ${need} more.` : `${it.name}: 🪙 ${it.price}`;
-  buy.hidden = false;
-  buy.disabled = need > 0 || closet.busy;
-  buy.textContent = `Buy for 🪙 ${it.price}`;
-}
-
-function renderCloset() {
-  $('closetCoins').textContent = `🪙 ${profile.coins}`;
-  const tabs = $('closetTabs');
-  tabs.innerHTML = '';
-  SLOTS.forEach((sl) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tab' + (sl.id === closet.slot ? ' on' : '');
-    b.textContent = `${sl.icon} ${sl.label}`;
-    b.addEventListener('click', () => {
-      closet.slot = sl.id;
-      closet.tryOn = null;
-      refreshPreview();
-      renderCloset();
-    });
-    tabs.appendChild(b);
-  });
-  const grid = $('closetGrid');
-  grid.innerHTML = '';
-  const items = closet.items.filter((i) => i.slot === closet.slot);
-  if (closet.slot !== 'fur') items.unshift({ id: null, slot: closet.slot, name: 'None', price: 0 });
-  items.forEach((it) => {
-    const worn = closet.outfit[it.slot] ?? (it.slot === 'fur' ? 'fur_lilac' : null);
-    const equipped = worn === it.id;
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'item' + (equipped ? ' equipped' : '') + (closet.tryOn && closet.tryOn === it.id ? ' selected' : '') + (it.id && !isOwned(it) ? ' locked' : '');
-    const look = it.id ? ITEM_UI[it.id] : null;
-    const icon = document.createElement('span');
-    icon.className = 'icon';
-    if (look && look.color !== undefined) {
-      icon.classList.add('swatch');
-      icon.style.background = `#${look.color.toString(16).padStart(6, '0')}`;
-    } else {
-      icon.textContent = look?.icon ?? '🚫';
-    }
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = it.name;
-    const status = document.createElement('span');
-    status.className = 'status';
-    status.textContent = equipped ? 'Wearing' : !it.id || isOwned(it) ? 'Owned' : `🪙 ${it.price}`;
-    b.append(icon, name, status);
-    b.addEventListener('click', () => onItemTap(it));
-    grid.appendChild(b);
-  });
-  renderClosetAction();
-}
-
-function onItemTap(it) {
-  ensureAudio();
-  sfx.pop();
-  closet.slot = it.slot;
-  if (!it.id || isOwned(it)) {
-    closet.tryOn = null;
-    equip(it.slot, it.id);
-  } else {
-    closet.tryOn = it.id;
-    refreshPreview();
-    renderCloset();
-  }
-  closet.yawTarget = ITEM_UI[it.id]?.yaw ?? 0.5;
-  closet.holdT = 2.4;
-}
-
-function equip(slot, itemId) {
-  const prev = closet.outfit[slot];
-  if (itemId) closet.outfit[slot] = itemId;
-  else delete closet.outfit[slot];
-  profile.outfit = { ...closet.outfit };
-  applyOutfit(ratModel, closet.outfit);
-  refreshPreview();
-  renderCloset();
-  closet.queue = closet.queue
-    .then(async () => {
-      const { error } = await sb.rpc('equip_item', { p_slot: slot, p_item: itemId });
-      if (!error) return;
-      if (prev) closet.outfit[slot] = prev;
-      else delete closet.outfit[slot];
-      profile.outfit = { ...closet.outfit };
-      applyOutfit(ratModel, closet.outfit);
-      if (closet.open) {
-        refreshPreview();
-        renderCloset();
-      }
-      toast('Could not save that outfit. Please try again.');
-    })
-    .catch(() => {});
-}
-
-async function buyTryOn() {
-  const it = closet.tryOn && itemById(closet.tryOn);
-  if (!it || closet.busy) return;
-  closet.busy = true;
-  renderClosetAction();
-  try {
-    const { data, error } = await sb.rpc('buy_item', { p_item: it.id });
-    if (error) throw error;
-    profile.coins = data.coins;
-    closet.owned.add(it.id);
-    closet.tryOn = null;
-    sfx.chime();
-    toast(`You bought the ${it.name.toLowerCase()}!`);
-    equip(it.slot, it.id);
-  } catch (e) {
-    toast(friendlyShopError(e?.message));
-  } finally {
-    closet.busy = false;
-    renderCloset();
-  }
-}
-
-function openCloset(returnTo) {
-  if (!closet.available || !profile) return;
-  ensurePreview();
-  closet.open = true;
-  closet.returnTo = returnTo;
-  closet.tryOn = null;
-  $('startScreen').hidden = true;
-  $('resultScreen').hidden = true;
-  $('closetScreen').hidden = false;
-  previewModel.rat.rotation.y = 0.5;
-  closet.yawTarget = 0.5;
-  closet.holdT = 1.5;
-  applyOutfit(previewModel, closet.outfit);
-  renderCloset();
-  layoutPreviewCamera();
-}
-function closeCloset() {
-  closet.open = false;
-  closet.tryOn = null;
-  $('closetScreen').hidden = true;
-  $(closet.returnTo === 'result' ? 'resultScreen' : 'startScreen').hidden = false;
-  refreshUserLine();
-  renderCoinsLine();
+  if (closet.open) updatePreview(dt, time);
+  renderer.render(closet.open ? preview.scene : scene, closet.open ? preview.cam : camera);
 }
 
 /* ---------- boot ---------- */
@@ -1938,6 +1438,7 @@ function init() {
   buildBase();
   THEME_BUILDERS[room.theme]();
   buildRat();
+  initCloset({ $, toast, state, reduceMotion, shortest, ratModel });
   buildPad();
   buildPatternUi();
   $('roomLabel').innerHTML = `<span class="long">Room </span>#${roomNumber}`;
@@ -1965,7 +1466,7 @@ function init() {
   $('resumeBtn').addEventListener('click', resumeGame);
   $('newRoomBtn').addEventListener('click', () => location.reload());
   $('authForm').addEventListener('submit', onAuthSubmit);
-  $('toggleMode').addEventListener('click', () => setMode(authMode === 'signin' ? 'signup' : 'signin'));
+  $('toggleMode').addEventListener('click', toggleMode);
   $('forgotBtn').addEventListener('click', () => setMode('reset'));
   $('signOutBtn').addEventListener('click', signOut);
   $('closetBtn').addEventListener('click', () => openCloset('start'));
@@ -1980,7 +1481,7 @@ function init() {
 
 function enterGame() {
   $('startStreak').textContent = stats.streak > 0 ? `🔥 ${stats.streak}-day streak` : 'Escape today to start a streak!';
-  if (profile) {
+  if (net.profile) {
     refreshUserLine();
     $('startUser').hidden = false;
     $('signOutBtn').hidden = false;
@@ -2011,15 +1512,15 @@ async function boot() {
   }
   try {
     const authError = readAuthError();
-    recovering = /(^|[#&])type=recovery/.test(location.hash);
-    await connectServer();
-    const { data } = await sb.auth.getSession();
-    session = data.session;
-    if (recovering && session) {
+    authState.recovering = /(^|[#&])type=recovery/.test(location.hash);
+    await connectServer(onPasswordRecovery);
+    const { data } = await net.sb.auth.getSession();
+    net.session = data.session;
+    if (authState.recovering && net.session) {
       setMode('newpass');
       return;
     }
-    if (!session) {
+    if (!net.session) {
       setMode('signin', authError ? friendlyAuthError(authError) : undefined, authError ? 'err' : undefined);
       return;
     }
