@@ -56,3 +56,33 @@ export function planeWithTexture(w, h, tex, parent, x, y, z) {
   parent.add(p);
   return p;
 }
+
+export const interactables = new Map();
+export const pickMeshes = [];
+const sparkleGeo = new THREE.OctahedronGeometry(0.13);
+const sparkleMat = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+const registryTheme = { THEME: null };
+
+export function initRegistry(THEME) {
+  registryTheme.THEME = THEME;
+}
+
+export function register(id, root, { type, sparkleY = null }) {
+  const THEME = registryTheme.THEME;
+  root.traverse((o) => {
+    if (o.isMesh) {
+      o.userData.pickId = id;
+      pickMeshes.push(o);
+    }
+  });
+  let sparkle = null;
+  if (sparkleY !== null) {
+    sparkle = new THREE.Mesh(sparkleGeo, sparkleMat);
+    sparkle.position.set(0, sparkleY, 0);
+    sparkle.userData.baseY = sparkleY;
+    root.add(sparkle);
+  }
+  const extra = { note: 'crumpled note', board: 'lantern board', door: 'door', window: 'window' };
+  const label = THEME.clues[id]?.label ?? THEME.hides[id]?.label ?? extra[id] ?? id;
+  interactables.set(id, { id, root, type, label, sparkle, sparkleY: sparkleY ?? 1, pop: -1, seen: false });
+}
