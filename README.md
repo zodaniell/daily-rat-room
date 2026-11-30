@@ -6,6 +6,7 @@ Find clues, crack three locks (a code, a lantern pattern and a hidden key) and e
 - Everyone gets the same room on the same day, generated from the date.
 - Four themes: Cozy Kitchen, Mad Scientist Lab, Haunted Pantry and Pirate Cabin.
 - Sign in to save your times, build a streak and earn coins.
+- Spend coins in the closet on hats, glasses, scarves, capes and fur colours for your rat.
 - Plain HTML, CSS and JavaScript with [Three.js](https://threejs.org/). No build step.
 - Accounts and scores live in [Supabase](https://supabase.com/).
 
