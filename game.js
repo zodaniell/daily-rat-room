@@ -1,22 +1,25 @@
 import * as THREE from 'three';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { clamp, pad2, dateKey, parseKey, difficultyFor } from './src/core/seed.js';
+import { clamp, dateKey, parseKey, difficultyFor } from './src/core/seed.js';
 import { sceneRef, mat, mesh, rbox, sphere, cyl, grp, barrelGeo, canvasTexture, planeWithTexture } from './src/scene/builders.js';
 import { createRatModel } from './src/rat/model.js';
 import { applyOutfit } from './src/rat/outfits.js';
 import { ensureAudio, sfx, isMuted, setMuted } from './src/audio/sfx.js';
-import { initMusic, startMusic, applyMute, setMusicLevel } from './src/audio/music.js';
-import { net, initServer, submitRun, connectServer } from './src/net/server.js';
+import { initMusic, startMusic, applyMute } from './src/audio/music.js';
+import { net, initServer, connectServer } from './src/net/server.js';
 import { authState, initAuth, readAuthError, setMode, showLoginMessage, friendlyAuthError, enterAfterAuth, onAuthSubmit, signOut, onPasswordRecovery, toggleMode } from './src/net/auth.js';
-import { closet, preview, initCloset, loadClosetData, layoutPreviewCamera, updatePreview, refreshUserLine, renderCoinsLine, openCloset, closeCloset, buyTryOn } from './src/ui/closet.js';
+import { closet, preview, initCloset, loadClosetData, layoutPreviewCamera, updatePreview, refreshUserLine, openCloset, closeCloset, buyTryOn } from './src/ui/closet.js';
 import { THEMES } from './src/themes/data.js';
-import { CLUE_IDS, STEP_META, generateRoom, isSolvable } from './src/core/generation.js';
+import { state, initState } from './src/game/state.js';
+import { initGameplay, onTap, completeStep, finish, askHint, applyHint, pauseGame, resumeGame } from './src/game/gameplay.js';
+import { initResult, showResult, share } from './src/ui/result.js';
+import { initCode, buildPad, closePad, padKey } from './src/puzzles/code.js';
+import { PATTERN_COLORS, PATTERN_GLYPHS, LANTERN_IDLE, initPattern, buildPatternUi, closePattern, patPress } from './src/puzzles/pattern.js';
+import { STEP_META, generateRoom, isSolvable } from './src/core/generation.js';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ORD = ['first', 'second', 'third'];
 const ORD_SHORT = ['1st', '2nd', '3rd'];
-const HINT_PENALTY = 30;
 
 /* ---------- date, seed, PRNG ---------- */
 
@@ -31,13 +34,9 @@ const weekday = today.getDay();
 
 /* ---------- themes ---------- */
 
-const PATTERN_COLORS = [0xff6b6b, 0x6bb6ff, 0x6be08a, 0xffd75e];
-const PATTERN_CSS = ['#ff6b6b', '#6bb6ff', '#6be08a', '#ffd75e'];
-const PATTERN_GLYPHS = ['●', '■', '▲', '★'];
-const LANTERN_IDLE = 0.32;
-
 const room = generateRoom(todayKey, difficultyFor(weekday));
 const THEME = THEMES[room.theme];
+initState(room);
 
 /* ---------- storage ---------- */
 
@@ -612,38 +611,6 @@ function buildRat() {
   scene.add(rat);
 }
 
-/* ---------- state ---------- */
-
-const state = {
-  phase: 'start',
-  started: false,
-  paused: false,
-  elapsed: 0,
-  finalTime: 0,
-  step: 0,
-  hasKey: false,
-  keyFound: false,
-  noteSeen: false,
-  boardSeen: false,
-  hintUsed: false,
-  doorT: 0,
-  escapeT: 0,
-  escapeFrom: new THREE.Vector3(),
-  ratYaw: 0.6,
-  hopT: -1,
-  entered: [],
-  found: new Set(),
-  patInput: [],
-  patPlaying: false,
-  keyAnim: -1,
-  keyFrom: new THREE.Vector3(),
-  hintT: -1,
-  coinsEarned: 0,
-  syncPending: false,
-};
-const isSolved = () => state.step >= 3;
-const currentStep = () => room.order[state.step];
-
 /* ---------- UI helpers ---------- */
 
 const fmt = (t) => {
@@ -696,187 +663,6 @@ function setInventory(on) {
 
 const isOverlayOpen = () => !$('padOverlay').hidden || !$('patOverlay').hidden || !$('confirmCard').hidden;
 
-/* ---------- code pad ---------- */
-
-function buildPad() {
-  const keys = $('padKeys');
-  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].forEach((k) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.k = k;
-    b.textContent = k === 'del' ? '⌫' : k === 'go' ? '✓' : k;
-    if (k === 'go') b.className = 'go';
-    b.setAttribute('aria-label', k === 'del' ? 'Delete' : k === 'go' ? 'Unlock' : `Digit ${k}`);
-    keys.appendChild(b);
-  });
-  keys.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b) padKey(b.dataset.k);
-  });
-  $('padClose').addEventListener('click', closePad);
-  $('padOverlay').addEventListener('pointerdown', (e) => {
-    if (e.target === $('padOverlay')) closePad();
-  });
-}
-function renderPad() {
-  [...$('padDisplay').children].forEach((slot, i) => {
-    slot.textContent = state.entered[i] ?? '';
-  });
-}
-function openPad() {
-  state.entered = [];
-  renderPad();
-  $('pad').classList.remove('shake');
-  $('padOverlay').hidden = false;
-}
-function closePad() {
-  $('padOverlay').hidden = true;
-}
-function padKey(k) {
-  if (currentStep() !== 'code' || isSolved()) return;
-  ensureAudio();
-  if (k === 'del') {
-    state.entered.pop();
-    sfx.click();
-  } else if (k === 'go') {
-    submitCode();
-    return;
-  } else if (state.entered.length < 3) {
-    state.entered.push(Number(k));
-    sfx.click();
-  }
-  renderPad();
-}
-function submitCode() {
-  if (state.entered.length < 3) {
-    toast('Three digits, please!');
-    return;
-  }
-  if (state.entered.every((d, i) => d === room.code[i])) {
-    closePad();
-    completeStep();
-  } else {
-    sfx.buzz();
-    const pad = $('pad');
-    pad.classList.remove('shake');
-    void pad.offsetWidth;
-    pad.classList.add('shake');
-    setTimeout(() => {
-      state.entered = [];
-      renderPad();
-    }, 450);
-  }
-}
-
-/* ---------- lantern pattern ---------- */
-
-let flashTimers = [];
-const patButtons = [];
-function buildPatternUi() {
-  const keys = $('patKeys');
-  PATTERN_GLYPHS.forEach((g, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = g;
-    b.style.background = PATTERN_CSS[i];
-    b.setAttribute('aria-label', ['Red circle', 'Blue square', 'Green triangle', 'Yellow star'][i]);
-    b.addEventListener('click', () => patPress(i));
-    keys.appendChild(b);
-    patButtons.push(b);
-  });
-  const dots = $('patDots');
-  room.pattern.forEach(() => dots.appendChild(document.createElement('i')));
-  $('patReplay').addEventListener('click', () => {
-    if (!state.patPlaying) {
-      ensureAudio();
-      state.patInput = [];
-      renderPatDots();
-      playSequence();
-    }
-  });
-  $('patClose').addEventListener('click', closePattern);
-}
-function renderPatDots() {
-  [...$('patDots').children].forEach((d, i) => d.classList.toggle('on', i < state.patInput.length));
-}
-function flashLantern(i, ms = 420, lightButton = false) {
-  lanterns[i].mat.emissiveIntensity = 2.4;
-  if (lightButton) patButtons[i].classList.add('lit');
-  sfx.note(i);
-  setTimeout(() => {
-    lanterns[i].mat.emissiveIntensity = LANTERN_IDLE;
-    patButtons[i].classList.remove('lit');
-  }, ms);
-}
-function clearFlashTimers() {
-  flashTimers.forEach(clearTimeout);
-  flashTimers = [];
-}
-function playSequence(onDone) {
-  clearFlashTimers();
-  state.patPlaying = true;
-  $('patStatus').textContent = 'Watch the lantern board...';
-  patButtons.forEach((b) => (b.disabled = true));
-  room.pattern.forEach((s, k) => {
-    flashTimers.push(setTimeout(() => flashLantern(s), 600 + k * 680));
-  });
-  flashTimers.push(
-    setTimeout(() => {
-      state.patPlaying = false;
-      patButtons.forEach((b) => (b.disabled = false));
-      $('patStatus').textContent = 'Your turn! Repeat it.';
-      onDone?.();
-    }, 600 + room.pattern.length * 680)
-  );
-}
-function openPattern() {
-  ensureAudio();
-  state.boardSeen = true;
-  state.patInput = [];
-  renderPatDots();
-  $('patSheet').classList.remove('shake');
-  $('patOverlay').hidden = false;
-  hideClue();
-  playSequence();
-}
-function closePattern() {
-  clearFlashTimers();
-  state.patPlaying = false;
-  $('patOverlay').hidden = true;
-  lanterns.forEach((l) => (l.mat.emissiveIntensity = LANTERN_IDLE));
-}
-function patPress(i) {
-  if (state.patPlaying || currentStep() !== 'pattern') return;
-  ensureAudio();
-  flashLantern(i, 250, true);
-  const expected = room.pattern[state.patInput.length];
-  if (i === expected) {
-    state.patInput.push(i);
-    renderPatDots();
-    if (state.patInput.length === room.pattern.length) {
-      $('patStatus').textContent = 'The lanterns hum happily!';
-      clearFlashTimers();
-      flashTimers.push(
-        setTimeout(() => {
-          closePattern();
-          completeStep();
-        }, 450)
-      );
-    }
-  } else {
-    sfx.buzz();
-    const sheet = $('patSheet');
-    sheet.classList.remove('shake');
-    void sheet.offsetWidth;
-    sheet.classList.add('shake');
-    state.patInput = [];
-    renderPatDots();
-    $('patStatus').textContent = 'Oops! Watch again...';
-    clearFlashTimers();
-    flashTimers.push(setTimeout(() => playSequence(), 750));
-  }
-}
-
 window.addEventListener('keydown', (e) => {
   if (!$('padOverlay').hidden) {
     if (/^[0-9]$/.test(e.key)) padKey(e.key);
@@ -888,315 +674,6 @@ window.addEventListener('keydown', (e) => {
     else if (e.key === 'Escape') closePattern();
   }
 });
-
-/* ---------- gameplay ---------- */
-
-function lookAt(worldPos) {
-  state.ratYaw = Math.atan2(worldPos.x - rat.position.x, worldPos.z - rat.position.z);
-  if (!reduceMotion) state.hopT = 0;
-}
-
-function hintFor(spec) {
-  return room.difficulty === 0 ? spec.hint : spec.riddle;
-}
-
-function onTap(id, point) {
-  if (state.phase !== 'playing' || state.paused) return;
-  ensureAudio();
-  if (!$('patOverlay').hidden) {
-    if (id === 'board' && !state.patPlaying) {
-      state.patInput = [];
-      renderPatDots();
-      playSequence();
-    }
-    return;
-  }
-  if (!$('padOverlay').hidden) return;
-  if (!$('confirmCard').hidden) $('confirmCard').hidden = true;
-  state.started = true;
-  const it = interactables.get(id);
-  it.pop = 0;
-  sfx.squeak();
-  const wp = new THREE.Vector3();
-  it.root.getWorldPosition(wp);
-  lookAt(wp);
-  if (!reduceMotion) {
-    camFocus.pos.copy(wp);
-    camFocus.t = 0;
-  }
-  if (point) dust(point);
-
-  if (it.type === 'door') {
-    hideClue();
-    onDoorTap();
-    return;
-  }
-  if (it.sparkle) it.sparkle.visible = false;
-  it.seen = true;
-
-  if (it.type === 'clue') {
-    const c = room.clues[id];
-    showClue(THEME.clues[id].text(ORD[c.position], c.position + 1, c.digit));
-    if (!state.found.has(id)) {
-      state.found.add(id);
-      markNote(c.position, c.digit);
-    }
-  } else if (it.type === 'note') {
-    state.noteSeen = true;
-    showClue(`A crumpled note: "${hintFor(THEME.hides[room.hide])}"`);
-  } else if (it.type === 'board') {
-    state.boardSeen = true;
-    flashSequenceOnBoard();
-    showClue(
-      currentStep() === 'pattern'
-        ? 'The lantern board glows in a pattern. Tap the door when you can repeat it!'
-        : 'The lantern board glows in a pattern. Remember it!'
-    );
-  } else if (it.type === 'hide') {
-    const spec = THEME.hides[id];
-    if (id === room.hide && !state.keyFound) {
-      revealKey(it);
-      showClue(spec.found);
-    } else {
-      showClue(spec.plain);
-    }
-  } else if (id === 'window') {
-    showClue(THEME.moon);
-  }
-}
-
-function flashSequenceOnBoard() {
-  clearFlashTimers();
-  room.pattern.forEach((s, k) => {
-    flashTimers.push(
-      setTimeout(() => {
-        lanterns[s].mat.emissiveIntensity = 2.4;
-        sfx.note(s);
-        setTimeout(() => (lanterns[s].mat.emissiveIntensity = LANTERN_IDLE), 420);
-      }, 300 + k * 680)
-    );
-  });
-}
-
-function onDoorTap() {
-  if (isSolved()) return;
-  const type = currentStep();
-  if (type === 'code') {
-    openPad();
-  } else if (type === 'pattern') {
-    openPattern();
-  } else if (state.hasKey) {
-    state.hasKey = false;
-    setInventory(false);
-    sfx.click();
-    completeStep();
-  } else {
-    sfx.buzz();
-    showClue('This lock needs a tiny key. Where would a rat hide one?');
-  }
-}
-
-function revealKey(it) {
-  state.keyFound = true;
-  state.hasKey = true;
-  it.root.getWorldPosition(state.keyFrom);
-  state.keyFrom.y += it.sparkleY * 0.6;
-  keyMesh.position.copy(state.keyFrom);
-  keyMesh.scale.setScalar(1);
-  keyMesh.visible = true;
-  state.keyAnim = 0;
-  sfx.pop();
-  setInventory(true);
-}
-
-function completeStep() {
-  const idx = state.step;
-  lightMats[idx].color.set(0x59e08a);
-  lightMats[idx].emissive.set(0x35d06a);
-  state.step++;
-  sfx.chime();
-  if (!reduceMotion) state.hopT = 0;
-  renderSteps();
-  if (isSolved()) {
-    beginEscape();
-  } else {
-    toast(`Lock ${idx + 1} is open! Next: the ${STEP_META[currentStep()].name}.`, 2600);
-  }
-}
-
-function beginEscape() {
-  state.finalTime = state.elapsed;
-  state.phase = 'escaping';
-  hideClue();
-  const door = interactables.get('door');
-  if (door.sparkle) door.sparkle.visible = false;
-  state.escapeFrom.copy(rat.position);
-  state.escapeT = 0;
-  state.doorT = 0;
-}
-
-function recordLocal(t) {
-  if (!stats.days[todayKey]) {
-    stats.days[todayKey] = { time: t, hint: state.hintUsed };
-    stats.total += 1;
-    stats.streak = stats.lastDate === yesterdayKey ? stats.streak + 1 : 1;
-    stats.longest = Math.max(stats.longest, stats.streak);
-    stats.lastDate = todayKey;
-  }
-  const newBest = stats.best === null || t < stats.best;
-  if (newBest) stats.best = t;
-  saveStats();
-  return newBest;
-}
-
-function finish() {
-  state.phase = 'won';
-  setMusicLevel(0.5);
-  rat.visible = false;
-  const t = state.finalTime;
-  burst(new THREE.Vector3(DOOR_POS.x, 2.2, -3.2));
-  sfx.jingle();
-  if (syncRuns) {
-    const saving = submitRun(t, state.hintUsed);
-    setTimeout(async () => {
-      const res = await Promise.race([saving, new Promise((resolve) => setTimeout(() => resolve({ ok: false }), 4000))]);
-      if (res.ok) {
-        const d = res.data;
-        stats.days[todayKey] = { time: t, hint: state.hintUsed };
-        stats.best = d.best_time === null ? null : Number(d.best_time);
-        stats.streak = d.streak;
-        stats.longest = d.longest_streak;
-        stats.total = d.total_escapes;
-        stats.lastDate = todayKey;
-        net.profile.coins = d.coins;
-        state.coinsEarned = d.already ? 0 : d.coins_earned;
-        showResult(t, d.is_new_best);
-      } else {
-        state.syncPending = true;
-        showResult(t, recordLocal(t));
-      }
-    }, 900);
-    return;
-  }
-  const newBest = recordLocal(t);
-  setTimeout(() => showResult(t, newBest), 900);
-}
-
-/* ---------- hint ---------- */
-
-function nextTarget() {
-  const type = currentStep();
-  if (type === 'code') return CLUE_IDS.find((id) => !state.found.has(id)) ?? 'door';
-  if (type === 'pattern') return state.boardSeen ? 'door' : 'board';
-  if (state.hasKey) return 'door';
-  return state.noteSeen ? room.hide : 'note';
-}
-function askHint() {
-  if (state.phase !== 'playing' || state.paused || state.hintUsed) return;
-  hideClue();
-  $('confirmText').textContent = `Use your daily hint? It adds ${HINT_PENALTY} seconds to your time.`;
-  $('confirmCard').hidden = false;
-}
-function applyHint() {
-  $('confirmCard').hidden = true;
-  if (state.hintUsed || state.phase !== 'playing') return;
-  state.hintUsed = true;
-  state.started = true;
-  state.elapsed += HINT_PENALTY;
-  $('hintBtn').disabled = true;
-  const id = nextTarget();
-  const it = interactables.get(id);
-  const wp = new THREE.Vector3();
-  it.root.getWorldPosition(wp);
-  hintArrow.position.set(wp.x, wp.y + it.sparkleY + 0.55, wp.z);
-  hintArrow.userData.baseY = hintArrow.position.y;
-  hintArrow.visible = true;
-  state.hintT = 0;
-  sfx.pop();
-  toast(`Hint: look at the ${it.label}! (+${HINT_PENALTY}s)`, 3200);
-}
-
-/* ---------- pause ---------- */
-
-function pauseGame() {
-  if (state.phase !== 'playing' || state.paused) return;
-  state.paused = true;
-  setMusicLevel(0.25);
-  $('pauseScreen').hidden = false;
-}
-function resumeGame() {
-  state.paused = false;
-  setMusicLevel(1);
-  $('pauseScreen').hidden = true;
-  clock.getDelta();
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state.phase === 'playing' && state.started) pauseGame();
-});
-
-/* ---------- result ---------- */
-
-let countdownTimer = 0;
-function tickCountdown() {
-  const now = new Date();
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const ms = next - now;
-  if (ms <= 0 && !override) {
-    clearInterval(countdownTimer);
-    $('countdownLine').hidden = true;
-    $('newRoomBtn').hidden = false;
-    return;
-  }
-  const s = Math.max(0, Math.floor(ms / 1000));
-  $('countdown').textContent = `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor((s % 3600) / 60))}:${pad2(s % 60)}`;
-}
-function showResult(time, newBest) {
-  $('hud').hidden = true;
-  $('strip').hidden = true;
-  $('inv').hidden = true;
-  closePad();
-  closePattern();
-  $('confirmCard').hidden = true;
-  hideClue();
-  const hint = stats.days[todayKey]?.hint ?? state.hintUsed;
-  $('resultTime').textContent = fmt(time);
-  $('resultHint').textContent = hint ? `Hint used (+${HINT_PENALTY}s)` : 'No hint. Nicely done!';
-  $('resultFlag').hidden = !newBest;
-  renderCoinsLine();
-  $('closetBtn2').hidden = !(closet.available && net.profile);
-  $('statBest').textContent = stats.best === null ? '-' : fmt(stats.best);
-  $('statStreak').textContent = stats.streak;
-  $('statTotal').textContent = stats.total;
-  $('resultScreen').hidden = false;
-  tickCountdown();
-  clearInterval(countdownTimer);
-  countdownTimer = setInterval(tickCountdown, 500);
-}
-
-function shareText() {
-  const day = stats.days[todayKey];
-  const t = day?.time ?? state.finalTime;
-  const hint = day?.hint ?? state.hintUsed;
-  return `🐀 Daily Rat Room #${roomNumber} ${THEME.emoji}\n⏱ ${fmt(t)} (${hint ? `hint +${HINT_PENALTY}s` : 'no hint'})\n🔥 Streak: ${stats.streak}`;
-}
-async function share() {
-  const text = shareText();
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-    } catch {}
-    ta.remove();
-  }
-  toast('Copied!');
-}
 
 /* ---------- particles ---------- */
 
@@ -1439,6 +916,10 @@ function init() {
   THEME_BUILDERS[room.theme]();
   buildRat();
   initCloset({ $, toast, state, reduceMotion, shortest, ratModel });
+  initCode({ $, room, toast, completeStep });
+  initPattern({ $, room, lanterns, hideClue, completeStep });
+  initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
+  initGameplay({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock, stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns });
   buildPad();
   buildPatternUi();
   $('roomLabel').innerHTML = `<span class="long">Room </span>#${roomNumber}`;
