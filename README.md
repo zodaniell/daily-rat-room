@@ -29,6 +29,8 @@ node tests/run-checks.mjs
 This checks the syntax of every file and compares the generated rooms and melodies with the saved golden files.
 With the server running, open http://localhost:8765/tests/dev/?date=2026-06-02 for the mock sign-in page.
 
+See [ROADMAP.md](ROADMAP.md) for what is done, what is next, known issues and how to run everything.
+
 ## Set up login and saved scores
 
 See [SETUP.md](SETUP.md).
