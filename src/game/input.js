@@ -1,0 +1,73 @@
+import * as THREE from 'three';
+import { clamp } from '../core/seed.js';
+import { pickMeshes } from '../scene/builders.js';
+import { closet, preview } from '../ui/closet.js';
+import { padKey, closePad } from '../puzzles/code.js';
+import { patPress, closePattern } from '../puzzles/pattern.js';
+
+export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(pickMeshes, false);
+    return hits.length ? { id: hits[0].object.userData.pickId, point: hits[0].point } : null;
+  }
+
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (closet.open) {
+      closet.dragging = true;
+      closet.dragX = e.clientX;
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    drag = { x: e.clientX, y: e.clientY, moved: false, az0: orbit.az };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (closet.open) {
+      if (closet.dragging) {
+        preview.model.rat.rotation.y += (e.clientX - closet.dragX) * 0.012;
+        closet.dragX = e.clientX;
+      }
+      return;
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 8 || Math.abs(e.clientY - drag.y) > 8) drag.moved = true;
+    if (drag.moved) orbit.az = clamp(drag.az0 + dx * 0.004, -0.35, 0.35);
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (closet.open) {
+      closet.dragging = false;
+      closet.holdT = 0;
+      return;
+    }
+    if (!drag) return;
+    const wasTap = !drag.moved;
+    drag = null;
+    if (!wasTap) return;
+    const hit = pick(e);
+    if (hit) onTap(hit.id, hit.point);
+    else hideClue();
+  });
+  canvas.addEventListener('pointercancel', () => {
+    drag = null;
+    closet.dragging = false;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!$('padOverlay').hidden) {
+      if (/^[0-9]$/.test(e.key)) padKey(e.key);
+      else if (e.key === 'Backspace') padKey('del');
+      else if (e.key === 'Enter') padKey('go');
+      else if (e.key === 'Escape') closePad();
+    } else if (!$('patOverlay').hidden) {
+      if (/^[1-4]$/.test(e.key)) patPress(Number(e.key) - 1);
+      else if (e.key === 'Escape') closePattern();
+    }
+  });
+}

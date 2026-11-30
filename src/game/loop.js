@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { clamp } from '../core/seed.js';
+import { interactables } from '../scene/builders.js';
+import { DOOR_POS } from '../scene/base.js';
+import { closet, preview, updatePreview } from '../ui/closet.js';
+import { fmt } from '../ui/hud.js';
+import { state } from './state.js';
+import { finish } from './gameplay.js';
+
+export const shortest = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const easeInOut = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+const ESCAPE_TO = new THREE.Vector3(DOOR_POS.x, 0.05, -4.3);
+
+export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts, particles }) {
+  let time = 0;
+  const clock = new THREE.Clock();
+  const lookTarget = new THREE.Vector3();
+
+  function update(dt) {
+    time += dt;
+
+    if (state.phase === 'playing' && state.started && !state.paused) state.elapsed += dt;
+    if (!$('hud').hidden) $('timer').textContent = fmt(state.phase === 'playing' ? state.elapsed : state.finalTime || state.elapsed);
+
+    orbit.cur += (orbit.az - orbit.cur) * Math.min(1, dt * 8);
+    const sway = reduceMotion ? 0 : Math.sin(time * 0.35) * 0.03;
+    const a = rig.baseAngle + orbit.cur + sway;
+    const r = rig.baseRadius * rig.scale;
+    camera.position.set(rig.target.x + Math.sin(a) * r, rig.height * (0.85 + 0.15 * rig.scale), rig.target.z + Math.cos(a) * r);
+    camFocus.t += dt;
+    const w = camFocus.t < 1.2 ? Math.sin((camFocus.t / 1.2) * Math.PI) : 0;
+    lookTarget.copy(rig.target).lerp(camFocus.pos, 0.2 * w);
+    camera.lookAt(lookTarget);
+
+    interactables.forEach((it) => {
+      if (it.pop >= 0) {
+        it.pop += dt;
+        const p = it.pop / 0.35;
+        it.root.scale.setScalar(p >= 1 ? 1 : 1 + 0.14 * Math.sin(p * Math.PI));
+        if (p >= 1) it.pop = -1;
+      }
+      if (it.sparkle && it.sparkle.visible) {
+        it.sparkle.rotation.y += dt * 2.4;
+        it.sparkle.position.y = it.sparkle.userData.baseY + Math.sin(time * 3) * 0.08;
+      }
+    });
+
+    if (state.hintT >= 0) {
+      state.hintT += dt;
+      hintArrow.position.y = hintArrow.userData.baseY + Math.sin(time * 8) * 0.15;
+      hintArrow.rotation.y += dt * 3;
+      if (state.hintT > 3.5) {
+        state.hintT = -1;
+        hintArrow.visible = false;
+      }
+    }
+
+    if (state.keyAnim >= 0) {
+      state.keyAnim += dt;
+      const k = state.keyAnim;
+      keyMesh.rotation.y += dt * 6;
+      if (k < 0.6) {
+        keyMesh.position.y = state.keyFrom.y + Math.sin((k / 0.6) * Math.PI * 0.5) * 1.0;
+      } else if (k < 1.1) {
+        keyMesh.scale.setScalar(clamp(1 - (k - 0.6) / 0.5, 0.001, 1));
+      } else {
+        keyMesh.visible = false;
+        state.keyAnim = -1;
+      }
+    }
+
+    if (state.phase === 'escaping') {
+      state.escapeT += dt;
+      state.doorT = clamp(state.escapeT / 0.8, 0, 1);
+    } else if (state.phase === 'won') {
+      state.doorT = 1;
+    }
+    doorPivot.rotation.y = -1.9 * (1 - Math.pow(1 - state.doorT, 3));
+
+    if (state.phase === 'escaping') {
+      const t = state.escapeT;
+      const u = clamp((t - 0.5) / 1.1, 0, 1);
+      rat.position.lerpVectors(state.escapeFrom, ESCAPE_TO, easeInOut(u));
+      rat.position.y = 0.05 + (u > 0 && u < 1 ? Math.abs(Math.sin(u * Math.PI * 5)) * 0.25 : 0);
+      state.ratYaw = Math.atan2(ESCAPE_TO.x - state.escapeFrom.x, ESCAPE_TO.z - state.escapeFrom.z);
+      rat.rotation.y += shortest(state.ratYaw - rat.rotation.y) * Math.min(1, dt * 12);
+      const shrink = 1 - clamp((t - 1.6) / 0.35, 0, 1);
+      rat.scale.setScalar(Math.max(shrink, 0.001));
+      if (t >= 1.95) finish();
+    } else if (rat.visible) {
+      rat.rotation.y += shortest(state.ratYaw - rat.rotation.y) * Math.min(1, dt * 8);
+      let hop = 0;
+      if (state.hopT >= 0) {
+        state.hopT += dt;
+        const h = state.hopT / 0.4;
+        if (h >= 1) state.hopT = -1;
+        else hop = Math.sin(h * Math.PI) * 0.35;
+      }
+      rat.position.y = 0.05 + hop;
+      const breathe = reduceMotion ? 0 : Math.sin(time * 3) * 0.02;
+      rat.scale.set(1, 1 + breathe, 1);
+      if (ratParts.head && !reduceMotion) ratParts.head.rotation.x = Math.sin(time * 1.6) * 0.04;
+      if (ratParts.tail && !reduceMotion) ratParts.tail.rotation.y = Math.sin(time * 2.6) * 0.18 + (state.hopT >= 0 ? 0.25 : 0);
+      ratParts.ears.forEach((e) => {
+        e.ear.rotation.z = e.base + (reduceMotion ? 0 : Math.sin(time * 2.2 + e.s) * 0.06);
+      });
+    }
+
+    particles.step(dt);
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    const dt = Math.min(clock.getDelta(), 0.1);
+    update(dt);
+    if (closet.open) updatePreview(dt, time);
+    renderer.render(closet.open ? preview.scene : scene, closet.open ? preview.cam : camera);
+  }
+
+  return { frame, clock };
+}

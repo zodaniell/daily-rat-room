@@ -9,7 +9,10 @@
 (async () => {
   const res = await fetch('/index.html', { cache: 'no-store' });
   let text = await res.text();
-  const cfg = "export const SUPABASE_URL = 'https://mock.supabase.test'; export const SUPABASE_ANON_KEY = 'mock';";
+  const offline = new URLSearchParams(location.search).has('offline');
+  const cfg = offline
+    ? "export const SUPABASE_URL = ''; export const SUPABASE_ANON_KEY = '';"
+    : "export const SUPABASE_URL = 'https://mock.supabase.test'; export const SUPABASE_ANON_KEY = 'mock';";
   text = text.replace(/<head([^>]*)>/i, '<head$1><base href="/">');
   text = text.replace(/<script type="importmap">([\s\S]*?)<\/script>/i, (m, json) => {
     const map = JSON.parse(json);

@@ -19,6 +19,16 @@ python3 -m http.server 8765
 Then open http://localhost:8765/. Without a Supabase project configured, the game runs in offline
 mode and saves scores only in your browser. Add `?date=2026-06-01` to the address to try any day.
 
+The code lives in `src/main.js` (the entry point) and the folders under `src/`: `core`, `themes`, `scene`,
+`rat`, `audio`, `net`, `ui`, `puzzles` and `game`.
+
+```bash
+node tests/run-checks.mjs
+```
+
+This checks the syntax of every file and compares the generated rooms and melodies with the saved golden files.
+With the server running, open http://localhost:8765/tests/dev/?date=2026-06-02 for the mock sign-in page.
+
 ## Set up login and saved scores
 
 See [SETUP.md](SETUP.md).
