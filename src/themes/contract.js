@@ -30,6 +30,35 @@ export function validateTheme(theme, key = 'theme') {
     }
     for (const slot of Object.keys(layout)) if (!SLOTS.includes(slot)) err(`layout.${slot} is not a known slot`);
   }
+  const vec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(isNum);
+  const cam = theme.camera;
+  if (!cam || typeof cam !== 'object') {
+    err('camera missing');
+  } else {
+    for (const name of ['landscape', 'portrait']) {
+      const p = cam[name];
+      if (!p || typeof p !== 'object') {
+        err(`camera.${name} missing`);
+        continue;
+      }
+      if (!vec3(p.position)) err(`camera.${name}.position must be [x, y, z] numbers`);
+      if (!vec3(p.target)) err(`camera.${name}.target must be [x, y, z] numbers`);
+      if (!isNum(p.fov) || p.fov <= 0 || p.fov >= 180) err(`camera.${name}.fov must be between 0 and 180`);
+    }
+    const f = cam.fit;
+    if (!f || !isNum(f.ref) || f.ref <= 0 || !isNum(f.min) || !isNum(f.max) || f.min <= 0 || f.max < f.min) err('camera.fit needs ref > 0 and 0 < min <= max');
+    const o = cam.orbit;
+    if (!o || !isNum(o.azLimit) || o.azLimit < 0 || !isNum(o.dragSpeed) || o.dragSpeed <= 0 || !isNum(o.sway) || o.sway < 0) err('camera.orbit needs azLimit, dragSpeed and sway numbers');
+  }
+  const lt = theme.lighting;
+  if (!lt || typeof lt !== 'object') {
+    err('lighting missing');
+  } else {
+    if (!isNum(lt.background)) err('lighting.background must be a colour number');
+    if (!Array.isArray(lt.hemi) || lt.hemi.length !== 3 || !lt.hemi.every(isNum)) err('lighting.hemi must be [sky, ground, intensity] numbers');
+    const k = lt.key;
+    if (!k || !isNum(k.color) || !isNum(k.intensity) || !vec3(k.position)) err('lighting.key needs color, intensity and position [x, y, z]');
+  }
   const m = theme.music;
   if (!m || typeof m !== 'object') {
     err('music missing');

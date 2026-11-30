@@ -15,6 +15,19 @@ const layout = {
   ratStart: { position: [0.4, 0.05, 1.3], rotation: 0.6 },
 };
 
+const camera = {
+  landscape: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 45 },
+  portrait: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 55 },
+  fit: { ref: 1.2, min: 1, max: 2.1 },
+  orbit: { azLimit: 0.35, dragSpeed: 0.004, sway: 0.03 },
+};
+
+const lighting = {
+  background: 0x1c1630,
+  hemi: [0xd9c8ff, 0x2a1f4a, 0.95],
+  key: { color: 0xffb36b, intensity: 1.6, position: [4, 9, 6] },
+};
+
 const music = {
   bpm: 84, spb: 16, root: 62, reg: 24, third: 3, swing: 0,
   scale: [0, 2, 3, 5, 7, 8, 11],
@@ -89,4 +102,4 @@ export function buildPantry({ THEME, layout: L }) {
   register('hideC', pumpkin, { type: 'hide', sparkleY: 1.6 });
 }
 
-export const pantryTheme = { layout, music, build: buildPantry };
+export const pantryTheme = { layout, camera, lighting, music, build: buildPantry };

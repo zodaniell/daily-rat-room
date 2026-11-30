@@ -15,6 +15,19 @@ const layout = {
   ratStart: { position: [0.4, 0.05, 1.3], rotation: 0.6 },
 };
 
+const camera = {
+  landscape: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 45 },
+  portrait: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 55 },
+  fit: { ref: 1.2, min: 1, max: 2.1 },
+  orbit: { azLimit: 0.35, dragSpeed: 0.004, sway: 0.03 },
+};
+
+const lighting = {
+  background: 0x14223a,
+  hemi: [0xfff0d6, 0x3a3050, 0.95],
+  key: { color: 0xffd9a0, intensity: 1.9, position: [4, 9, 6] },
+};
+
 const music = {
   bpm: 128, spb: 12, root: 57, reg: 12, third: 3, swing: 0,
   scale: [0, 2, 3, 5, 7, 8, 10],
@@ -100,4 +113,4 @@ export function buildPirate({ THEME, layout: L }) {
   register('hideC', crates, { type: 'hide', sparkleY: 2.0 });
 }
 
-export const pirateTheme = { layout, music, build: buildPirate };
+export const pirateTheme = { layout, camera, lighting, music, build: buildPirate };

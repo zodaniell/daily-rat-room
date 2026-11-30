@@ -62,7 +62,7 @@ function updateMuteIcon() {
   $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
 }
 
-const { canvas, renderer, scene, camera, orbit, camFocus, rig } = createStage({ $, THEME, onResize: layoutPreviewCamera });
+const { canvas, renderer, scene, camera, orbit, camFocus, rig } = createStage({ $, THEME, themeModule: THEME_MODULE, onResize: layoutPreviewCamera });
 const keyMesh = createKeyMesh(scene);
 const hintArrow = createHintArrow(scene);
 const particles = createParticles({ scene, reduceMotion });

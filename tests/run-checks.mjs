@@ -8,6 +8,7 @@ import { difficultyFor, mulberry32, xmur3 } from '../src/core/seed.js';
 import { register } from 'node:module';
 import { buildMelody } from '../src/audio/music.js';
 import { validateTheme } from '../src/themes/contract.js';
+import { layoutCamera } from '../src/scene/camera.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = (msg) => {
@@ -76,6 +77,31 @@ for (const key of THEME_FILES) {
   if (errors.length) fail(`theme contract violated\n${errors.join('\n')}`);
 }
 console.log(`themes valid: ${THEME_FILES.length}`);
+
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+const todayLayout = (w, h) => {
+  const aspect = w / h;
+  const scale = Math.min(2.1, Math.max(1, 1.2 / aspect));
+  return { position: [7 * scale, 5.8 * (0.85 + 0.15 * scale), 9 * scale], target: [0, 1.7, 0], fov: aspect < 1 ? 55 : 45 };
+};
+for (const key of THEME_FILES) {
+  for (const [w, h] of [[1440, 900], [1920, 1080], [1100, 1000], [844, 390], [390, 844], [360, 800], [768, 1024], [320, 900]]) {
+    const got = layoutCamera(registered[key], w, h);
+    const want = todayLayout(w, h);
+    const ok = near(got.fov, want.fov) && got.position.every((v, i) => near(v, want.position[i])) && got.target.every((v, i) => near(v, want.target[i]));
+    if (!ok) fail(`layoutCamera differs from legacy framing for ${key} at ${w}x${h}`);
+  }
+}
+const probe = { camera: { landscape: { position: [1, 2, 3], target: [0, 0, 0], fov: 40 }, portrait: { position: [4, 5, 6], target: [1, 1, 1], fov: 70 }, fit: { ref: 1, min: 1, max: 1 } } };
+const wide = layoutCamera(probe, 200, 100);
+if (wide.fov !== 40 || wide.position.join() !== '1,2,3') fail('layoutCamera landscape profile not used for wide screens');
+const tall = layoutCamera(probe, 100, 200);
+if (tall.fov !== 70 || tall.position.join() !== '4,5,6' || tall.target.join() !== '1,1,1') fail('layoutCamera portrait profile not used for tall screens');
+const bad = { ...registered.kitchen, camera: structuredClone(registered.kitchen.camera), lighting: structuredClone(registered.kitchen.lighting) };
+delete bad.camera.portrait;
+delete bad.lighting.hemi;
+if (validateTheme(bad, 'bad').length < 2) fail('validateTheme accepted missing camera or lighting');
+console.log('layoutCamera matches legacy framing: 4 themes x 8 viewports');
 
 const MUSIC = Object.fromEntries(THEME_FILES.map((k) => [k, registered[k].music]));
 const melodies = computeMelodies({ buildMelody, MUSIC, mulberry32, xmur3 });

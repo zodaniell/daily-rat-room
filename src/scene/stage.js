@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { clamp } from '../core/seed.js';
+import { layoutCamera } from './camera.js';
 import { sceneRef, mat, cyl } from './builders.js';
 import { createRatModel } from '../rat/model.js';
 
-export function createStage({ $, THEME, onResize }) {
+export function createStage({ $, THEME, themeModule, onResize }) {
   const canvas = $('scene');
   let renderer;
   try {
@@ -19,37 +19,40 @@ export function createStage({ $, THEME, onResize }) {
 
   const scene = new THREE.Scene();
   sceneRef.scene = scene;
-  scene.background = new THREE.Color(THEME.bg);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', `#${THEME.bg.toString(16).padStart(6, '0')}`);
+  const { camera: camProfile, lighting } = themeModule;
+  scene.background = new THREE.Color(lighting.background);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', `#${lighting.background.toString(16).padStart(6, '0')}`);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-  const orbit = { az: 0, cur: 0 };
+  const orbit = { az: 0, cur: 0, limit: camProfile.orbit.azLimit, speed: camProfile.orbit.dragSpeed, sway: camProfile.orbit.sway };
   const camFocus = { pos: new THREE.Vector3(), t: 99 };
   const rig = {
-    target: new THREE.Vector3(0, 1.7, 0),
-    baseAngle: Math.atan2(7, 9),
-    baseRadius: Math.hypot(7, 9),
-    height: 5.8,
-    scale: 1,
+    target: new THREE.Vector3(),
+    base: new THREE.Vector3(),
+    angle: 0,
+    radius: 0,
   };
 
   function resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     renderer.setSize(w, h, false);
-    const aspect = w / h;
-    camera.aspect = aspect;
-    camera.fov = aspect < 1 ? 55 : 45;
+    const view = layoutCamera(themeModule, w, h);
+    camera.aspect = w / h;
+    camera.fov = view.fov;
     camera.updateProjectionMatrix();
-    rig.scale = clamp(1.2 / aspect, 1, 2.1);
+    rig.target.set(view.target[0], view.target[1], view.target[2]);
+    rig.base.set(view.position[0], view.position[1], view.position[2]);
+    rig.angle = Math.atan2(view.position[0] - view.target[0], view.position[2] - view.target[2]);
+    rig.radius = Math.hypot(view.position[0] - view.target[0], view.position[2] - view.target[2]);
     onResize();
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
   resize();
 
-  scene.add(new THREE.HemisphereLight(THEME.hemi[0], THEME.hemi[1], THEME.hemi[2]));
-  const keyLight = new THREE.DirectionalLight(THEME.key[0], THEME.key[1]);
-  keyLight.position.set(4, 9, 6);
+  scene.add(new THREE.HemisphereLight(lighting.hemi[0], lighting.hemi[1], lighting.hemi[2]));
+  const keyLight = new THREE.DirectionalLight(lighting.key.color, lighting.key.intensity);
+  keyLight.position.set(lighting.key.position[0], lighting.key.position[1], lighting.key.position[2]);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.left = -7;

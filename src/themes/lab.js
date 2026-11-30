@@ -14,6 +14,19 @@ const layout = {
   ratStart: { position: [0.4, 0.05, 1.3], rotation: 0.6 },
 };
 
+const camera = {
+  landscape: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 45 },
+  portrait: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 55 },
+  fit: { ref: 1.2, min: 1, max: 2.1 },
+  orbit: { azLimit: 0.35, dragSpeed: 0.004, sway: 0.03 },
+};
+
+const lighting = {
+  background: 0x1d2b38,
+  hemi: [0xeaffff, 0x3d5a6a, 1.05],
+  key: { color: 0xdff6ff, intensity: 1.9, position: [4, 9, 6] },
+};
+
 const music = {
   bpm: 122, spb: 16, root: 57, reg: 12, third: 3, swing: 0,
   scale: [0, 3, 5, 7, 10],
@@ -99,4 +112,4 @@ export function buildLab({ THEME, layout: L }) {
   register('hideC', cage, { type: 'hide', sparkleY: 1.5 });
 }
 
-export const labTheme = { layout, music, build: buildLab };
+export const labTheme = { layout, camera, lighting, music, build: buildLab };

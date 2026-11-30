@@ -24,10 +24,10 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
     if (!$('hud').hidden) $('timer').textContent = fmt(state.phase === 'playing' ? state.elapsed : state.finalTime || state.elapsed);
 
     orbit.cur += (orbit.az - orbit.cur) * Math.min(1, dt * 8);
-    const sway = reduceMotion ? 0 : Math.sin(time * 0.35) * 0.03;
-    const a = rig.baseAngle + orbit.cur + sway;
-    const r = rig.baseRadius * rig.scale;
-    camera.position.set(rig.target.x + Math.sin(a) * r, rig.height * (0.85 + 0.15 * rig.scale), rig.target.z + Math.cos(a) * r);
+    const sway = reduceMotion ? 0 : Math.sin(time * 0.35) * orbit.sway;
+    const a = rig.angle + orbit.cur + sway;
+    const r = rig.radius;
+    camera.position.set(rig.target.x + Math.sin(a) * r, rig.base.y, rig.target.z + Math.cos(a) * r);
     camFocus.t += dt;
     const w = camFocus.t < 1.2 ? Math.sin((camFocus.t / 1.2) * Math.PI) : 0;
     lookTarget.copy(rig.target).lerp(camFocus.pos, 0.2 * w);

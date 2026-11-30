@@ -15,6 +15,19 @@ const layout = {
   ratStart: { position: [0.4, 0.05, 1.3], rotation: 0.6 },
 };
 
+const camera = {
+  landscape: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 45 },
+  portrait: { position: [7, 5.8, 9], target: [0, 1.7, 0], fov: 55 },
+  fit: { ref: 1.2, min: 1, max: 2.1 },
+  orbit: { azLimit: 0.35, dragSpeed: 0.004, sway: 0.03 },
+};
+
+const lighting = {
+  background: 0x2b2640,
+  hemi: [0xfff1e0, 0x4a4068, 1.0],
+  key: { color: 0xffe2b8, intensity: 2.0, position: [4, 9, 6] },
+};
+
 const music = {
   bpm: 112, spb: 16, root: 60, reg: 12, third: 4, swing: 0.2,
   scale: [0, 2, 4, 7, 9],
@@ -91,4 +104,4 @@ export function buildKitchen({ THEME, layout: L }) {
   register('hideC', sack, { type: 'hide', sparkleY: 1.7 });
 }
 
-export const kitchenTheme = { layout, music, build: buildKitchen };
+export const kitchenTheme = { layout, camera, lighting, music, build: buildKitchen };

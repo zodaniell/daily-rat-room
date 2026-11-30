@@ -38,7 +38,7 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
     if (!drag) return;
     const dx = e.clientX - drag.x;
     if (Math.abs(dx) > 8 || Math.abs(e.clientY - drag.y) > 8) drag.moved = true;
-    if (drag.moved) orbit.az = clamp(drag.az0 + dx * 0.004, -0.35, 0.35);
+    if (drag.moved) orbit.az = clamp(drag.az0 + dx * orbit.speed, -orbit.limit, orbit.limit);
   });
   canvas.addEventListener('pointerup', (e) => {
     if (closet.open) {
