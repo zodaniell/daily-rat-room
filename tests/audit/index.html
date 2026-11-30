@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Rat Room audit</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+body { font: 14px system-ui, sans-serif; margin: 16px; background: #1f1b2e; color: #f4efe6; }
+h1 { font-size: 20px; margin: 0 0 8px; }
+h2 { font-size: 16px; margin: 20px 0 6px; }
+table { border-collapse: collapse; width: 100%; max-width: 960px; }
+th, td { border: 1px solid #4a4068; padding: 3px 8px; text-align: left; }
+th { background: #2f2946; }
+tr.pass td.status { background: #1f5a34; }
+tr.fail td.status { background: #7a2630; }
+#summary { margin: 8px 0; }
+pre { background: #151220; padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Daily Rat Room audit</h1>
+<div id="summary">Running...</div>
+<div id="results"></div>
+<h2>JSON</h2>
+<pre id="json"></pre>
+<script type="module" src="./audit.js"></script>
+</body>
+</html>
