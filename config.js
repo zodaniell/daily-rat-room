@@ -1,0 +1,2 @@
+export const SUPABASE_URL = 'https://evdkgoblxsuhyqyckrts.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV2ZGtnb2JseHN1aHlxeWNrcnRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTg4MDcsImV4cCI6MjExMTYzNDgwN30.qKlfZdrDEPdA-8Z63sj2Nws8wdVU64vySchkpwE-e40';
