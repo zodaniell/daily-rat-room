@@ -12,6 +12,7 @@ Nothing below needs a domain. Plan on about 30 minutes.
    3. `supabase/003_display_name.sql`
    4. `supabase/004_email_only.sql`
    5. `supabase/005_grants.sql`
+   6. `supabase/006_shop.sql` (the closet and coin shop)
 
 ## 2. Decide who can sign up
 
@@ -141,6 +142,7 @@ To share it, host the folder on any static host (GitHub Pages works) and add tha
 | No confirmation email arrives | Check spam. Check the **Authentication > Logs** page for an SMTP error. Wait a minute and try again, since emails to the same person are limited to one per minute. |
 | The link opens the wrong address or an error page | The address is missing from **Redirect URLs**, or **Site URL** is wrong (step 5). |
 | "Too many tries" | You hit the email rate limit (step 4c). Wait, or raise the limit. |
+| The Closet button is missing | `supabase/006_shop.sql` has not been run. Run it in the SQL Editor, then refresh. |
 | Sign-in works, then "permission denied for table profiles" | `supabase/005_grants.sql` has not been run. Run it in the SQL Editor. |
 | Sign-in works but you see "Could not reach the server" | `config.js` has the wrong project URL or key. |
 

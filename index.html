@@ -107,7 +107,10 @@
     <button id="playBtn" class="btn">Play</button>
     <p class="meta" id="startStreak"></p>
     <p class="meta tight" id="startUser" hidden></p>
-    <button id="signOutBtn" class="btn ghost small" hidden>Sign out</button>
+    <div class="row">
+      <button id="closetBtn" class="btn small" hidden>👗 Closet</button>
+      <button id="signOutBtn" class="btn ghost small" hidden>Sign out</button>
+    </div>
   </div>
 </section>
 
@@ -125,6 +128,7 @@
       <div><span id="statTotal">0</span><small>Escapes</small></div>
     </div>
     <button id="shareBtn" class="btn">Share</button>
+    <button id="closetBtn2" class="btn ghost small" hidden>👗 Closet</button>
     <p class="meta" id="countdownLine">Come back tomorrow! Next room in <b id="countdown">--:--:--</b></p>
     <button id="newRoomBtn" class="btn" hidden>New room!</button>
   </div>
@@ -136,6 +140,21 @@
     <h1>Paused</h1>
     <p class="how">The timer is stopped. Take a breath, little rat.</p>
     <button id="resumeBtn" class="btn">Resume</button>
+  </div>
+</section>
+
+<section id="closetScreen" hidden>
+  <div id="closetTop">
+    <button id="closetBack" class="btn small ghost">← Back</button>
+    <div id="closetCoins" aria-live="polite">🪙 0</div>
+  </div>
+  <div id="closetSheet" class="card">
+    <div id="closetTabs" role="tablist"></div>
+    <div id="closetGrid"></div>
+    <div id="closetAction">
+      <p id="closetNote"></p>
+      <button id="closetBuy" class="btn small" hidden>Buy</button>
+    </div>
   </div>
 </section>
 
