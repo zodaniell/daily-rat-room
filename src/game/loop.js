@@ -11,7 +11,7 @@ export const shortest = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const easeInOut = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
 const ESCAPE_TO = new THREE.Vector3();
 
-export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts, particles }) {
+export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts, particles, ambient }) {
   let time = 0;
   const clock = new THREE.Clock();
   const lookTarget = new THREE.Vector3();
@@ -106,6 +106,8 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
         e.ear.rotation.z = e.base + (reduceMotion ? 0 : Math.sin(time * 2.2 + e.s) * 0.06);
       });
     }
+
+    if (ambient && !reduceMotion) ambient(time, dt);
 
     particles.step(dt);
   }

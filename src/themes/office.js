@@ -47,13 +47,15 @@ const lighting = {
 };
 
 const music = {
-  bpm: 112, spb: 12, root: 60, reg: 12, third: 4, swing: 0.2,
-  scale: [0, 2, 4, 7, 9],
-  prog: [[0, 4, 7], [-3, 0, 4], [-5, -1, 2], [-7, -3, 0]],
-  bass: { 0: 'r', 6: 'f' },
-  lead: { type: 'triangle', cut: 2600, attack: 0.02, len: 1.4, vol: 0.06 },
-  density: 0.5, kick: [0, 6], hat: [3, 9], arp: [0, 3, 6, 9], pad: 0.03,
+  bpm: 118, spb: 16, root: 62, reg: 12, third: 4, swing: 0.32,
+  scale: [0, 2, 4, 5, 7, 9],
+  prog: [[0, 4, 7], [5, 9, 12], [2, 5, 9], [7, 11, 14]],
+  bass: { 0: 'r', 3: 'f', 6: 'r', 10: 'f', 12: 'r' },
+  lead: { type: 'square', cut: 2100, attack: 0.012, len: 1.3, vol: 0.036, partial: 2 },
+  density: 0.7, kick: [0, 8], hat: [4, 12], arp: [2, 5, 8, 11, 14], pad: 0.03,
 };
+
+const ambient = { secondPivot: null, leds: [], beacon: null, antenna: null, chair: null, cards: [], steam: [] };
 
 const box = (w, h, d, color, x, y, z, parent, r = 0.05, opts = {}) => mesh(rbox(w, h, d, r), mat(color, opts), x, y, z, parent);
 
@@ -277,7 +279,10 @@ function buildShell({ scene }) {
   const minHand = box(0.05, 0.42, 0.03, CORAL, 0, 0.18, 0.17, clock, 0.02);
   minHand.rotation.z = -0.5;
   minHand.position.set(0.07, 0.16, 0.17);
-  mesh(sphere(0.05, 10, 8), mat(NAVY), 0, 0, 0.19, clock);
+  const secondPivot = grp(0, 0, 0.2, clock);
+  box(0.025, 0.48, 0.02, 0xe8402a, 0, 0.16, 0, secondPivot, 0.01);
+  ambient.secondPivot = secondPivot;
+  mesh(sphere(0.05, 10, 8), mat(NAVY), 0, 0, 0.21, clock);
 
   const bu = grp(-2.1, FLOOR_Y + 2.7, BACK_Z + 0.02, scene);
   const breakTex = signTexture(256, 96, '#1f2a4d', '#ffffff', [['BREAK ROOM', 36, '#ffb29c', 50]]);
@@ -364,18 +369,34 @@ function boardTexture() {
       textAt(x, c, i * cw + cw / 2, 28, 24, '#ffffff');
     });
     const cards = [
-      [0, 62, 'Brie Bros'], [0, 214, 'Mouse & Sons'], [0, 290, 'Gouda Grp'],
-      [1, 138, 'Swiss Ltd'], [1, 290, 'Cheddar Inc'],
-      [2, 62, 'Feta Corp'], [2, 214, 'Edam Labs'],
+      [0, 62, 'Brie Bros'], [0, 214, 'Mouse & Sons'],       [1, 138, 'Swiss Ltd'], [1, 290, 'Cheddar Inc'],
+      [2, 62, 'Feta Corp'],
       [3, 138, 'Havarti Co'], [3, 290, 'Brie Bros'],
     ];
-    cards.forEach(([c, y, name]) => {
-      pill(x, c * cw + 10, y, cw - 20, 62, 8, '#ffffff');
-      x.fillStyle = heads[c];
-      x.fillRect(c * cw + 10, y + 8, 6, 46);
-      textAt(x, name, c * cw + cw / 2 + 4, y + 22, 15, '#1f2a4d');
-      pill(x, c * cw + 28, y + 38, cw - 56, 10, 5, '#d9d3cc');
-    });
+    cards.forEach(([c, y, name]) => paintCard(x, cw, c, y, name, heads[c]));
+  });
+}
+
+function paintCard(x, cw, c, y, name, head) {
+  const ox = c * cw;
+  pill(x, ox + 10, y, cw - 20, 62, 8, '#ffffff');
+  x.fillStyle = head;
+  x.fillRect(ox + 10, y + 8, 6, 46);
+  textAt(x, name, ox + cw / 2 + 4, y + 22, 15, '#1f2a4d');
+  pill(x, ox + 28, y + 38, cw - 56, 10, 5, '#d9d3cc');
+}
+
+const boardX = (c) => ((c * 128 + 64 - 256) / 512) * 3.42;
+const boardY = (py) => ((190 - (py + 31)) / 380) * 2.3;
+
+function movingCardTexture(name, head) {
+  return canvasTexture(108, 62, (x, w) => {
+    x.fillStyle = '#ffffff';
+    x.fillRect(0, 0, w, 62);
+    x.fillStyle = head;
+    x.fillRect(0, 8, 6, 46);
+    textAt(x, name, w / 2 + 4, 22, 15, '#1f2a4d');
+    pill(x, 18, 38, w - 36, 10, 5, '#d9d3cc');
   });
 }
 
@@ -386,6 +407,15 @@ function buildKanban() {
   const face = planeWithTexture(3.42, 2.3, boardTexture(), board, 0, 0, 0.075);
   face.castShadow = false;
   box(3.9, 0.12, 0.16, CORAL, 0, -1.32, 0.03, board, 0.05);
+  ambient.cards = [
+    { name: 'Gouda Grp', head: '#ff7a59', from: [0, 290], to: [1, 214], phase: 0 },
+    { name: 'Edam Labs', head: '#3ec1b0', from: [2, 214], to: [3, 214], phase: 0.5 },
+  ].map((c) => {
+    const node = grp(boardX(c.from[0]), boardY(c.from[1]), 0.1, board);
+    box(0.72, 0.38, 0.04, 0xffffff, 0, 0, 0, node, 0.03);
+    planeWithTexture(0.7, 0.36, movingCardTexture(c.name, c.head), node, 0, 0, 0.022).castShadow = false;
+    return { ...c, node, ax: boardX(c.from[0]), ay: boardY(c.from[1]), bx: boardX(c.to[0]), by: boardY(c.to[1]) };
+  });
 }
 
 function buildClueCard(id, lines, tag, bg, slot, dy) {
@@ -437,19 +467,25 @@ function buildFridge(L) {
 
 function buildServerRack() {
   const rack = grp(2.75, 0, -3.5);
+  ambient.leds = [];
   box(0.9, 2.0, 0.75, 0x232a44, 0, 1.0, 0, rack, 0.06);
   [0.28, 0.66, 1.04, 1.42].forEach((y, i) => {
     box(0.78, 0.3, 0.06, 0x3b4466, 0, y, 0.37, rack, 0.03);
     [0, 1, 2, 3, 4].forEach((k) => {
       const on = (i + k) % 3;
-      mesh(sphere(0.026, 8, 6), new THREE.MeshBasicMaterial({ color: on ? 0x6ff2a6 : 0xff7a59 }), -0.28 + k * 0.1, y, 0.41, rack);
+      const ledMat = new THREE.MeshBasicMaterial({ color: on ? 0x6ff2a6 : 0xff7a59 });
+      mesh(sphere(0.026, 8, 6), ledMat, -0.28 + k * 0.1, y, 0.41, rack);
+      ambient.leds.push({ mat: ledMat, on: Boolean(on), phase: i * 1.7 + k * 0.9 });
     });
     box(0.22, 0.05, 0.02, 0x232a44, 0.22, y, 0.41, rack, 0.01);
   });
   box(0.8, 0.22, 0.06, 0x3b4466, 0, 1.82, 0.37, rack, 0.03);
-  mesh(sphere(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff7a59 }), 0, 1.82, 0.43, rack);
+  ambient.beacon = new THREE.MeshBasicMaterial({ color: 0xff7a59 });
+  mesh(sphere(0.07, 12, 10), ambient.beacon, 0, 1.82, 0.43, rack);
   mesh(cyl(0.012, 0.012, 0.3, 6), mat(NAVY), 0.3, 2.14, 0, rack);
-  mesh(sphere(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0x6ff2a6 }), 0.3, 2.3, 0, rack);
+  ambient.antenna = new THREE.MeshBasicMaterial({ color: 0x6ff2a6 });
+  mesh(sphere(0.06, 10, 8), ambient.antenna, 0.3, 2.3, 0, rack);
+  register('server', rack, { type: 'flavour' });
 }
 
 function buildDesk() {
@@ -464,6 +500,7 @@ function buildDesk() {
   box(0.16, 0.16, 0.02, YELLOW, 0.1, 1.05, -0.38, desk, 0.01);
   const chair = grp(-3.3, 0, 1.55);
   chair.rotation.y = Math.PI + 0.3;
+  ambient.chair = { node: chair, x: -3.3, z: 1.55, yaw: Math.PI + 0.3 };
   box(0.62, 0.1, 0.6, CORAL, 0, 0.55, 0, chair, 0.05);
   box(0.62, 0.7, 0.1, CORAL, 0, 0.95, -0.28, chair, 0.05);
   mesh(cyl(0.05, 0.05, 0.4, 8), mat(NAVY), 0, 0.3, 0, chair);
@@ -485,6 +522,12 @@ function buildBreakRoom() {
   box(0.3, 0.06, 0.28, 0x2b3354, 0, 0.14, 0.16, m, 0.02);
   mesh(cyl(0.07, 0.06, 0.11, 12), mat(0xffffff), 0, 0.2, 0.18, m);
   mesh(sphere(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x6ff2a6 }), 0.17, 0.5, 0.22, m);
+  ambient.steam = [0, 1, 2].map((k) => {
+    const puff = mesh(sphere(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false }), 0, 0.3, 0.18, m);
+    puff.castShadow = false;
+    return { node: puff, phase: k / 3, x: (k - 1) * 0.03 };
+  });
+  register('coffee', m, { type: 'flavour' });
   const pot = grp(0.35, 0.98, 0.05, counter);
   mesh(cyl(0.16, 0.14, 0.22, 14), mat(0xffffff, { transparent: true, opacity: 0.85 }), 0, 0.11, 0, pot);
   mesh(cyl(0.13, 0.13, 0.12, 14), mat(0x6b3f26), 0, 0.07, 0, pot);
@@ -499,6 +542,7 @@ function buildBreakRoom() {
   [-0.68, 0.68].forEach((ax) => box(0.18, 0.5, 0.7, 0xe8643f, ax, 0.4, 0, sofa, 0.08));
   box(0.5, 0.14, 0.5, CREAM, -0.28, 0.48, 0.02, sofa, 0.06);
   box(0.5, 0.14, 0.5, NAVY2, 0.3, 0.48, 0.02, sofa, 0.06);
+  register('sofa', sofa, { type: 'flavour' });
 
   const plant = grp(0.95, FLOOR_Y, -3.4);
   mesh(cyl(0.26, 0.2, 0.4, 14), mat(CREAM), 0, 0.2, 0, plant);
@@ -538,10 +582,52 @@ export function buildOffice({ layout: L }) {
   buildDesk();
   buildBreakRoom();
   buildPlantGround();
+  animateOffice(0);
+  return animateOffice;
+}
+
+const smooth = (u) => u * u * (3 - 2 * u);
+
+function animateOffice(time) {
+  const a = ambient;
+  if (a.secondPivot) {
+    const tick = Math.floor(time);
+    const f = Math.min((time - tick) * 5, 1);
+    const snap = 1 - Math.pow(1 - f, 3) + Math.sin(f * Math.PI) * 0.12;
+    a.secondPivot.rotation.z = -(tick + snap) * (Math.PI / 30);
+  }
+  if (a.beacon) a.beacon.color.setHex(Math.sin(time * 4.2) > 0.1 ? 0xff7a59 : 0x5a2a24);
+  if (a.antenna) a.antenna.color.setHex(Math.sin(time * 2.1 + 1) > -0.2 ? 0x6ff2a6 : 0x25503c);
+  a.leds.forEach((l) => {
+    const lit = Math.sin(time * 1.3 + l.phase * 3.1) > -0.3;
+    const base = l.on ? [0x6ff2a6, 0x2a5a42] : [0xff7a59, 0x5a2a24];
+    l.mat.color.setHex(lit ? base[0] : base[1]);
+  });
+  a.cards.forEach((c) => {
+    const cyc = (time * 0.07 + c.phase) % 1;
+    let u = 0;
+    if (cyc > 0.1 && cyc < 0.4) u = smooth((cyc - 0.1) / 0.3);
+    else if (cyc >= 0.4 && cyc <= 0.6) u = 1;
+    else if (cyc > 0.6 && cyc < 0.9) u = 1 - smooth((cyc - 0.6) / 0.3);
+    c.node.position.set(c.ax + (c.bx - c.ax) * u, c.ay + (c.by - c.ay) * u + Math.sin(u * Math.PI) * 0.05, 0.1);
+    c.node.rotation.z = Math.sin(u * Math.PI) * 0.05;
+  });
+  if (a.chair) {
+    const k = Math.sin(time * 0.55);
+    a.chair.node.position.x = a.chair.x + k * 0.28;
+    a.chair.node.position.z = a.chair.z + Math.sin(time * 0.55 + 1.2) * 0.06;
+    a.chair.node.rotation.y = a.chair.yaw + Math.cos(time * 0.55) * 0.22;
+  }
+  a.steam.forEach((p) => {
+    const u = (time * 0.35 + p.phase) % 1;
+    p.node.position.set(p.x + Math.sin(u * 6.28 + p.phase * 6) * 0.03, 0.3 + u * 0.45, 0.18);
+    p.node.scale.setScalar(0.6 + u * 0.9);
+    p.node.material.opacity = 0.45 * Math.sin(u * Math.PI);
+  });
 }
 
 export const officeTheme = {
-  ready: false,
+  ready: true,
   layout,
   camera,
   lighting,

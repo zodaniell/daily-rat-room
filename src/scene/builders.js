@@ -82,7 +82,7 @@ export function register(id, root, { type, sparkleY = null }) {
     sparkle.userData.baseY = sparkleY;
     root.add(sparkle);
   }
-  const extra = { note: 'crumpled note', board: 'lantern board', door: 'door', window: 'window' };
+  const extra = { note: 'crumpled note', board: THEME.words?.boardLabel ?? 'lantern board', door: 'door', window: 'window' };
   const label = THEME.clues[id]?.label ?? THEME.hides[id]?.label ?? extra[id] ?? id;
   interactables.set(id, { id, root, type, label, sparkle, sparkleY: sparkleY ?? 1, pop: -1, seen: false });
 }

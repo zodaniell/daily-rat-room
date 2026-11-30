@@ -70,14 +70,14 @@ export function onTap(id, point) {
     }
   } else if (it.type === 'note') {
     state.noteSeen = true;
-    showClue(`A crumpled note: "${hintFor(THEME.hides[room.hide])}"`);
+    showClue(`${THEME.words?.note ?? 'A crumpled note'}: "${hintFor(THEME.hides[room.hide])}"`);
   } else if (it.type === 'board') {
     state.boardSeen = true;
     flashSequenceOnBoard();
     showClue(
       currentStep() === 'pattern'
-        ? 'The lantern board glows in a pattern. Tap the door when you can repeat it!'
-        : 'The lantern board glows in a pattern. Remember it!'
+        ? THEME.words?.boardRepeat ?? 'The lantern board glows in a pattern. Tap the door when you can repeat it!'
+        : THEME.words?.boardRemember ?? 'The lantern board glows in a pattern. Remember it!'
     );
   } else if (it.type === 'hide') {
     const spec = THEME.hides[id];
@@ -87,6 +87,8 @@ export function onTap(id, point) {
     } else {
       showClue(spec.plain);
     }
+  } else if (it.type === 'flavour') {
+    showClue(THEME.flavour[id]);
   } else if (id === 'window') {
     showClue(THEME.moon);
   }
@@ -119,7 +121,7 @@ function onDoorTap() {
     completeStep();
   } else {
     sfx.buzz();
-    showClue('This lock needs a tiny key. Where would a rat hide one?');
+    showClue(THEME.words?.noKey ?? 'This lock needs a tiny key. Where would a rat hide one?');
   }
 }
 

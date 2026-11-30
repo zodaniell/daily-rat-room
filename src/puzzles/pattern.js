@@ -6,10 +6,13 @@ const PATTERN_CSS = ['#ff6b6b', '#6bb6ff', '#6be08a', '#ffd75e'];
 export const PATTERN_GLYPHS = ['●', '■', '▲', '★'];
 export const LANTERN_IDLE = 0.32;
 
-let $, room, lanterns, hideClue, completeStep;
+let $, room, lanterns, hideClue, completeStep, words;
 
 export function initPattern(d) {
   ({ $, room, lanterns, hideClue, completeStep } = d);
+  words = d.words || {};
+  if (words.patternTitle) $('patOverlay').querySelector('h2').textContent = words.patternTitle;
+  if (words.patternWatch) $('patStatus').textContent = words.patternWatch;
 }
 
 export const flashTimers = [];
@@ -57,7 +60,7 @@ export function clearFlashTimers() {
 export function playSequence(onDone) {
   clearFlashTimers();
   state.patPlaying = true;
-  $('patStatus').textContent = 'Watch the lantern board...';
+  $('patStatus').textContent = words.patternWatch ?? 'Watch the lantern board...';
   patButtons.forEach((b) => (b.disabled = true));
   room.pattern.forEach((s, k) => {
     flashTimers.push(setTimeout(() => flashLantern(s), 600 + k * 680));
@@ -96,7 +99,7 @@ export function patPress(i) {
     state.patInput.push(i);
     renderPatDots();
     if (state.patInput.length === room.pattern.length) {
-      $('patStatus').textContent = 'The lanterns hum happily!';
+      $('patStatus').textContent = words.patternWin ?? 'The lanterns hum happily!';
       clearFlashTimers();
       flashTimers.push(
         setTimeout(() => {

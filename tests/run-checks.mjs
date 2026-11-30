@@ -69,6 +69,10 @@ rooms.forEach((r) => {
 });
 console.log(`all ${rooms.length} rooms solvable`);
 
+const addDaysEarly = (n) => {
+  const d = new Date(Date.UTC(2026, 0, 1 + n));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+};
 const THEME_FILES = ['kitchen', 'lab', 'pantry', 'pirate'];
 const registered = {};
 for (const key of THEME_FILES) {
@@ -84,7 +88,15 @@ for (const key of THEME_FILES) {
   if (typeof THEME_MODULES[key].ready !== 'boolean') fail(`theme ${key} ready flag must be a boolean`);
   if (THEME_MODULES[key].ready !== true) fail(`theme ${key} should be ready`);
 }
-if (READY_THEME_IDS.length !== THEME_FILES.length) fail('READY_THEME_IDS does not list the four ready themes');
+const officeMod = await import('../src/themes/office.js');
+const officeErrors = validateTheme(officeMod.officeTheme, 'office');
+if (officeErrors.length) fail(`theme contract violated\n${officeErrors.join('\n')}`);
+if (officeMod.officeTheme.ready !== true) fail('theme office should be ready');
+if (READY_THEME_IDS.length !== THEME_FILES.length + 1 || !READY_THEME_IDS.includes('office')) fail('READY_THEME_IDS must list the four original themes and office');
+const yearReady = Array.from({ length: 365 }, (_, i) => themeForDate(addDaysEarly(i), READY_THEME_IDS));
+for (const id of READY_THEME_IDS) if (!yearReady.includes(id)) fail(`theme ${id} never appears in a year of the rotation`);
+for (let i = 1; i < yearReady.length; i++) if (yearReady[i] === yearReady[i - 1]) fail(`ready rotation repeats a theme on day ${i}`);
+console.log(`ready rotation: ${READY_THEME_IDS.length} themes all appear in a year, no repeats`);
 
 const addDays = (n) => {
   const d = new Date(Date.UTC(2026, 0, 1 + n));
@@ -151,5 +163,13 @@ for (const theme of Object.keys(goldenMelodies)) {
 }
 if (JSON.stringify(Object.keys(melodies)) !== JSON.stringify(Object.keys(goldenMelodies))) fail('melody themes differ');
 console.log(`melodies match golden: ${Object.keys(goldenMelodies).length} themes x 20 dates`);
+
+const officeCfg = officeMod.officeTheme.music;
+const officeMel = (date) => buildMelody(officeCfg, mulberry32(xmur3(`${date}#music`)()));
+const officeA = officeMel('2026-03-01');
+if (JSON.stringify(officeA) !== JSON.stringify(officeMel('2026-03-01'))) fail('office melody is not deterministic');
+if (JSON.stringify(officeA) === JSON.stringify(officeMel('2026-03-02'))) fail('office melody does not vary by date');
+if (officeA.length !== officeCfg.prog.length * 2 * officeCfg.spb || officeA.filter((n) => n !== null).length < 8) fail('office melody is malformed');
+console.log('office melody: deterministic, varies by date');
 
 console.log('all checks passed');

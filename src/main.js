@@ -21,7 +21,7 @@ import { initCode, buildPad } from './puzzles/code.js';
 import { initPattern, buildPatternUi } from './puzzles/pattern.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
-import { generateRoom, isSolvable } from './core/generation.js';
+import { generateRoom, isSolvable, STEP_META } from './core/generation.js';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,6 +42,7 @@ const THEME = THEMES[room.theme];
 const THEME_MODULE = THEME_MODULES[room.theme];
 initState(room, THEME_MODULE.layout.ratStart.rotation ?? 0);
 initRegistry(THEME);
+if (THEME.words?.patternName) STEP_META.pattern.name = THEME.words.patternName;
 initHud({ $, room, state });
 let lightMats;
 let lanterns;
@@ -88,14 +89,14 @@ function startPlaying() {
 
 function init() {
   ({ lightMats, lanterns, doorPivot } = buildBase({ THEME, scene, layout: THEME_MODULE.layout, custom: THEME_MODULE.base }));
-  THEME_MODULE.build({ THEME, layout: THEME_MODULE.layout });
+  const ambient = THEME_MODULE.build({ THEME, layout: THEME_MODULE.layout });
   const roomRat = createRoomRat(scene, THEME_MODULE.layout.ratStart);
   rat = roomRat.rat;
   ratModel = roomRat.ratModel;
-  ({ frame, clock } = createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts: roomRat.ratParts, particles }));
+  ({ frame, clock } = createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts: roomRat.ratParts, particles, ambient }));
   initCloset({ $, toast, state, reduceMotion, shortest, ratModel });
   initCode({ $, room, toast, completeStep });
-  initPattern({ $, room, lanterns, hideClue, completeStep });
+  initPattern({ $, room, lanterns, hideClue, completeStep, words: THEME.words });
   initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
   initGameplay({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock, stats, saveStats, todayKey, yesterdayKey, syncRuns, dust: particles.dust, burst: particles.burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns });
   initInput({ $, canvas, camera, orbit, hideClue, onTap });
