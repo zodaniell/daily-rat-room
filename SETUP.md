@@ -1,0 +1,158 @@
+# Setting up login and saved scores
+
+Until you do this, the game runs in offline mode (scores saved only in the browser, no login).
+Nothing below needs a domain. Plan on about 30 minutes.
+
+## 1. Create the Supabase project
+
+1. Sign up at supabase.com and create a new project. Save the database password somewhere safe.
+2. Open **SQL Editor**. Paste and run these files, one at a time, in this order:
+   1. `supabase/001_init.sql`
+   2. `supabase/002_allowed_domains.sql`
+   3. `supabase/003_display_name.sql`
+   4. `supabase/004_email_only.sql`
+   5. `supabase/005_grants.sql`
+
+## 2. Decide who can sign up
+
+- Any `@hubspot.com` address can create an account without an invite.
+- Everyone else must be on the invite list. In the SQL Editor:
+
+```sql
+insert into public.allowed_emails (email, note) values
+  ('friend@gmail.com', 'friend'),
+  ('other@example.com', 'other friend');
+```
+
+Emails must be lowercase. Each person signs up with the same address you invited.
+
+Auto-allowed domains live in the `allowed_domains` table:
+
+```sql
+select * from public.allowed_domains;
+insert into public.allowed_domains (domain) values ('example.com');
+delete from public.allowed_domains where domain = 'hubspot.com';
+```
+
+- HubSpot-only: `delete from public.allowed_emails;`
+- Invite-only: delete the `hubspot.com` row.
+- Only exact matches count. `sub.hubspot.com` and lookalikes such as `hubspot.com.evil.com` are refused.
+- To remove someone: delete their row from `allowed_emails` and delete their user under
+  **Authentication > Users**. Deleting only the invite does not lock out an existing account.
+
+## 3. Turn on email and password sign-in
+
+In Supabase: **Authentication > Sign In / Providers** (older dashboards: **Authentication > Providers**).
+
+1. Click **Email** and make sure it is enabled.
+2. Keep **Confirm email** switched ON. This proves each person owns their address, and the HubSpot
+   rule depends on it. If you switch it off, anyone could create an account with any `@hubspot.com`
+   address they don't own.
+3. Set the minimum password length to 8.
+4. Leave Google and every other provider off. The database refuses them as a second layer.
+
+## 4. Set up email sending (required)
+
+Confirmation and password-reset emails need a real sender. Supabase's built-in email service only
+delivers to addresses that belong to your own Supabase team, so everyone else would get an error and
+could never sign up. The simplest sender that needs no domain is a Gmail account.
+
+Use a personal Gmail account, not a work account. Work accounts often block app passwords. Emails
+will arrive "from" this address, so a fresh one such as `dailyratroom@gmail.com` is neat.
+
+### 4a. Make a Gmail app password
+
+1. Sign in to the Gmail account at myaccount.google.com.
+2. Open **Security**. Under "How you sign in to Google", turn on **2-Step Verification** if it is off.
+3. Go to myaccount.google.com/apppasswords (or search "App passwords" in the account search bar).
+4. Name it `Supabase` and click **Create**.
+5. Copy the 16-letter password Google shows. You will not see it again. Remove the spaces when you paste it.
+
+### 4b. Give the details to Supabase
+
+In Supabase: **Authentication > Emails > SMTP Settings** (older dashboards: **Authentication > SMTP Settings**).
+Switch on **Enable custom SMTP** and fill in:
+
+| Field | Value |
+|---|---|
+| Sender email | the Gmail address |
+| Sender name | `Daily Rat Room` |
+| Host | `smtp.gmail.com` |
+| Port number | `465` |
+| Username | the full Gmail address |
+| Password | the 16-letter app password |
+
+Click **Save**.
+
+### 4c. Raise the email limit
+
+In Supabase: **Authentication > Rate Limits**. The limit on emails sent per hour starts low (about 30
+once custom SMTP is on). Raise it if you will invite many people at once. Gmail itself allows roughly
+500 emails a day, which is plenty for about 50 people.
+
+### 4d. Optional: friendlier emails
+
+In **Authentication > Emails > Templates**, you can change the subject and wording of the "Confirm
+sign up" and "Reset password" emails. Keep the `{{ .ConfirmationURL }}` link in place.
+
+Free senders can land in spam. Tell people to check there for the confirmation link. When you buy a
+domain later, switch to a sender on that domain for better delivery.
+
+## 5. Allow your site's address
+
+In Supabase: **Authentication > URL Configuration**.
+
+- **Site URL**: `http://localhost:8765` for now. Change it to your hosted address when you publish.
+- **Redirect URLs**: click **Add URL** and add `http://localhost:8765/`. Add your hosted address here too later.
+
+The confirmation and reset links in the emails send people back to this address.
+
+## 6. Connect the game
+
+In Supabase: **Project Settings > API**. Copy the **Project URL** and the **anon public** key into
+`config.js`. Use the long legacy `anon` key (it starts with `eyJ`). The newer `sb_publishable_...`
+keys may not work with the library version this game loads. If the dashboard hides the legacy key,
+look for a "Legacy API keys" tab.
+
+```js
+export const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJ...';
+```
+
+The anon key is meant to be public. The database rules in the SQL files are what protect the data.
+Never put the `service_role` key in this file.
+
+## 7. Run it and test
+
+Locally: `python3 -m http.server 8765` in this folder, then open http://localhost:8765/.
+
+1. Click **New here? Create an account**, enter a display name, an `@hubspot.com` address and a password.
+2. Open the confirmation email (check spam), click the link, and you land back in the game, signed in.
+3. Test **Forgot password?** once too.
+
+To share it, host the folder on any static host (GitHub Pages works) and add that address in step 5.
+
+### If something goes wrong
+
+| What you see | Likely cause |
+|---|---|
+| "We can't send emails yet" | Step 4 is not finished, or the app password is wrong. Re-check the host, port, username and password. |
+| "That email isn't on the invite list yet" | The address is not `@hubspot.com` and is not in `allowed_emails`. Add it (step 2). |
+| No confirmation email arrives | Check spam. Check the **Authentication > Logs** page for an SMTP error. Wait a minute and try again, since emails to the same person are limited to one per minute. |
+| The link opens the wrong address or an error page | The address is missing from **Redirect URLs**, or **Site URL** is wrong (step 5). |
+| "Too many tries" | You hit the email rate limit (step 4c). Wait, or raise the limit. |
+| Sign-in works, then "permission denied for table profiles" | `supabase/005_grants.sql` has not been run. Run it in the SQL Editor. |
+| Sign-in works but you see "Could not reach the server" | `config.js` has the wrong project URL or key. |
+
+### Admin tips
+
+- Reset someone's password: **Authentication > Users**, open the user, and send a recovery email.
+- Confirm someone by hand if their email never arrives: open the user in **Authentication > Users**
+  and confirm the email.
+
+## How scoring works
+
+- When you escape, the game sends your time to the server on its own. Nothing is typed in.
+- The server decides the coins, allows one run per player per day, and recomputes your streak.
+- If you are offline, the run is kept on your device and sent next time you open the game.
+- Test dates (`?date=YYYY-MM-DD`) never send anything to the server.

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b2640">
+<title>Daily Rat Room</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header id="hud" hidden>
+  <div id="roomLabel">Room #1</div>
+  <div id="timer" aria-live="off">0:00.0</div>
+  <div class="hud-btns">
+    <button id="hintBtn" class="icon-btn" aria-label="Use your daily hint (adds 30 seconds)">💡</button>
+    <button id="pauseBtn" class="icon-btn" aria-label="Pause">⏸</button>
+    <button id="muteBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
+  </div>
+</header>
+
+<div id="strip" hidden>
+  <div id="notes" aria-label="Code digits found">
+    <span class="chip" data-pos="0">1st ?</span>
+    <span class="chip" data-pos="1">2nd ?</span>
+    <span class="chip" data-pos="2">3rd ?</span>
+  </div>
+  <div id="steps" aria-label="Door locks"></div>
+</div>
+<div id="inv" hidden aria-label="Inventory"></div>
+
+<div id="toast" role="status"></div>
+
+<section id="clueCard" class="card" hidden>
+  <p id="clueText"></p>
+  <button id="clueClose" class="btn small">Got it</button>
+</section>
+
+<section id="confirmCard" class="card" hidden>
+  <p id="confirmText">Use your daily hint? It adds 30 seconds to your time.</p>
+  <div class="row">
+    <button id="confirmYes" class="btn small">Yes</button>
+    <button id="confirmNo" class="btn ghost small">No</button>
+  </div>
+</section>
+
+<section id="patOverlay" hidden>
+  <div id="patSheet" class="card">
+    <h2>Lantern lock</h2>
+    <p id="patStatus">Watch the lantern board...</p>
+    <div id="patDots" aria-hidden="true"></div>
+    <div id="patKeys"></div>
+    <div class="row">
+      <button id="patReplay" class="btn small">↻ Replay</button>
+      <button id="patClose" class="btn ghost small">Back</button>
+    </div>
+  </div>
+</section>
+
+<section id="padOverlay" hidden>
+  <div id="pad" class="card">
+    <h2>Door lock</h2>
+    <div id="padDisplay" aria-live="polite">
+      <span class="slot"></span><span class="slot"></span><span class="slot"></span>
+    </div>
+    <div id="padKeys"></div>
+    <button id="padClose" class="btn ghost small">Back</button>
+  </div>
+</section>
+
+<section id="loginScreen" class="screen top" hidden>
+  <div class="panel">
+    <div class="logo" aria-hidden="true">🐀</div>
+    <h1>Daily Rat Room</h1>
+    <p class="how" id="loginMsg">Checking your sign-in...</p>
+    <form id="authForm" hidden novalidate>
+      <input id="nameInput" type="text" placeholder="Display name" maxlength="24" autocomplete="nickname" hidden>
+      <input id="emailInput" type="email" placeholder="Email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
+      <input id="passInput" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+      <button id="authSubmit" class="btn" type="submit">Sign in</button>
+    </form>
+    <div id="authLinks" class="links" hidden>
+      <button id="toggleMode" class="link" type="button">New here? Create an account</button>
+      <button id="forgotBtn" class="link" type="button">Forgot password?</button>
+    </div>
+    <p class="meta tight" id="loginNote" hidden>Invite only. HubSpot email addresses can join right away. Everyone else needs an invite.</p>
+  </div>
+</section>
+
+<section id="startScreen" class="screen">
+  <div class="panel">
+    <div class="logo" aria-hidden="true">🐀</div>
+    <h1>Daily Rat Room</h1>
+    <p class="sub" id="startRoom">Room #1</p>
+    <p class="flavor" id="startFlavor"></p>
+    <p class="how">You're locked in. Tap things to find clues, crack the door code and escape. Your timer starts at your first tap.</p>
+    <button id="playBtn" class="btn">Play</button>
+    <p class="meta" id="startStreak"></p>
+    <p class="meta tight" id="startUser" hidden></p>
+    <button id="signOutBtn" class="btn ghost small" hidden>Sign out</button>
+  </div>
+</section>
+
+<section id="resultScreen" class="screen" hidden>
+  <div class="panel">
+    <div class="logo" aria-hidden="true">🧀</div>
+    <h1>Escaped!</h1>
+    <p class="big" id="resultTime">0:00.0</p>
+    <p class="flag" id="resultFlag" hidden>New best!</p>
+    <p class="meta tight" id="resultHint"></p>
+    <p class="coins" id="resultCoins" hidden></p>
+    <div class="stats">
+      <div><span id="statBest">-</span><small>Best</small></div>
+      <div><span id="statStreak">0</span><small>Streak</small></div>
+      <div><span id="statTotal">0</span><small>Escapes</small></div>
+    </div>
+    <button id="shareBtn" class="btn">Share</button>
+    <p class="meta" id="countdownLine">Come back tomorrow! Next room in <b id="countdown">--:--:--</b></p>
+    <button id="newRoomBtn" class="btn" hidden>New room!</button>
+  </div>
+</section>
+
+<section id="pauseScreen" class="screen opaque" hidden>
+  <div class="panel">
+    <div class="logo" aria-hidden="true">😴</div>
+    <h1>Paused</h1>
+    <p class="how">The timer is stopped. Take a breath, little rat.</p>
+    <button id="resumeBtn" class="btn">Resume</button>
+  </div>
+</section>
+
+<section id="noWebgl" class="screen" hidden>
+  <div class="panel">
+    <h1>No 3D here</h1>
+    <p class="how">This game needs WebGL, and your browser doesn't seem to have it. Try another browser or device.</p>
+  </div>
+</section>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
