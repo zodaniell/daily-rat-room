@@ -70,8 +70,6 @@ Standing rules: cozy cartoon look, no HubSpot logo, sprocket, artwork or fonts, 
 - Candy Factory is the heaviest theme (about 257 draw calls, about 174k triangles; budget 400 and 250k).
 - The rat start overlaps props in some themes.
 - The four original themes have no tagline in `THEME` data, so the gallery shows a placeholder.
-- `node tests/sql/run.mjs` fails in a working tree that contains `supabase/007_hubspot_sync.sql` from another chat (it needs the `pg_net` extension, which PGlite lacks). A clean checkout passes 85/85.
-- The working tree holds uncommitted files from another chat that are NOT part of this branch's commits: SETUP.md edits, `scripts/`, `supabase/007_hubspot_sync.sql`, `supabase/008_starts.sql`, `supabase/functions/`, `src/net/server.js`, `.gitignore`, `tests/hubspot-mapping.mjs` and the recordStart lines in `src/main.js`.
 - `src/themes/data.js` still has unused `bg`, `hemi` and `key` fields.
 - The picker spread over a year can differ by 2 between the most and least used theme.
 
