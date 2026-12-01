@@ -76,6 +76,8 @@ export function renderNotebook() {
   renderNotes(wrap, { compactable: true });
   const pad = $('padNotes');
   if (pad) renderNotes(pad);
+  const dialNotes = $('dialNotes');
+  if (dialNotes) renderNotes(dialNotes);
 }
 export const markNote = renderNotebook;
 

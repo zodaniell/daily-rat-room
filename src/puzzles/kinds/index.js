@@ -1,6 +1,7 @@
 import { deduce } from './deduce.js';
 import { lantern } from './lantern.js';
 import { key } from './key.js';
+import { dial } from './dial.js';
 
 const pending = (id, fed, icon, name) => ({
   id,
@@ -15,7 +16,7 @@ const pending = (id, fed, icon, name) => ({
 
 export const KINDS = {
   deduce,
-  dial: pending('dial', 'clue', '🎛️', 'dial lock'),
+  dial,
   wire: pending('wire', 'clue', '🔌', 'wire lock'),
   sort: pending('sort', 'clue', '🔀', 'order lock'),
   switch: pending('switch', 'self', '💡', 'switch lock'),

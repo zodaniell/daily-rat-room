@@ -75,6 +75,18 @@
   </div>
 </section>
 
+<section id="dialOverlay" hidden>
+  <div id="dial" class="card" role="dialog" aria-label="Dial lock">
+    <div id="dialHead"><h2>Dial lock</h2><button id="dialClose" class="btn ghost small" type="button" aria-label="Close dial lock">✕</button></div>
+    <div id="dialNotes" class="notes"></div>
+    <svg id="dialSvg" viewBox="0 0 360 360" role="group" aria-label="Three rings of symbols. Turn each ring until the clues are true."></svg>
+    <div class="row" id="dialBtns">
+      <button id="dialDir" class="btn ghost small" type="button">↻ Clockwise</button>
+      <button id="dialGo" class="btn small" type="button">Lock it in</button>
+    </div>
+  </div>
+</section>
+
 <section id="loginScreen" class="screen top" hidden>
   <div class="panel">
     <div class="logo" aria-hidden="true">🐀</div>

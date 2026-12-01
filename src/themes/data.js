@@ -29,6 +29,19 @@ export const THEMES = {
     moon: 'A big round moon. Freedom is out there somewhere.',
     flavor: 'The kitchen is quiet. Too quiet.',
     lex: { digit: 'digit', digits: 'digits' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'cheese', emoji: '🧀', name: 'cheese' },
+          { id: 'spoon', emoji: '🥄', name: 'spoon' },
+          { id: 'pan', emoji: '🍳', name: 'pan' },
+          { id: 'tomato', emoji: '🍅', name: 'tomato' },
+          { id: 'carrot', emoji: '🥕', name: 'carrot' },
+          { id: 'salt', emoji: '🧂', name: 'salt' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'fridge', frame: (l) => `A sticky note on the fridge says: "${l}"` },
       clue2: { label: 'cheese wheel', frame: (l) => `Tiny teeth marks in the cheese spell out: "${l}"` },
@@ -74,6 +87,19 @@ export const THEMES = {
     moon: 'The moon looks like a giant wheel of cheese. Science!',
     flavor: 'Something in here hums. Probably fine.',
     lex: { digit: 'digit', digits: 'digits' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'flask', emoji: '🧪', name: 'flask' },
+          { id: 'scope', emoji: '🔬', name: 'scope' },
+          { id: 'bolt', emoji: '⚡', name: 'bolt' },
+          { id: 'magnet', emoji: '🧲', name: 'magnet' },
+          { id: 'atom', emoji: '⚛️', name: 'atom' },
+          { id: 'dish', emoji: '🧫', name: 'dish' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'lab computer', frame: (l) => `The lab computer blinks: "${l}"` },
       clue2: { label: 'beakers', frame: (l) => `A beaker label reads: "${l}"` },
@@ -119,6 +145,19 @@ export const THEMES = {
     moon: 'A pale moon. Something waves back from the glass.',
     flavor: 'The pantry creaks. Spooky, but cute.',
     lex: { digit: 'spooky digit', digits: 'spooky digits' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'pumpkin', emoji: '🎃', name: 'pumpkin' },
+          { id: 'ghost', emoji: '👻', name: 'ghost' },
+          { id: 'candle', emoji: '🕯️', name: 'candle' },
+          { id: 'bat', emoji: '🦇', name: 'bat' },
+          { id: 'spider', emoji: '🕷️', name: 'spider' },
+          { id: 'skull', emoji: '💀', name: 'skull' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'tall shelf', frame: (l) => `A jar label on the shelf says: "${l}"` },
       clue2: { label: 'ghost jar', frame: (l) => `The candle flickers and spells: "${l}"` },
@@ -164,6 +203,19 @@ export const THEMES = {
     moon: 'Moonlight on the waves. The sea wants you home by dawn.',
     flavor: 'The cabin sways. Yo ho ho, little rat.',
     lex: { digit: 'number', digits: 'numbers' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'anchor', emoji: '⚓', name: 'anchor' },
+          { id: 'parrot', emoji: '🦜', name: 'parrot' },
+          { id: 'compass', emoji: '🧭', name: 'compass' },
+          { id: 'gem', emoji: '💎', name: 'gem' },
+          { id: 'kraken', emoji: '🐙', name: 'kraken' },
+          { id: 'moon', emoji: '🌙', name: 'moon' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'barrels', frame: (l) => `Carved into a barrel: "${l}"` },
       clue2: { label: 'treasure chest', frame: (l) => `Scratched on the chest: "${l}"` },
@@ -225,6 +277,19 @@ export const THEMES = {
       server: 'The server rack blinks like it knows something. It is mostly cat videos.',
     },
     lex: { digit: 'digit', digits: 'digits' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'clip', emoji: '📎', name: 'clip' },
+          { id: 'coffee', emoji: '☕', name: 'coffee' },
+          { id: 'phone', emoji: '📞', name: 'phone' },
+          { id: 'chart', emoji: '📊', name: 'chart' },
+          { id: 'printer', emoji: '🖨️', name: 'printer' },
+          { id: 'folder', emoji: '🗂️', name: 'folder' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'hot lead card', frame: (l) => `The hot lead card says: "${l} Please follow up (again)."` },
       clue2: { label: 'demo card', frame: (l) => `Scribbled on the demo card: "${l} Warm lead! Reply-all!"` },
@@ -294,6 +359,19 @@ export const THEMES = {
       orb: 'An orange, mid-orbit. It has been circling the cheese for hours.',
     },
     lex: { digit: 'digit', digits: 'digits' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'rocket', emoji: '🚀', name: 'rocket' },
+          { id: 'planet', emoji: '🪐', name: 'planet' },
+          { id: 'star', emoji: '⭐', name: 'star' },
+          { id: 'moon', emoji: '🌙', name: 'moon' },
+          { id: 'alien', emoji: '👽', name: 'alien' },
+          { id: 'satellite', emoji: '🛰️', name: 'satellite' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'datapad', frame: (l) => `The datapad drifts by: "${l} Please do not lick the screen."` },
       clue2: { label: 'floating cheese', frame: (l) => `The floating cheese tag says: "${l} Cheese is not a navigation aid."` },
@@ -361,6 +439,19 @@ export const THEMES = {
       window: 'The rose window glows like a dinner plate made of sunken sunshine.',
     },
     lex: { digit: 'digit', digits: 'digits' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'shell', emoji: '🐚', name: 'shell' },
+          { id: 'anchor', emoji: '⚓', name: 'anchor' },
+          { id: 'book', emoji: '📖', name: 'book' },
+          { id: 'fish', emoji: '🐠', name: 'fish' },
+          { id: 'crab', emoji: '🦀', name: 'crab' },
+          { id: 'coral', emoji: '🪸', name: 'coral' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'open storybook', frame: (l) => `The open storybook has a page circled: "${l} Please do not dog-ear."` },
       clue2: { label: 'sea chart', frame: (l) => `The sea chart says: "${l} Beware of eels."` },
@@ -430,6 +521,19 @@ export const THEMES = {
       pipe: 'A candy-cane pipe. It does not carry candy. It is candy. Do not chew the plumbing.',
     },
     lex: { digit: 'sweet digit', digits: 'sweet digits' },
+    puzzle: {
+      dial: {
+        rings: ['outer', 'middle', 'inner'],
+        symbols: [
+          { id: 'wrapped', emoji: '🍬', name: 'wrapped sweet' },
+          { id: 'lolli', emoji: '🍭', name: 'lolly' },
+          { id: 'choc', emoji: '🍫', name: 'choc bar' },
+          { id: 'donut', emoji: '🍩', name: 'donut' },
+          { id: 'cupcake', emoji: '🧁', name: 'cupcake' },
+          { id: 'cherry', emoji: '🍒', name: 'cherry' },
+        ],
+      },
+    },
     clues: {
       clue1: { label: 'recipe card', frame: (l) => `The recipe card says: "${l} Add a pinch of sugar. No peeking."` },
       clue2: { label: 'giant toffee', frame: (l) => `The toffee tag reads: "${l} Chew on that, slowly."` },

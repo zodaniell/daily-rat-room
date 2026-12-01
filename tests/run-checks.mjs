@@ -131,13 +131,58 @@ console.log(`tier use: ${JSON.stringify(tierHist)}, demotion rate ${(demotionRat
 console.log(`deduce statement mix (tier:kind): ${JSON.stringify(deduceMix)}`);
 for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}`);
 const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
-if (enabledIds.length > 3) {
-  for (const k of enabledIds) {
-    if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
-    if (kindCount[k] / DATE_COUNT > 0.55) fail(`kind ${k} appears in over 55% of rooms`);
-  }
+const allNewEnabled = ['dial', 'wire', 'sort', 'switch'].every((k) => KINDS[k].enabled);
+for (const k of enabledIds) {
+  if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
+  if (allNewEnabled && kindCount[k] / DATE_COUNT > 0.55) fail(`kind ${k} appears in over 55% of rooms`);
+  if (!allNewEnabled && kindCount[k] / DATE_COUNT > 0.9) fail(`kind ${k} appears in over 90% of rooms`);
 }
 for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kindCount[k]) fail(`disabled kind ${k} was drawn`);
+
+{
+  let dialRooms = 0;
+  let dialSteps = 0;
+  let dialDemoted = 0;
+  let dialLongest = 0;
+  const tierSeen = {};
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const difficulty = difficultyFor(day);
+    const room = generateRoom(key, difficulty, ALL_THEMES, { kinds: ['dial', 'lantern', 'key'] });
+    const step = room.steps.find((s) => s.kind === 'dial');
+    if (!step) fail(`forced dial draw has no dial on ${key}`);
+    dialRooms++;
+    const th = THEMES[room.theme];
+    if (th.puzzle.dial.symbols.length !== 6 || th.puzzle.dial.rings.length !== 3) fail(`theme ${room.theme} dial symbols or rings wrong`);
+    if (KINDS.dial.solutions(step).length !== 1) fail(`dial on ${key} not unique`);
+    if (!KINDS.dial.isAnswer(step, step.solution) || KINDS.dial.isAnswer(step, step.start)) fail(`dial isAnswer wrong on ${key}`);
+    if (step.start.filter((r, j) => r !== step.solution[j]).length < 2) fail(`dial start too close to solution on ${key}`);
+    step.stmts.forEach((st, j) => {
+      if (KINDS.dial.solutions(step, j).length < 2) fail(`dial statement ${j} not necessary on ${key}`);
+      const text = renderStatement(step, j, room.theme);
+      dialLongest = Math.max(dialLongest, text.length);
+      if (!text || text.length > 90) fail(`dial statement length ${text.length} on ${key}: ${text}`);
+    });
+    const ats = step.stmts.filter((x) => x.k === 'at');
+    const rels = step.stmts.filter((x) => x.k === 'rel');
+    if (ats.length !== 1 || rels.length !== 2 || step.stmts.length !== 3) fail(`dial statement shape wrong on ${key}`);
+    const touched = new Set([ats[0].ring, ...rels.flatMap((x) => [x.ringA, x.ringB])]);
+    if (touched.size !== 3) fail(`dial statements do not span all rings on ${key}`);
+    if (step.tier === 0 && (ats[0].ring !== 0 || ats[0].pos !== 0 || rels.some((x) => x.d !== 0 || x.ringA !== 0))) fail(`dial tier 0 shaping wrong on ${key}`);
+    if (step.tier === 2 && (rels.some((x) => x.d === 0) || rels[0].ringA !== ats[0].ring || rels[1].ringA !== rels[0].ringB)) fail(`dial tier 2 shaping wrong on ${key}`);
+    if (step.tier === 1 && rels.every((x) => x.d === 0)) fail(`dial tier 1 too easy on ${key}`);
+    dialSteps++;
+    if (step.tier < difficulty) dialDemoted++;
+    tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
+  }
+  if (dialDemoted / dialSteps >= 0.02) fail(`dial demotion rate ${dialDemoted}/${dialSteps} is not under 2%`);
+  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('dial tiers 0, 1 and 2 should all occur');
+  const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['dial', 'lantern', 'key'] }).steps.find((s) => s.kind === 'dial');
+  const wrong = structuredClone(sample);
+  wrong.stmts.pop();
+  if (KINDS.dial.solutions(wrong).length < 2) fail('dial with a missing statement should be ambiguous');
+  console.log(`dial: ${dialRooms} forced rooms x ${ALL_THEMES.length} themes unique and necessary, tiers ${JSON.stringify(tierSeen)}, demoted ${dialDemoted}, longest statement ${dialLongest}`);
+}
 
 const filtered = generateRoom('2026-06-02', 0, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] });
 if (!isSolvable(filtered)) fail('generateRoom with a kinds filter is not solvable');

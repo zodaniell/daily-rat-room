@@ -9,6 +9,7 @@ import { net, submitRun } from '../net/server.js';
 import { state, isSolved, currentStep, HINT_PENALTY } from '../game/state.js';
 import { openPad } from '../puzzles/code.js';
 import { LANTERN_IDLE, flashTimers, renderPatDots, clearFlashTimers, playSequence, openPattern } from '../puzzles/pattern.js';
+import { openDial } from '../puzzles/ui/dial.js';
 import { showResult } from '../ui/result.js';
 
 let $, room, THEME, keyStep, lanternSeq, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
@@ -18,7 +19,7 @@ export function initGameplay(d) {
   ({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock } = d);
   ({ stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns } = d);
   keyStep = stepOfKind(room, 'key');
-  lanternSeq = stepOfKind(room, 'lantern').seq;
+  lanternSeq = stepOfKind(room, 'lantern')?.seq ?? [];
 }
 
 function lookAt(worldPos) {
@@ -37,7 +38,7 @@ export function onTap(id, point) {
     }
     return;
   }
-  if (!$('padOverlay').hidden) return;
+  if (!$('padOverlay').hidden || !$('dialOverlay').hidden) return;
   if (!$('confirmCard').hidden) $('confirmCard').hidden = true;
   state.started = true;
   const it = interactables.get(id);
@@ -71,9 +72,17 @@ export function onTap(id, point) {
       markNote();
     }
   } else if (it.type === 'note') {
-    state.noteSeen = true;
-    showClue(noteText(room, keyStep, THEME));
+    if (keyStep) {
+      state.noteSeen = true;
+      showClue(noteText(room, keyStep, THEME));
+    } else {
+      showClue(THEME.words?.noteBlank ?? 'A crumpled note with nothing useful on it. Rude.');
+    }
   } else if (it.type === 'board') {
+    if (!lanternSeq.length) {
+      showClue(THEME.words?.boardBlank ?? 'The board is dark today. Nothing to see here.');
+      return;
+    }
     state.boardSeen = true;
     flashSequenceOnBoard();
     showClue(
@@ -83,7 +92,7 @@ export function onTap(id, point) {
     );
   } else if (it.type === 'hide') {
     const spec = THEME.hides[id];
-    if (id === keyStep.hide && !state.keyFound) {
+    if (keyStep && id === keyStep.hide && !state.keyFound) {
       revealKey(it);
       showClue(spec.found);
     } else {
@@ -116,6 +125,8 @@ function onDoorTap() {
     openPad();
   } else if (type === 'lantern') {
     openPattern();
+  } else if (type === 'dial') {
+    openDial();
   } else if (state.hasKey) {
     state.hasKey = false;
     setInventory(false);

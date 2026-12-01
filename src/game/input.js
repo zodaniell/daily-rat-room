@@ -4,6 +4,7 @@ import { pickMeshes, padTap, interactables } from '../scene/builders.js';
 import { closet, preview } from '../ui/closet.js';
 import { padKey, closePad } from '../puzzles/code.js';
 import { patPress, closePattern } from '../puzzles/pattern.js';
+import { closeDial } from '../puzzles/ui/dial.js';
 
 export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
   const raycaster = new THREE.Raycaster();
@@ -69,6 +70,8 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
       else if (e.key === 'Backspace') padKey('del');
       else if (e.key === 'Enter') padKey('go');
       else if (e.key === 'Escape') closePad();
+    } else if (!$('dialOverlay').hidden) {
+      if (e.key === 'Escape') closeDial();
     } else if (!$('patOverlay').hidden) {
       if (/^[1-4]$/.test(e.key)) patPress(Number(e.key) - 1);
       else if (e.key === 'Escape') closePattern();
