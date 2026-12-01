@@ -75,6 +75,8 @@ Standing rules: cozy cartoon look, no HubSpot logo, sprocket, artwork or fonts, 
 - `src/themes/data.js` still has unused `bg`, `hemi` and `key` fields.
 - The picker spread over a year can differ by 2 between the most and least used theme.
 
+- Final sweep findings (all low): in the Library at a short landscape window (about 782x483) the pattern overlay covers the lantern board during playback; a few small hit areas give no feedback when missed (Treehouse lantern board while the camera sways, Office plant and cork board, Library jellyfish); the hard-day key tag note can read oddly ("it does not sit low and/or is not dull") and is easy to overlook; the 4-row wire overlay needs scrolling on a short window (Plug in button below the fold); the audit page takes about a minute to finish with nine themes and shows "Running..." until then.
+
 ## 7. SQL files to run
 
 None new from this work (001 to 006 as before). Run `supabase/001_init.sql` to `supabase/006_shop.sql` in order in the Supabase SQL Editor. `006_shop.sql` is needed for the closet and shop. The other chat's 007 and 008 files are theirs, not part of this branch. Full steps are in [SETUP.md](SETUP.md).
