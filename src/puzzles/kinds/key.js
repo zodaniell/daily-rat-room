@@ -29,7 +29,7 @@ export function holds(s, tags) {
 }
 
 function sentence(s) {
-  if (s.k === 'or') return `it ${clauseOf(s.a)} or it ${clauseOf(s.b)}`;
+  if (s.k === 'or') return `it ${clauseOf(s.a)} and/or ${clauseOf(s.b)}`;
   return `it ${clauseOf({ attr: s.attr, val: s.val, not: s.k === 'isnt' })}`;
 }
 

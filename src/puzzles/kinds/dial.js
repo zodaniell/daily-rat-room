@@ -88,7 +88,7 @@ function render(s, step, theme) {
   const b = `${ringName(s.ringB, theme)} ${symbolText(s.symB, theme)}`;
   if (s.d === 0) return `The ${b} lines up with the ${a}.`;
   if (s.d === 3) return `The ${b} is directly across from the ${a}.`;
-  return `The ${b} is ${s.d} ${s.d === 1 ? 'step' : 'steps'} clockwise of the ${a}.`;
+  return `The ${b} is ${s.d} ${s.d === 1 ? 'step' : 'steps'} clockwise from the ${a}.`;
 }
 
 export const dial = {

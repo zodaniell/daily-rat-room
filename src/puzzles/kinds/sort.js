@@ -131,7 +131,7 @@ function render(s, step, theme) {
     case 'before':
       return `${a} comes somewhere before ${b}.`;
     case 'right':
-      return `${b} sits right after ${a}.`;
+      return `${b} comes immediately after ${a}.`;
     case 'at':
       return `${a} is ${ORD[s.p]}.`;
     case 'first':
@@ -145,9 +145,9 @@ function render(s, step, theme) {
     case 'mid':
       return `${a} is not at either end.`;
     case 'gap':
-      return `${b} is ${s.d} places after ${a}.`;
+      return `${b} comes exactly ${s.d} places after ${a}.`;
     case 'between':
-      return `${a} sits somewhere between ${b} and ${nameOf(step, s.c, theme)}.`;
+      return `${a} sits after ${b} and before ${nameOf(step, s.c, theme)}.`;
     default:
       return '';
   }

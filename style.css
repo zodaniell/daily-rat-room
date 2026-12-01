@@ -85,6 +85,12 @@ html, body {
 #notes { pointer-events: auto; }
 #notes.collapsible { cursor: pointer; }
 #notes { max-height: 34vh; overflow-y: auto; }
+#strip.short { align-items: flex-start; top: calc(env(safe-area-inset-top) + 56px); padding: 0 0 0 calc(env(safe-area-inset-left) + 8px); box-sizing: border-box; gap: 4px; }
+#strip.short #steps { justify-content: flex-start; }
+#notes.short { width: min(94vw, 340px); max-height: 42vh; }
+#notes.short .nrow { background: rgba(43, 37, 64, 0.8); }
+#notes.short.collapsed { width: auto; max-width: 94vw; }
+#notes.short.collapsed .nrow { padding: 2px 10px 2px 6px; }
 .nrow {
   display: flex; align-items: flex-start; gap: 6px;
   background: var(--panel);

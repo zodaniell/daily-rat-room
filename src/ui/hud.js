@@ -3,9 +3,31 @@ import { notebookRows } from '../puzzles/notebook.js';
 
 let $, room, state, THEME;
 
+let outsideBound = false;
+
 export function initHud(d) {
   ({ $, room, state, THEME } = d);
+  if (outsideBound) return;
+  outsideBound = true;
+  document.addEventListener('pointerdown', (e) => {
+    if (!notesOpen) return;
+    const wrap = $('notes');
+    if (wrap && !wrap.contains(e.target)) {
+      notesOpen = false;
+      renderNotebook();
+    }
+  }, true);
+  let wasShort = isShort();
+  window.addEventListener('resize', () => {
+    const now = isShort();
+    if (now === wasShort) return;
+    wasShort = now;
+    notesOpen = false;
+    renderNotebook();
+  });
 }
+
+const isShort = () => window.innerHeight < SHORT_HEIGHT;
 
 export const fmt = (t) => {
   const tenths = Math.floor(t * 10);
@@ -30,15 +52,40 @@ export function showClue(text) {
 }
 export const hideClue = () => ($('clueCard').hidden = true);
 
+const SHORT_HEIGHT = 560;
 let notesOpen = false;
 
 export function renderNotes(container, opts = {}) {
   const rows = notebookRows(room, state, THEME);
-  const long = !!opts.compactable && rows.filter((r) => r.slots.length > 1).length > 1;
+  const short = !!opts.compactable && isShort();
+  const long = !!opts.compactable && (short || rows.filter((r) => r.slots.length > 1).length > 1);
   const collapsed = long && !notesOpen;
   container.innerHTML = '';
   container.classList.toggle('collapsible', long);
   container.classList.toggle('collapsed', collapsed);
+  container.classList.toggle('short', short);
+  if (opts.compactable) container.parentElement?.classList.toggle('short', short);
+  if (short && collapsed) {
+    const all = rows.flatMap((r) => r.slots);
+    const got = all.filter((sl) => sl.found).length;
+    const el = document.createElement('div');
+    el.className = 'nrow nsummary current';
+    const current = rows.find((r) => r.current) ?? rows[rows.length - 1];
+    el.style.setProperty('--lock', current?.color ?? '#ffd166');
+    const icon = document.createElement('span');
+    icon.className = 'nicon';
+    icon.textContent = '📒';
+    el.appendChild(icon);
+    const body = document.createElement('span');
+    body.className = 'nbody';
+    const sl = document.createElement('span');
+    sl.className = 'nslot' + (got === all.length ? ' found' : '');
+    sl.textContent = `${got}/${all.length} clues found (tap to read)`;
+    body.appendChild(sl);
+    el.appendChild(body);
+    container.appendChild(el);
+    return rows;
+  }
   rows.forEach((row) => {
     const el = document.createElement('div');
     el.className = 'nrow' + (row.current ? ' current' : '') + (row.done ? ' done' : '');

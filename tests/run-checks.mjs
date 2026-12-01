@@ -298,6 +298,56 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
 }
 
 {
+  const ORDW = ['first', 'second', 'third', 'fourth', 'fifth'];
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let checked = 0;
+  let betweenChecked = 0;
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const room = generateRoom(key, difficultyFor(day), ALL_THEMES, { kinds: ['sort', 'lantern', 'key'] });
+    const step = room.steps.find((x) => x.kind === 'sort');
+    if (!step) continue;
+    const reversed = step.order.slice().reverse();
+    for (const themeId of ALL_THEMES) {
+      const th = THEMES[themeId];
+      const names = step.items.map((id) => { const it = th.puzzle.sort.items[id]; return `${it.emoji} ${it.name}`; });
+      const N = names.map(esc).join('|');
+      const nameRe = `(${N})`;
+      const posIn = (order, nm) => order.indexOf(names.indexOf(nm));
+      const interpret = (text, order) => {
+        let m;
+        const n = order.length;
+        if ((m = text.match(new RegExp(`^${nameRe} sits after ${nameRe} and before ${nameRe}\\.$`)))) return posIn(order, m[2]) < posIn(order, m[1]) && posIn(order, m[1]) < posIn(order, m[3]);
+        if ((m = text.match(new RegExp(`^${nameRe} comes somewhere before ${nameRe}\\.$`)))) return posIn(order, m[1]) < posIn(order, m[2]);
+        if ((m = text.match(new RegExp(`^${nameRe} comes immediately after ${nameRe}\\.$`)))) return posIn(order, m[1]) === posIn(order, m[2]) + 1;
+        if ((m = text.match(new RegExp(`^${nameRe} comes exactly (\\d+) places after ${nameRe}\\.$`)))) return posIn(order, m[1]) - posIn(order, m[3]) === Number(m[2]);
+        if ((m = text.match(new RegExp(`^${nameRe} is (first|second|third|fourth|fifth|last)\\.$`)))) return posIn(order, m[1]) === (m[2] === 'last' ? n - 1 : ORDW.indexOf(m[2]));
+        if ((m = text.match(new RegExp(`^${nameRe} is not first\\.$`)))) return posIn(order, m[1]) !== 0;
+        if ((m = text.match(new RegExp(`^${nameRe} is not last\\.$`)))) return posIn(order, m[1]) !== n - 1;
+        if ((m = text.match(new RegExp(`^${nameRe} is not at either end\\.$`)))) return posIn(order, m[1]) !== 0 && posIn(order, m[1]) !== n - 1;
+        return null;
+      };
+      step.stmts.forEach((st, j) => {
+        const text = KINDS.sort.render(st, step, th);
+        const ans = interpret(text, step.order);
+        if (ans === null) return fail(`sort statement text not understood by the reference reader on ${key}/${themeId}: ${text}`);
+        if (!ans) fail(`sort statement text is false for the stored answer on ${key}/${themeId}: ${text}`);
+        checked++;
+        if (st.k === 'between') {
+          betweenChecked++;
+          if (!/ sits after .+ and before .+\.$/.test(text) || !text.includes(names[st.b]) || !text.includes(names[st.c])) fail(`sort between text must name both sides with directions on ${key}/${themeId}: ${text}`);
+          if (interpret(text, reversed)) fail(`sort between text also admits the mirrored order on ${key}/${themeId}: ${text}`);
+        }
+        if (['before', 'right', 'gap'].includes(st.k) && interpret(text, reversed)) fail(`sort ${st.k} text also admits the mirrored order on ${key}/${themeId}: ${text}`);
+        if (text.length > 90) fail(`sort statement longer than 90 on ${key}/${themeId}: ${text}`);
+      });
+    }
+  }
+  if (!betweenChecked) fail('no sort between statements were checked');
+  console.log(`sort wording: ${checked} rendered statements read back true for the answer, ${betweenChecked} between statements name both sides with directions`);
+}
+
+{
   let switchRooms = 0;
   let switchDemoted = 0;
   const tierSeen = {};
