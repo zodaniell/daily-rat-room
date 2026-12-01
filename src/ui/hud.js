@@ -1,5 +1,7 @@
 import { KINDS, kindName } from '../puzzles/kinds/index.js';
 import { notebookRows } from '../puzzles/notebook.js';
+import { hoverRef, interactables } from '../scene/builders.js';
+import { orderTapList, tapLabel } from '../core/markers.js';
 
 let $, room, state, THEME;
 
@@ -45,10 +47,63 @@ export function toast(msg, ms = 1900) {
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
+let announceTimer = 0;
+function announce(text) {
+  const el = $('srLive');
+  if (!el) return;
+  el.textContent = '';
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => (el.textContent = text), 40);
+}
+
 export function showClue(text) {
   $('confirmCard').hidden = true;
   $('clueText').textContent = text;
   $('clueCard').hidden = false;
+  announce(text);
+}
+
+const TAP_BLOCKERS = ['startScreen', 'pauseScreen', 'resultScreen', 'loginScreen', 'padOverlay', 'dialOverlay', 'wireOverlay', 'sortOverlay', 'switchOverlay', 'patOverlay', 'closetScreen', 'confirmCard'];
+const tapButtons = new Map();
+let tapListEl = null;
+let tapBlocked = null;
+
+export function initTapList(onTap) {
+  tapListEl = $('tapList');
+  if (!tapListEl) return;
+  tapListEl.innerHTML = '';
+  const items = orderTapList([...interactables.values()]);
+  items.forEach((it) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = it.label;
+    b.setAttribute('aria-label', tapLabel(it));
+    b.dataset.id = it.id;
+    b.addEventListener('click', () => onTap(it.id, null));
+    li.appendChild(b);
+    tapListEl.appendChild(li);
+    tapButtons.set(it.id, b);
+  });
+  tapListEl.inert = true;
+  tapBlocked = true;
+}
+
+export function refreshTapList() {
+  interactables.forEach((it) => {
+    const b = tapButtons.get(it.id);
+    if (b) b.setAttribute('aria-label', tapLabel(it));
+  });
+}
+
+export function syncTapList() {
+  if (!tapListEl) return;
+  const a = document.activeElement;
+  hoverRef.focusId = a && a.dataset && a.dataset.id && tapListEl.contains(a) ? a.dataset.id : null;
+  const blocked = state.phase !== 'playing' || state.paused || TAP_BLOCKERS.some((id) => $(id) && !$(id).hidden);
+  if (blocked === tapBlocked) return;
+  tapBlocked = blocked;
+  tapListEl.inert = blocked;
 }
 export const hideClue = () => ($('clueCard').hidden = true);
 

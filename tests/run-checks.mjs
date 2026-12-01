@@ -900,4 +900,72 @@ const nearE = (a, b, e = 1e-6) => Math.abs(a - b) < e;
   console.log(`hints: nextTarget walks every step of ${DATE_COUNT} rooms (${walks} steps) prop by prop to the door`);
 }
 
+{
+  const m = await import('../src/core/markers.js');
+  const ok = (c, msg) => c || fail(msg);
+  const px = (d, h) => m.markerPixels(m.MARKER_BASE, d, 45, h);
+  for (const [d, h] of [[6, 844], [14, 844], [30, 844], [60, 390], [5, 390], [10, 1000]]) {
+    const size = m.markerWorldSize({ dist: d, fovDeg: 45, viewH: h });
+    const shown = m.markerPixels(size, d, 45, h);
+    ok(shown >= m.MARKER_MIN_PX - 0.01 && shown <= m.MARKER_MAX_PX + 0.01, `marker px ${shown} out of range at dist ${d} height ${h}`);
+    ok(shown * m.SEEN_SCALE >= 14, `seen marker below 14 px at dist ${d} height ${h}`);
+  }
+  ok(m.markerWorldSize({ dist: 8, fovDeg: 45, viewH: 800 }) === m.MARKER_BASE || px(8, 800) < m.MARKER_MIN_PX || px(8, 800) > m.MARKER_MAX_PX, 'in-range markers keep their base size');
+  ok(m.markerWorldSize({ dist: 100, fovDeg: 45, viewH: 300 }) > m.markerWorldSize({ dist: 10, fovDeg: 45, viewH: 300 }), 'far markers grow in world size');
+  ok(m.markerState({ seen: false, active: false }) === 'unseen', 'state unseen');
+  ok(m.markerState({ seen: true, active: false }) === 'seen', 'state seen');
+  ok(m.markerState({ seen: false, active: true }) === 'unseen-active', 'state unseen-active');
+  ok(m.markerState({ seen: true, active: true }) === 'seen-active', 'state seen-active');
+  ok(m.markerScaleFor('seen') < m.markerScaleFor('unseen'), 'seen markers are smaller');
+  const ordered = m.orderTapList([
+    { id: 'sofa', type: 'flavour' }, { id: 'door', type: 'door' }, { id: 'hideB', type: 'hide' }, { id: 'clue3', type: 'clue' },
+    { id: 'board', type: 'board' }, { id: 'hideA', type: 'hide' }, { id: 'note', type: 'note' }, { id: 'clue1', type: 'clue' },
+    { id: 'window', type: 'flavor' }, { id: 'clue2', type: 'clue' },
+  ]).map((x) => x.id).join();
+  ok(ordered === 'clue1,clue2,clue3,note,board,hideA,hideB,door,sofa,window', `tap list order wrong: ${ordered}`);
+  ok(m.tapLabel({ label: 'fridge', seen: false }) === 'fridge', 'unseen label plain');
+  ok(m.tapLabel({ label: 'fridge', seen: true }) === 'fridge, checked', 'seen label says checked');
+  const c = m.chipPosition(5, 5, 100, 28, 390, 844);
+  ok(c.x >= 58 && c.y >= 8, 'chip clamps inside the viewport top-left');
+  const c2 = m.chipPosition(400, 840, 100, 28, 390, 844);
+  ok(c2.x <= 332 && c2.y + 28 <= 836, 'chip clamps inside the viewport bottom-right');
+  console.log('markers: size clamp, states, list order, labels and chip placement');
+}
+
+{
+  const { ITEM_UI, ALL_FURS } = await import('../src/rat/outfits.js');
+  const sqlDir = path.join(root, 'supabase');
+  const sqlIds = new Map();
+  for (const f of fs.readdirSync(sqlDir).filter((n) => n.endsWith('.sql')).sort()) {
+    const text = fs.readFileSync(path.join(sqlDir, f), 'utf8');
+    for (const ins of text.matchAll(/insert into public\.shop_items[^;]*?values([^;]*);/gi)) {
+      for (const m of ins[1].matchAll(/\(\s*'([a-z0-9_]+)'\s*,\s*'([a-z]+)'\s*,\s*'((?:[^']|'')*)'\s*,\s*(\d+)\s*(?:,\s*(\d+)\s*)?\)/g)) {
+        if (sqlIds.has(m[1])) fail(`shop item ${m[1]} is inserted twice (${f})`);
+        sqlIds.set(m[1], { slot: m[2], name: m[3], price: Number(m[4]), file: f });
+      }
+    }
+  }
+  if (sqlIds.size < 40) fail(`only found ${sqlIds.size} shop items in supabase/*.sql`);
+  for (const [id, it] of sqlIds) {
+    if (!Object.hasOwn(ITEM_UI, id)) fail(`shop item ${id} (${it.file}) has no client renderer in ITEM_UI`);
+    if (!id.startsWith(`${it.slot}_`)) fail(`shop item ${id} id does not start with its slot ${it.slot}`);
+    if (!['fur', 'hat', 'face', 'neck', 'back'].includes(it.slot)) fail(`shop item ${id} has unknown slot ${it.slot}`);
+    if (it.slot === 'fur' ? !ALL_FURS[id] : typeof ITEM_UI[id].build !== 'function') fail(`shop item ${id} renderer is incomplete`);
+    if (typeof ITEM_UI[id].icon !== 'string' && it.slot !== 'fur') fail(`shop item ${id} has no emoji icon`);
+    if (it.price < 0 || (it.price === 0 && id !== 'fur_lilac')) fail(`shop item ${id} has a bad price ${it.price}`);
+  }
+  for (const id of Object.keys(ITEM_UI)) if (!sqlIds.has(id)) fail(`client renderer ${id} has no row in supabase/*.sql`);
+  const total = [...sqlIds.values()].reduce((n, i) => n + i.price, 0);
+  if (total < 8000 || total > 10000) fail(`catalog total ${total} is outside 8000-10000`);
+  const mockText = fs.readFileSync(path.join(root, 'tests', 'dev', 'mock-supabase.js'), 'utf8');
+  const mockIds = new Map();
+  for (const m of mockText.matchAll(/^\s*\[\s*'([a-z0-9_]+)'\s*,\s*'([a-z]+)'\s*,\s*'([^']*)'\s*,\s*(\d+)\s*,\s*(\d+)\s*\],?$/gm)) mockIds.set(m[1], { slot: m[2], name: m[3], price: Number(m[4]) });
+  if (mockIds.size !== sqlIds.size) fail(`mock catalog has ${mockIds.size} items but SQL has ${sqlIds.size}`);
+  for (const [id, it] of sqlIds) {
+    const mk = mockIds.get(id);
+    if (!mk || mk.slot !== it.slot || mk.name !== it.name || mk.price !== it.price) fail(`mock catalog differs from SQL for ${id}`);
+  }
+  console.log(`closet: ${sqlIds.size} shop items in SQL all have renderers and vice versa, catalog total ${total} coins`);
+}
+
 console.log('all checks passed');

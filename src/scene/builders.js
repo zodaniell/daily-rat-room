@@ -59,8 +59,79 @@ export function planeWithTexture(w, h, tex, parent, x, y, z) {
 
 export const interactables = new Map();
 export const pickMeshes = [];
-const sparkleGeo = new THREE.OctahedronGeometry(0.13);
-const sparkleMat = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+export const hoverRef = { hoverId: null, focusId: null };
+
+function markerTexture(draw) {
+  return canvasTexture(128, 128, (g) => {
+    g.translate(64, 64);
+    draw(g);
+  });
+}
+function ring(g, r, w, color) {
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.lineWidth = w;
+  g.strokeStyle = color;
+  g.stroke();
+}
+function disc(g, r, fill) {
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.fillStyle = fill;
+  g.fill();
+}
+const markerTextures = {};
+const markerMats = {};
+function markerMat(kind) {
+  if (markerMats[kind]) return markerMats[kind];
+  if (!markerTextures[kind]) {
+    markerTextures[kind] = markerTexture((g) => {
+      if (kind === 'unseen') {
+        const glow = g.createRadialGradient(0, 0, 20, 0, 0, 62);
+        glow.addColorStop(0, 'rgba(255, 226, 122, 0.55)');
+        glow.addColorStop(1, 'rgba(255, 226, 122, 0)');
+        disc(g, 62, glow);
+        ring(g, 38, 13, 'rgba(32, 22, 56, 0.95)');
+        ring(g, 38, 7, '#ffd23f');
+        disc(g, 19, 'rgba(32, 22, 56, 0.95)');
+        disc(g, 15, '#ffffff');
+      } else if (kind === 'seen') {
+        disc(g, 40, 'rgba(32, 22, 56, 0.9)');
+        disc(g, 34, 'rgba(92, 80, 132, 0.95)');
+        g.beginPath();
+        g.moveTo(-17, 1);
+        g.lineTo(-5, 14);
+        g.lineTo(19, -14);
+        g.lineJoin = 'round';
+        g.lineCap = 'round';
+        g.lineWidth = 15;
+        g.strokeStyle = 'rgba(32, 22, 56, 0.95)';
+        g.stroke();
+        g.lineWidth = 8;
+        g.strokeStyle = '#ffffff';
+        g.stroke();
+      } else {
+        ring(g, 52, 14, 'rgba(32, 22, 56, 0.95)');
+        ring(g, 52, 8, '#ffffff');
+        ring(g, 40, 6, '#ffd23f');
+        ring(g, 62, 3, 'rgba(32, 22, 56, 0.9)');
+      }
+    });
+  }
+  markerMats[kind] = new THREE.SpriteMaterial({ map: markerTextures[kind], depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false });
+  return markerMats[kind];
+}
+export function markerSprite(kind) {
+  const s = new THREE.Sprite(markerMat(kind));
+  s.renderOrder = kind === 'focus' ? 11 : 10;
+  s.raycast = () => {};
+  return s;
+}
+export function setMarkerKind(sprite, kind) {
+  const m = markerMat(kind);
+  if (sprite.material !== m) sprite.material = m;
+}
+export const highlight = { sprite: null };
 const registryTheme = { THEME: null };
 
 export function initRegistry(THEME) {
@@ -77,7 +148,7 @@ export function register(id, root, { type, sparkleY = null }) {
   });
   let sparkle = null;
   if (sparkleY !== null) {
-    sparkle = new THREE.Mesh(sparkleGeo, sparkleMat);
+    sparkle = markerSprite('unseen');
     sparkle.position.set(0, sparkleY, 0);
     sparkle.userData.baseY = sparkleY;
     root.add(sparkle);

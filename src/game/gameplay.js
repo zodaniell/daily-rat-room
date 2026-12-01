@@ -17,6 +17,7 @@ import { showResult } from '../ui/result.js';
 import { THEME_MODULES } from '../themes/index.js';
 import { walkBounds, standPoint, doorStandPoint, startWalk, cancelWalk } from '../rat/walk.js';
 import { emote } from '../rat/emote.js';
+import { refreshTapList } from '../ui/hud.js';
 
 let $, room, THEME, keyStep, lanternSeq, lanternReverse, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
 let stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns;
@@ -109,8 +110,8 @@ function onArrive(id, it, wp) {
     onDoorTap();
     return;
   }
-  if (it.sparkle) it.sparkle.visible = false;
   it.seen = true;
+  refreshTapList();
 
   if (it.type === 'clue') {
     showClue(propText(room, id, THEME));

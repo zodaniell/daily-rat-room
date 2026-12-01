@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { clamp } from '../core/seed.js';
-import { interactables } from '../scene/builders.js';
+import { interactables, hoverRef, highlight, markerSprite, setMarkerKind } from '../scene/builders.js';
+import { markerWorldSize, markerState, markerScaleFor, HIGHLIGHT_SCALE, chipPosition } from '../core/markers.js';
 import { DOOR_POS } from '../scene/base.js';
 import { closet, preview, updatePreview } from '../ui/closet.js';
-import { fmt } from '../ui/hud.js';
+import { fmt, syncTapList } from '../ui/hud.js';
 import { state } from './state.js';
 import { finish } from './gameplay.js';
 import { stepWalk, cancelWalk, hopHeight } from '../rat/walk.js';
@@ -30,6 +31,71 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
     },
   });
   let lastShake = 0;
+  const markerPos = new THREE.Vector3();
+  const chipV = new THREE.Vector3();
+  const hl = markerSprite('focus');
+  hl.visible = false;
+  highlight.sprite = hl;
+  scene.add(hl);
+  let chipId = null;
+  let chipShown = false;
+
+  function updateMarkers() {
+    const viewH = renderer.domElement.clientHeight || 1;
+    const viewW = renderer.domElement.clientWidth || 1;
+    const activeId = hoverRef.focusId ?? hoverRef.hoverId;
+    let active = null;
+    interactables.forEach((it) => {
+      const sp = it.sparkle;
+      if (sp && sp.visible) {
+        const seen = it.seen;
+        setMarkerKind(sp, seen ? 'seen' : 'unseen');
+        sp.getWorldPosition(markerPos);
+        const dist = camera.position.distanceTo(markerPos);
+        const st = markerState({ seen, active: it.id === activeId });
+        const size = markerWorldSize({ dist, fovDeg: camera.fov, viewH }) * markerScaleFor(st);
+        const pulse = reduceMotion || seen ? 1 : 1 + 0.08 * Math.sin(time * 3);
+        const parentScale = sp.parent.matrixWorld.getMaxScaleOnAxis() || 1;
+        sp.scale.setScalar((size * pulse) / parentScale);
+        sp.position.y = sp.userData.baseY + (reduceMotion || seen ? 0 : Math.sin(time * 3) * 0.05);
+        if (it.id === activeId) active = { it, size, x: markerPos.x, y: markerPos.y, z: markerPos.z };
+      } else if (it.id === activeId) {
+        it.root.getWorldPosition(markerPos);
+        active = { it, size: 0, x: markerPos.x, y: markerPos.y + 1, z: markerPos.z };
+      }
+    });
+    const chip = $('tapLabel');
+    const playing = state.phase === 'playing' && !$('hud').hidden && !state.paused;
+    if (active && playing) {
+      if (active.size) {
+        hl.visible = true;
+        hl.position.set(active.x, active.y, active.z);
+        hl.scale.setScalar(active.size * HIGHLIGHT_SCALE);
+      } else hl.visible = false;
+      const text = active.it.seen ? `${active.it.label} ✓` : active.it.label;
+      if (chipId !== text) {
+        chip.textContent = text;
+        chipId = text;
+      }
+      chipV.set(active.x, active.y, active.z).project(camera);
+      const r = renderer.domElement.getBoundingClientRect();
+      const sx = r.left + (chipV.x * 0.5 + 0.5) * viewW;
+      const sy = r.top + (-chipV.y * 0.5 + 0.5) * viewH;
+      if (!chipShown) {
+        chip.hidden = false;
+        chipShown = true;
+      }
+      const p = chipPosition(sx, sy, chip.offsetWidth, chip.offsetHeight, window.innerWidth, window.innerHeight);
+      chip.style.transform = `translate(${p.x - chip.offsetWidth / 2}px, ${p.y}px)`;
+    } else {
+      hl.visible = false;
+      if (chipShown) {
+        chip.hidden = true;
+        chipShown = false;
+        chipId = null;
+      }
+    }
+  }
 
   function update(dt) {
     time += dt;
@@ -54,11 +120,9 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
         it.root.scale.setScalar(p >= 1 ? 1 : 1 + 0.14 * Math.sin(p * Math.PI));
         if (p >= 1) it.pop = -1;
       }
-      if (it.sparkle && it.sparkle.visible) {
-        it.sparkle.rotation.y += dt * 2.4;
-        it.sparkle.position.y = it.sparkle.userData.baseY + Math.sin(time * 3) * 0.08;
-      }
     });
+    updateMarkers();
+    syncTapList();
 
     if (state.hintT >= 0) {
       state.hintT += dt;

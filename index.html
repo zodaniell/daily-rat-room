@@ -35,6 +35,10 @@
 </div>
 <div id="inv" hidden aria-label="Inventory"></div>
 
+<ul id="tapList" class="sr-only" aria-label="Things to tap"></ul>
+<div id="tapLabel" aria-hidden="true" hidden></div>
+<div id="srLive" class="sr-only" role="status" aria-live="polite"></div>
+
 <div id="toast" role="status"></div>
 <span id="emote" aria-hidden="true" hidden></span>
 
@@ -160,8 +164,9 @@
     <h1>Daily Rat Room</h1>
     <p class="sub" id="startRoom">Room #1</p>
     <p class="flavor" id="startFlavor"></p>
-    <p class="how">You're locked in. Tap things to find clues, crack the door code and escape. Your timer starts at your first tap.</p>
-    <button id="playBtn" class="btn">Play</button>
+    <p class="how">You're locked in. Tap the glowing rings to find clues, crack the door code and escape. Your timer starts at your first tap.</p>
+    <button id="playBtn" class="btn" aria-describedby="startKeys">Play</button>
+    <p class="keys-hint" id="startKeys">Keyboard: Tab to move, Enter to tap.</p>
     <p class="meta" id="startStreak"></p>
     <p class="meta tight" id="startUser" hidden></p>
     <div class="row">

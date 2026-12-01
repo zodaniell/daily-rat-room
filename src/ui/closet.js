@@ -48,7 +48,7 @@ export async function loadClosetData(profile) {
       net.sb.from('inventory').select('item_id'),
     ]);
     if (!cat.error && !inv.error && cat.data?.length) {
-      closet.items = cat.data.filter((i) => ITEM_UI[i.id]);
+      closet.items = cat.data.filter((i) => typeof i?.id === 'string' && Object.hasOwn(ITEM_UI, i.id) && i.id.startsWith(`${i.slot}_`));
       closet.owned = new Set(inv.data.map((r) => r.item_id));
       closet.available = closet.items.length > 0;
     }
@@ -161,12 +161,17 @@ function renderClosetAction() {
 function renderCloset() {
   $('closetCoins').textContent = `🪙 ${net.profile.coins}`;
   const tabs = $('closetTabs');
+  const grid = $('closetGrid');
+  const tabFocus = [...tabs.children].indexOf(document.activeElement);
+  const itemFocus = [...grid.children].indexOf(document.activeElement);
   tabs.innerHTML = '';
   SLOTS.forEach((sl) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tab' + (sl.id === closet.slot ? ' on' : '');
     b.textContent = `${sl.icon} ${sl.label}`;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', sl.id === closet.slot ? 'true' : 'false');
     b.addEventListener('click', () => {
       closet.slot = sl.id;
       closet.tryOn = null;
@@ -175,7 +180,6 @@ function renderCloset() {
     });
     tabs.appendChild(b);
   });
-  const grid = $('closetGrid');
   grid.innerHTML = '';
   const items = closet.items.filter((i) => i.slot === closet.slot);
   if (closet.slot !== 'fur') items.unshift({ id: null, slot: closet.slot, name: 'None', price: 0 });
@@ -199,11 +203,17 @@ function renderCloset() {
     name.textContent = it.name;
     const status = document.createElement('span');
     status.className = 'status';
-    status.textContent = equipped ? 'Wearing' : !it.id || isOwned(it) ? 'Owned' : `🪙 ${it.price}`;
+    const owned = !it.id || isOwned(it);
+    status.textContent = equipped ? '✓ Wearing' : owned ? '● Owned' : `🔒 🪙 ${it.price}`;
+    icon.setAttribute('aria-hidden', 'true');
+    b.setAttribute('aria-pressed', equipped ? 'true' : 'false');
+    b.setAttribute('aria-label', `${it.name}, ${equipped ? 'wearing' : owned ? 'owned' : `locked, costs ${it.price} coins`}`);
     b.append(icon, name, status);
     b.addEventListener('click', () => onItemTap(it));
     grid.appendChild(b);
   });
+  if (tabFocus >= 0) tabs.children[tabFocus]?.focus({ preventScroll: true });
+  if (itemFocus >= 0) grid.children[itemFocus]?.focus({ preventScroll: true });
   renderClosetAction();
 }
 

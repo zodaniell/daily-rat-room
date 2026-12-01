@@ -16,7 +16,7 @@ import { THEMES } from './themes/data.js';
 import { state, initState } from './game/state.js';
 import { initGameplay, onTap, completeStep, askHint, applyHint, pauseGame, resumeGame } from './game/gameplay.js';
 import { initResult, showResult, share } from './ui/result.js';
-import { initHud, fmt, toast, showClue, hideClue, markNote, renderSteps, setInventory, toggleNotes } from './ui/hud.js';
+import { initHud, initTapList, fmt, toast, showClue, hideClue, markNote, renderSteps, setInventory, toggleNotes } from './ui/hud.js';
 import { initCode, buildPad } from './puzzles/code.js';
 import { initPattern, buildPatternUi } from './puzzles/pattern.js';
 import { initDial, buildDialUi } from './puzzles/ui/dial.js';
@@ -107,6 +107,7 @@ function init() {
   initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
   initGameplay({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock, stats, saveStats, todayKey, yesterdayKey, syncRuns, dust: particles.dust, burst: particles.burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns });
   initInput({ $, canvas, camera, orbit, hideClue, onTap });
+  initTapList(onTap);
   buildPad();
   buildPatternUi();
   buildDialUi();
