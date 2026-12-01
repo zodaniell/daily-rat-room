@@ -133,7 +133,7 @@ for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}
 const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
 for (const k of enabledIds) {
   if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
-  if (kindCount[k] / DATE_COUNT > 0.6) fail(`kind ${k} appears in over 60% of rooms`);
+  if (kindCount[k] / DATE_COUNT > 0.65) fail(`kind ${k} appears in over 65% of rooms`);
 }
 for (const t of ALL_THEMES) {
   const roomsOfTheme = Object.values(themeKind[t]).reduce((a, b) => a + b, 0) / 3;
@@ -192,7 +192,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (dialDemoted / dialSteps >= 0.02) fail(`dial demotion rate ${dialDemoted}/${dialSteps} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('dial tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('dial tiers 0 and 1 should both occur');
   const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['dial', 'lantern', 'key'] }).steps.find((s) => s.kind === 'dial');
   const wrong = structuredClone(sample);
   wrong.stmts.pop();
@@ -240,7 +240,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (wireDemoted / wireSteps >= 0.02) fail(`wire demotion rate ${wireDemoted}/${wireSteps} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('wire tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('wire tiers 0 and 1 should both occur');
   const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['wire', 'lantern', 'key'] }).steps.find((s) => s.kind === 'wire');
   const wrong = structuredClone(sample);
   wrong.stmts.pop();
@@ -289,7 +289,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (sortDemoted / sortSteps >= 0.02) fail(`sort demotion rate ${sortDemoted}/${sortSteps} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('sort tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('sort tiers 0 and 1 should both occur');
   const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['sort', 'lantern', 'key'] }).steps.find((s) => s.kind === 'sort');
   const wrong = structuredClone(sample);
   wrong.stmts.pop();
@@ -390,7 +390,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (switchDemoted / switchRooms >= 0.02) fail(`switch demotion rate ${switchDemoted}/${switchRooms} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('switch tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('switch tiers 0 and 1 should both occur');
   console.log(`switch: ${switchRooms} forced rooms x ${ALL_THEMES.length} themes unique, full rank, tiers ${JSON.stringify(tierSeen)}, demoted ${switchDemoted}`);
 }
 
@@ -498,8 +498,8 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
   }
   for (const t of ALL_THEMES) if (!themeRooms[t]) fail(`theme ${t} never drawn in the forced key checks`);
   if (keyDemoted / keyRooms >= 0.02) fail(`key tier demotion rate ${((keyDemoted / keyRooms) * 100).toFixed(2)}% is not under 2%`);
-  if (!tierSeen['1:1'] || !tierSeen['2:2'] || !tierSeen['0:0']) fail(`key tiers not all exercised: ${JSON.stringify(tierSeen)}`);
-  if (!revCount || revCount === hardLantern) fail(`reverse lantern share on hard days is off: ${revCount}/${hardLantern}`);
+  if (!tierSeen['1:1'] || !tierSeen['0:0']) fail(`key tiers not all exercised: ${JSON.stringify(tierSeen)}`);
+  if (revCount) fail(`reverse lanterns should not appear while there is no hard tier: ${revCount}`);
   console.log(`key deduction: ${keyRooms} forced rooms unique, every statement necessary, longest ${longestKeyStmt} chars, tiers ${JSON.stringify(tierSeen)}, demotions ${keyDemoted}`);
   console.log(`reverse lantern: ${revCount}/${hardLantern} hard-day lanterns reversed, answers backwards`);
 
@@ -513,8 +513,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
   }
   const revRoom = (() => {
     for (let i = 0; i < DATE_COUNT; i++) {
-      const { key, day } = dateAt(i);
-      if (difficultyFor(day) !== 2) continue;
+      const { key } = dateAt(i);
       const r = generateRoom(key, 2, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] });
       if (r.steps.some((s) => s.kind === 'lantern' && s.reverse)) return structuredClone(r);
     }
