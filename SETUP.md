@@ -144,6 +144,7 @@ To share it, host the folder on any static host (GitHub Pages works) and add tha
 | "Too many tries" | You hit the email rate limit (step 4c). Wait, or raise the limit. |
 | The Closet button is missing | `supabase/006_shop.sql` has not been run. Run it in the SQL Editor, then refresh. |
 | Sign-in works, then "permission denied for table profiles" | `supabase/005_grants.sql` has not been run. Run it in the SQL Editor. |
+| HubSpot sync returns 502 with "permission denied for table profiles" | The function's `service_role` lacks read access. Run `grant select on public.profiles, public.runs, public.inventory to service_role;` (included in `007`). |
 | Sign-in works but you see "Could not reach the server" | `config.js` has the wrong project URL or key. |
 
 ### Admin tips
@@ -151,6 +152,55 @@ To share it, host the folder on any static host (GitHub Pages works) and add tha
 - Reset someone's password: **Authentication > Users**, open the user, and send a recovery email.
 - Confirm someone by hand if their email never arrives: open the user in **Authentication > Users**
   and confirm the email.
+
+## 8. Optional: sync players to HubSpot contacts
+
+Once a player confirms their email, they become a HubSpot contact. Their contact is updated whenever
+they sign in, escape a room, or buy or equip something (and press Start, once the game version that reports starts is live). Test dates never sync.
+
+1. In HubSpot, create a **private app** (Settings > Integrations > Private Apps) with the scopes
+   `crm.objects.contacts.write`, `crm.objects.contacts.read` and `crm.schemas.contacts.write`.
+2. Create the contact properties (a "Daily Rat Room" group with 25 `rat_*` properties). Safe to re-run:
+
+   ```bash
+   HUBSPOT_TOKEN=pat-... node scripts/hubspot-create-properties.mjs
+   ```
+
+3. Deploy the function and give it its secrets (needs the Supabase CLI, linked to your project):
+
+   ```bash
+   supabase secrets set HUBSPOT_TOKEN=pat-... HUBSPOT_SYNC_SECRET=<long random string>
+   supabase functions deploy hubspot-sync --no-verify-jwt
+   ```
+
+4. In the SQL Editor, run `supabase/007_hubspot_sync.sql` and `supabase/008_starts.sql`, then store where to call and the same secret:
+
+   ```sql
+   select vault.create_secret('https://YOUR-PROJECT-REF.supabase.co/functions/v1/hubspot-sync', 'hubspot_sync_url');
+   select vault.create_secret('<the same long random string>', 'hubspot_sync_secret');
+   ```
+
+5. Copy in everyone who already has an account (one call, run once):
+
+   ```bash
+   curl -X POST https://YOUR-PROJECT-REF.supabase.co/functions/v1/hubspot-sync \
+     -H 'Content-Type: application/json' -H 'x-webhook-secret: <the same long random string>' \
+     -d '{"backfill": true}'
+   ```
+
+What lands on the contact: email and first name (the display name), sign-up date, email confirmed
+date, last sign-in, when they last started and last completed a room, how many days they started and how many of those they never finished, coins, current and longest streak, total escapes, best time, last played date,
+runs that used a hint, total coins earned, each equipped outfit slot, and the list and count of
+closet items owned.
+
+Notes:
+
+- A HubSpot outage never blocks sign-up or play. The database call is fire-and-forget; failures show
+  in **Edge Functions > hubspot-sync > Logs**.
+- The first name is overwritten with the game display name on every sync.
+- Deleting a player in Supabase does not delete their HubSpot contact.
+- The started-room properties stay empty until the game calls `record_start` when Start is pressed. That call is not in this version of the game. Once it is, a start is recorded once per player per day, and players who start while offline are not counted.
+- Until step 4's secrets exist, the triggers do nothing, so it is safe to run `007` first.
 
 ## How scoring works
 
