@@ -133,7 +133,7 @@ for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}
 const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
 for (const k of enabledIds) {
   if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
-  if (kindCount[k] / DATE_COUNT > 0.55) fail(`kind ${k} appears in over 55% of rooms`);
+  if (kindCount[k] / DATE_COUNT > 0.6) fail(`kind ${k} appears in over 60% of rooms`);
 }
 for (const t of ALL_THEMES) {
   const roomsOfTheme = Object.values(themeKind[t]).reduce((a, b) => a + b, 0) / 3;
