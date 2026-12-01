@@ -21,7 +21,7 @@ const as = async (uid, role = 'authenticated') => {
 const root = async () => db.exec('reset role;');
 
 let r = await tryq(() => db.query(`insert into auth.users (email) values ('stranger@x.com')`));
-check('uninvited email rejected', r.err && /invite list/.test(r.err), r.err);
+check('any valid email can sign up', !r.err, r.err);
 
 await db.query(`insert into public.allowed_emails (email, note) values ('a@x.com','A'), ('b@x.com','B')`);
 r = await tryq(() => db.query(`insert into public.allowed_emails (email) values ('Mixed@X.com')`));
@@ -99,25 +99,26 @@ for (const e of ['zsobin@hubspot.com', 'ZSobin@HubSpot.com', 'someone.else@hubsp
 }
 const hsProfiles = (await db.query(`select email from public.profiles where lower(email) = 'zsobin@hubspot.com'`)).rows;
 check('hubspot users got profiles with lowercased email', hsProfiles.length >= 1 && hsProfiles.every((p) => p.email === p.email.toLowerCase()), JSON.stringify(hsProfiles));
-for (const e of ['a@hubspot.com.evil.com', 'a@evilhubspot.com', 'a@sub.hubspot.com', 'a@hubspot.co', 'hubspot.com@gmail.com', 'a@hubspot.com@evil.com', 'a b@hubspot.com', '@hubspot.com', 'hubspot.com']) {
+for (const e of ['a@hubspot.com@evil.com', 'a b@hubspot.com', '@hubspot.com', 'hubspot.com']) {
   const x = await addUser(e, 'email');
-  check(`rejects lookalike or malformed: ${e}`, !!x.err, 'was accepted');
+  check(`rejects malformed address: ${e}`, !!x.err, 'was accepted');
+}
+for (const e of ['a@hubspot.com.evil.com', 'a@evilhubspot.com', 'a@sub.hubspot.com']) {
+  const x = await addUser(e, 'email');
+  check(`accepts any well-formed address: ${e}`, !x.err, x.err);
 }
 let y = await addUser(null, 'email');
 check('null email rejected', !!y.err, 'accepted');
 y = await addUser('other@gmail.com', 'email');
-check('non-hubspot, not invited: rejected', !!y.err, 'accepted');
-await db.query(`insert into public.allowed_emails (email) values ('other@gmail.com')`);
-y = await addUser('other@gmail.com', 'email');
-check('non-hubspot but invited: allowed', !y.err, y.err);
+check('non-hubspot, not invited: allowed (sign-up is open)', !y.err, y.err);
 y = await addUser('pwned@hubspot.com', 'google');
 check('google sign-up is rejected', !!y.err && /email/i.test(y.err), y.err);
 y = await addUser('nometa@hubspot.com', null);
 check('missing provider metadata does not lock hubspot users out', !y.err, y.err);
 y = await addUser('other@gmail.com', 'github');
-check('other providers rejected even if invited', !!y.err, 'accepted');
+check('other providers are rejected', !!y.err, 'accepted');
 y = await addUser('other@gmail.com', 'google');
-check('google sign-up rejected even if invited', !!y.err, 'accepted');
+check('google sign-up is rejected', !!y.err, 'accepted');
 const uid = (await db.query(`select id from auth.users where email = 'zsobin@hubspot.com'`)).rows[0].id;
 await as(uid);
 check('players cannot read the domain list', await blockedRead(`select * from public.allowed_domains`));
@@ -130,7 +131,7 @@ const hsRun = await submit(uid, today.d, 50, false);
 check('auto-allowed hubspot user can submit a run', !hsRun.err && hsRun.coins_earned > 0, JSON.stringify(hsRun));
 await db.query(`delete from public.allowed_domains where domain = 'hubspot.com'`);
 y = await addUser('late@hubspot.com', 'email');
-check('removing the domain row turns auto-allow off', !!y.err, 'still accepted');
+check('removing the domain row does not block sign-up (it is open)', !y.err, y.err);
 
 const meta = async (email, m) => tryq(() => db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2::jsonb) returning id`, [email, JSON.stringify(m)]));
 await db.query(`insert into public.allowed_domains (domain) values ('hubspot.com') on conflict do nothing`);

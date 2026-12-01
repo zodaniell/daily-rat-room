@@ -64,7 +64,8 @@ export function friendlyAuthError(raw) {
   if (/invalid login credentials/i.test(msg)) return "That email and password don't match.";
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link.';
   if (/already (been )?registered/i.test(msg)) return 'That email already has an account. Try signing in.';
-  if (/saving new user|invite list|only email/i.test(msg)) return "That email isn't on the invite list yet. Ask for an invite, then try again.";
+  if (/only email/i.test(msg)) return 'Only email and password sign-in is available.';
+  if (/saving new user|valid email/i.test(msg)) return "That email address can't be used. Check it and try again.";
   if (/rate limit|too many|security purposes/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
   if (/not authorized|error sending|smtp/i.test(msg)) return "We can't send emails yet. Tell whoever runs the game that email sending isn't set up.";
   if (/password/i.test(msg)) return msg;
