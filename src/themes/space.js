@@ -143,7 +143,7 @@ function hullTexture() {
       x.beginPath();
       x.roundRect(10, 10, w - 20, h - 20, 22);
       x.stroke();
-      x.strokeStyle = 'rgba(63,209,196,0.55)';
+      x.strokeStyle = 'rgba(63,209,196,0.28)';
       x.lineWidth = 4;
       x.setLineDash([22, 12]);
       x.beginPath();
@@ -151,7 +151,7 @@ function hullTexture() {
       x.lineTo(w - 34, h - 34);
       x.stroke();
       x.setLineDash([]);
-      [[34, 34], [w - 34, 34], [34, h - 62], [w - 34, h - 62]].forEach(([cx, cy]) => {
+      [[34, 34], [w - 34, 34]].forEach(([cx, cy]) => {
         x.fillStyle = '#1b1e52';
         x.beginPath();
         x.arc(cx, cy, 7, 0, Math.PI * 2);
@@ -173,7 +173,7 @@ function floorTexture() {
       x.fillStyle = '#2a2f72';
       x.fillRect(6, 6, w / 2 - 9, h / 2 - 9);
       x.fillRect(w / 2 + 3, h / 2 + 3, w / 2 - 9, h / 2 - 9);
-      x.strokeStyle = 'rgba(90,240,223,0.35)';
+      x.strokeStyle = 'rgba(90,240,223,0.18)';
       x.lineWidth = 3;
       x.strokeRect(6, 6, w - 12, h - 12);
       x.beginPath();
@@ -182,15 +182,6 @@ function floorTexture() {
       x.moveTo(0, h / 2);
       x.lineTo(w, h / 2);
       x.stroke();
-      x.fillStyle = 'rgba(255,157,74,0.8)';
-      [[w / 4, h / 4], [(3 * w) / 4, (3 * h) / 4]].forEach(([cx, cy]) => {
-        x.beginPath();
-        x.moveTo(cx, cy - 10);
-        x.lineTo(cx + 10, cy);
-        x.lineTo(cx, cy + 10);
-        x.lineTo(cx - 10, cy);
-        x.fill();
-      });
     })
   );
 }
@@ -220,12 +211,12 @@ function starTexture() {
     x.fillStyle = g;
     x.fillRect(0, 0, w, h);
     const neb = x.createRadialGradient(w * 0.75, h * 0.25, 5, w * 0.75, h * 0.25, 190);
-    neb.addColorStop(0, 'rgba(63,209,196,0.38)');
+    neb.addColorStop(0, 'rgba(63,209,196,0.22)');
     neb.addColorStop(1, 'rgba(63,209,196,0)');
     x.fillStyle = neb;
     x.fillRect(0, 0, w, h);
     const r = rnd(7);
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 70; i++) {
       const s = r() < 0.12 ? 3.2 : r() < 0.4 ? 2 : 1.2;
       x.fillStyle = r() < 0.2 ? '#ffd9a0' : r() < 0.4 ? '#a8fff2' : '#ffffff';
       x.beginPath();
@@ -422,7 +413,7 @@ function buildShell({ scene }) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 18), new THREE.MeshBasicMaterial({ map: domeTexture(), side: THREE.BackSide, fog: false }));
   dome.position.set(0, 3, -6);
   scene.add(dome);
-  const sn = 420;
+  const sn = 170;
   const sp = new Float32Array(sn * 3);
   const sc = new Float32Array(sn * 3);
   const sr = rnd(5);
@@ -434,7 +425,7 @@ function buildShell({ scene }) {
     sp[i * 3 + 1] = 3 + 62 * Math.cos(ph);
     sp[i * 3 + 2] = -6 + 62 * Math.sin(ph) * Math.sin(th);
     const c = tint[Math.floor(sr() * 3)];
-    const k = 0.5 + sr() * 0.5;
+    const k = 0.35 + sr() * 0.4;
     sc[i * 3] = c.r * k;
     sc[i * 3 + 1] = c.g * k;
     sc[i * 3 + 2] = c.b * k;
@@ -442,7 +433,7 @@ function buildShell({ scene }) {
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
   sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
-  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, vertexColors: true, fog: false })));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, fog: false })));
 
   const hull = twoSided(0xffffff, { map: hullTexture(), roughness: 0.75 });
   const floorMat = mat(0xffffff, { map: floorTexture(), roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
@@ -464,7 +455,7 @@ function buildShell({ scene }) {
   box(XW * 2 + 0.6, 0.5, FZ1 - FZ0 + 0.4, DEEP, 0, TOP + 0.3, (FZ1 + FZ0) / 2, scene, 0.12);
 
   const ribMat = mat(INDIGO_LT, { roughness: 0.6 });
-  [-6.4, -4.2, 1.7, 4.4, 6.5].forEach((rx) => {
+  [-4.2, 1.7, 6.2].forEach((rx) => {
     const rib = new THREE.Mesh(stripGeo(ringPts(0.14), rx - 0.26, rx + 0.26, 0.4), ribMat);
     rib.material = twoSided(INDIGO_LT, { roughness: 0.6 });
     rib.castShadow = true;
@@ -489,13 +480,13 @@ function buildShell({ scene }) {
   scene.add(emblem);
 
   const lampMat = glowMat(0xffe9c0);
-  [-6.2, -4.4, -0.8, 2.8, 6.0].forEach((lx) => {
+  [-4.4, -0.8, 2.8].forEach((lx) => {
     mesh(rbox(0.7, 0.08, 5.2, 0.04), lampMat, lx, TOP - 0.06, -1.0, scene).castShadow = false;
   });
   const warm = new THREE.PointLight(0xffb35a, 9, 10, 1.6);
   warm.position.set(-1.2, 3.2, -2.2);
   scene.add(warm);
-  const cool = new THREE.PointLight(0x5ad0ff, 8, 11, 1.6);
+  const cool = new THREE.PointLight(0x5ad0ff, 5, 11, 1.6);
   cool.position.set(2.6, 2.0, -3.0);
   scene.add(cool);
 
@@ -513,10 +504,6 @@ function buildWindow(scene) {
   frame.scale.z = 1.2;
   const frame2 = mesh(new THREE.TorusGeometry(1.7, 0.11, 10, 48), mat(ORANGE, { roughness: 0.5 }), 0, 0, -0.08, win);
   frame2.scale.z = 1.2;
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    mesh(sphere(0.08, 8, 6), mat(CREAM), Math.cos(a) * 1.7, Math.sin(a) * 1.7, 0.09, win);
-  }
   const stars = grp(0, 0, -0.7, win);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(2.1, 40), new THREE.MeshBasicMaterial({ map: starTexture() }));
   stars.add(disc);
@@ -555,20 +542,17 @@ function buildSidePorts(scene) {
     const collar = mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.3, 28, 1, true), twoSided(0x3a4aa0, { roughness: 0.6 }), 0, 0, -0.65, w);
     collar.rotation.x = Math.PI / 2;
     mesh(new THREE.TorusGeometry(0.85, 0.12, 10, 32), mat(CREAM, { roughness: 0.5 }), 0, 0, 0, w);
-    mesh(new THREE.TorusGeometry(1.05, 0.07, 8, 32), mat(TEAL, { roughness: 0.5 }), 0, 0, -0.05, w);
     const d = new THREE.Mesh(new THREE.CircleGeometry(1.0, 28), new THREE.MeshBasicMaterial({ map: tex }));
     d.position.z = -0.75;
     w.add(d);
     ambient.glints.push(d);
   });
-  [0, 1].forEach((i) => {
-    const pipe = mesh(cyl(0.16, 0.16, XW * 2, 14), mat(i ? TEAL_DK : ORANGE, { roughness: 0.5 }), 0, TOP - 0.18, i ? -4.25 : -3.85, scene);
-    pipe.rotation.z = Math.PI / 2;
-  });
+  const pipe = mesh(cyl(0.16, 0.16, XW * 2, 14), mat(TEAL_DK, { roughness: 0.5 }), 0, TOP - 0.18, -4.25, scene);
+  pipe.rotation.z = Math.PI / 2;
 }
 
 function buildStars(scene) {
-  const n = 40;
+  const n = 14;
   const pos = new Float32Array(n * 3);
   const r = rnd(99);
   for (let i = 0; i < n; i++) {
@@ -578,7 +562,7 @@ function buildStars(scene) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfeaff, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.6, depthWrite: false }));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfeaff, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.35, depthWrite: false }));
   scene.add(pts);
   ambient.motes = pts;
 }
@@ -600,10 +584,6 @@ function buildDoorPanel({ doorPivot }) {
     s.rotation.z = (i * Math.PI) / 4;
   }
   mesh(sphere(0.14, 12, 10), mat(CREAM, { metalness: 0.4, roughness: 0.35 }), 0, 0, 0.04, wheel);
-  [0, 1, 2, 3].forEach((i) => {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    mesh(sphere(0.07, 8, 6), mat(0xff6b6b, { roughness: 0.4 }), Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0.06, wheel);
-  });
 }
 
 function buildAirlock() {
@@ -614,7 +594,7 @@ function buildAirlock() {
   drum.castShadow = true;
   drum.receiveShadow = true;
   scene().add(drum);
-  [-0.12, -0.95, -1.8].forEach((dz, i) => {
+  [-0.12, -1.8].forEach((dz, i) => {
     const t = mesh(new THREE.TorusGeometry(1.14, 0.09, 10, 40), mat(i === 0 ? TEAL : VIOLET, { roughness: 0.5 }), DX, cy, DZ + dz);
     scene().add(t);
   });
@@ -632,12 +612,6 @@ function buildAirlock() {
   planeWithTexture(1.6, 0.4, signTex, sign, 0, 0, 0.08);
   box(0.12, 0.3, 0.12, INDIGO_LT, -0.6, -0.32, -0.05, sign, 0.04);
   box(0.12, 0.3, 0.12, INDIGO_LT, 0.6, -0.32, -0.05, sign, 0.04);
-  const light = mat(ORANGE, { emissive: ORANGE, emissiveIntensity: 0.8 });
-  mesh(sphere(0.1, 10, 8), light, DX + 1.0, cy + 1.25, DZ + 0.1, scene());
-  const pillar = grp(DX - 1.75, 0, DZ - 0.2, scene());
-  box(0.74, 1.6, 0.5, INDIGO_LT, 0, 0.8, 0, pillar, 0.08);
-  box(0.82, 0.12, 0.58, TEAL_DK, 0, 1.62, 0, pillar, 0.05);
-  box(0.82, 0.14, 0.58, ORANGE, 0, 0.07, 0, pillar, 0.05);
 }
 
 const scene = () => sceneRef.scene;
@@ -657,15 +631,11 @@ function buildConsole() {
   deck.rotation.x = 0.3;
   box(3.2, 0.16, 0.95, TEAL_DK, 0, 0, 0, deck, 0.06);
   const colors = [ORANGE, PINK, CHEESE, GLOW, ORANGE, VIOLET];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 6; i++) {
     const m = glowMat(colors[i % colors.length]);
     ambient.blinkers.push({ mat: m, on: colors[i % colors.length], off: 0x223055, phase: i * 1.3 });
-    mesh(cyl(0.07, 0.07, 0.08, 10), m, -1.3 + (i % 6) * 0.22, 0.1, -0.25 + Math.floor(i / 6) * 0.2, deck);
+    mesh(cyl(0.07, 0.07, 0.08, 10), m, -0.9 + i * 0.36, 0.1, -0.15, deck);
   }
-  mesh(cyl(0.05, 0.05, 0.3, 8), mat(DEEP), 0.75, 0.2, 0.15, deck);
-  mesh(sphere(0.13, 12, 10), mat(PINK, { roughness: 0.4 }), 0.75, 0.38, 0.15, deck);
-  box(0.8, 0.05, 0.4, DEEP, 0.15, 0.1, 0.22, deck, 0.02);
-  [-0.4, -0.2, 0, 0.2, 0.4].forEach((k) => box(0.1, 0.04, 0.1, CREAM, 0.15 + k, 0.15, 0.22, deck, 0.02));
   register('console', c, { type: 'flavour' });
 }
 
@@ -675,8 +645,6 @@ function buildDatapad(L) {
   g.scale.setScalar(1.65);
   box(1.15, 0.9, 0.1, TEAL_DK, 0, 0, 0, g, 0.06);
   planeWithTexture(1.0, 0.75, padTexture(), g, 0, 0, 0.056);
-  mesh(sphere(0.06, 8, 6), mat(ORANGE, { emissive: ORANGE, emissiveIntensity: 0.8 }), 0.48, -0.38, 0.07, g);
-  box(0.22, 0.1, 0.1, CREAM, -0.6, 0.0, 0.0, g, 0.04);
   register('clue1', g, { type: 'clue', sparkleY: 0.8 });
   ambient.floaters.push({ node: g, y: g.position.y, phase: 0.2, amp: 0.14, spin: 0.25, rz: g.rotation.z });
 }
@@ -705,12 +673,6 @@ function buildCheese(L) {
   const wedge = cheeseWedge();
   wedge.scale.setScalar(1.9);
   g.add(wedge);
-  box(0.42, 0.28, 0.04, CREAM, -0.45, 0.4, 0.3, g, 0.02);
-  mesh(sphere(0.045, 8, 6), mat(0xe8402a), -0.45, 0.58, 0.3, g);
-  [[0.9, 0.25, 0.1], [-0.9, -0.2, 0.18], [0.85, -0.45, 0.07]].forEach(([cx, cy, cr], i) => {
-    const crumb = mesh(sphere(cr, 8, 6), mat(CHEESE), cx, cy, 0.1, g);
-    ambient.floaters.push({ node: crumb, y: cy, local: true, phase: i * 1.7, amp: 0.1, spin: 0 });
-  });
   register('clue2', g, { type: 'clue', sparkleY: 0.9 });
   ambient.floaters.push({ node: g, y: g.position.y, phase: 1.4, amp: 0.16, spin: 0.35, rz: 0 });
 }
@@ -735,7 +697,6 @@ function buildCrate(L) {
   [-0.55, 0.55].forEach((bx) => box(0.12, 1.02, 1.04, ORANGE, bx, 0.5, 0, g, 0.04));
   const labelTex = signTexture(128, 64, '#fff1d6', '#15183f', 'SNACKS', 30);
   planeWithTexture(0.7, 0.35, labelTex, g, 0, 0.55, 0.512);
-  mesh(sphere(0.07, 8, 6), mat(TEAL), 0.3, 0.2, 0.52, g);
   register('hideA', g, { type: 'hide', sparkleY: 1.7 });
 }
 
@@ -748,8 +709,6 @@ function buildHelmet(L) {
   visor.scale.set(1, 0.78, 0.7);
   mesh(sphere(0.1, 8, 6), mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.8 }), -0.16, 0.12, 0.5, g);
   mesh(new THREE.TorusGeometry(0.46, 0.1, 10, 24), mat(ORANGE), 0, -0.45, 0, g).rotation.x = Math.PI / 2;
-  mesh(cyl(0.015, 0.015, 0.3, 6), mat(CREAM), 0.4, 0.5, 0, g);
-  mesh(sphere(0.05, 8, 6), mat(0xff6b6b, { emissive: 0xff3b3b, emissiveIntensity: 0.9 }), 0.4, 0.68, 0, g);
   register('hideB', g, { type: 'hide', sparkleY: 0.95 });
   ambient.floaters.push({ node: g, y: g.position.y, phase: 2.6, amp: 0.15, spin: 0.2, ry: 0.35 });
 }
@@ -761,33 +720,7 @@ function buildTank(L) {
   mesh(cyl(0.38, 0.38, 1.35, 20), mat(CREAM, { roughness: 0.4 }), 0, 0.8, 0, g);
   mesh(sphere(0.38, 20, 12), mat(CREAM, { roughness: 0.4 }), 0, 1.47, 0, g).scale.y = 0.7;
   [0.5, 1.1].forEach((sy) => mesh(cyl(0.4, 0.4, 0.1, 20), mat(ORANGE), 0, sy, 0, g));
-  mesh(cyl(0.07, 0.09, 0.2, 10), mat(TEAL_DK), 0, 1.78, 0, g);
-  mesh(sphere(0.1, 10, 8), mat(PINK, { roughness: 0.4 }), 0, 1.92, 0, g);
-  box(0.3, 0.16, 0.04, DEEP, 0, 0.8, 0.385, g, 0.02);
-  mesh(sphere(0.045, 8, 6), glowMat(GLOW), 0.08, 0.8, 0.41, g);
   register('hideC', g, { type: 'hide', sparkleY: 2.2 });
-}
-
-function buildProps() {
-  const wrench = grp(3.9, 3.9, -1.6);
-  box(0.14, 0.9, 0.1, TEAL, 0, 0, 0, wrench, 0.05, { metalness: 0.3 });
-  box(0.32, 0.2, 0.1, TEAL, 0, 0.5, 0, wrench, 0.05, { metalness: 0.3 });
-  box(0.18, 0.2, 0.1, DEEP, 0, 0.55, 0, wrench, 0.03);
-  wrench.rotation.z = 0.7;
-  register('wrench', wrench, { type: 'flavour' });
-  ambient.floaters.push({ node: wrench, y: 3.9, phase: 3.1, amp: 0.2, spin: 0.6, rz: 0.7 });
-  const mug = grp(-4.4, 4.4, -1.4);
-  mesh(cyl(0.2, 0.17, 0.3, 14), mat(PINK), 0, 0, 0, mug);
-  mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 12), mat(PINK), 0.24, 0, 0, mug);
-  const blob = mesh(sphere(0.12, 10, 8), mat(0x7a4a2a, { roughness: 0.3 }), 0.02, 0.32, 0, mug);
-  blob.castShadow = false;
-  register('mug', mug, { type: 'flavour' });
-  ambient.floaters.push({ node: mug, y: 4.4, phase: 4.2, amp: 0.18, spin: 0.5, rz: 0.2 });
-  const orb = grp(4.4, 5.0, -2.8);
-  mesh(sphere(0.2, 12, 10), mat(ORANGE, { roughness: 0.4 }), 0, 0, 0, orb);
-  mesh(cyl(0.02, 0.02, 0.1, 6), mat(0x4fae7b), 0, 0.22, 0, orb);
-  register('orb', orb, { type: 'flavour' });
-  ambient.floaters.push({ node: orb, y: 5.0, phase: 5.5, amp: 0.15, spin: 0.4, rz: 0 });
 }
 
 function standNote() {
@@ -806,7 +739,6 @@ export function buildSpace({ layout: L }) {
   buildCrate(L);
   buildHelmet(L);
   buildTank(L);
-  buildProps();
   standNote();
   animateSpace(0);
   return animateSpace;
