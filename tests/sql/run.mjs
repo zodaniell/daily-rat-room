@@ -5,7 +5,7 @@ import { runScenarios } from './harness.mjs';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase');
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
-const sql = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+const sql = files.map((f) => ({ name: f.slice(0, 3), sql: fs.readFileSync(path.join(dir, f), 'utf8') }));
 const results = await runScenarios(sql);
 const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log((r.ok ? 'PASS ' : 'FAIL ') + r.name + (r.extra ? '  -> ' + r.extra : ''));

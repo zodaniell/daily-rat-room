@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mat, cyl } from '../scene/builders.js';
 import { createRatModel } from '../rat/model.js';
-import { ITEM_UI, applyOutfit } from '../rat/outfits.js';
+import { ITEM_UI, OUTFIT_SLOTS, applyOutfit, visibleSlotTabs } from '../rat/outfits.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
 import { net } from '../net/server.js';
 
@@ -17,13 +17,6 @@ export function initCloset(d) {
 
 export const preview = { scene: null, cam: null, model: null };
 
-const SLOTS = [
-  { id: 'fur', label: 'Fur', icon: '🎨' },
-  { id: 'hat', label: 'Hats', icon: '🎩' },
-  { id: 'face', label: 'Face', icon: '👓' },
-  { id: 'neck', label: 'Neck', icon: '🎀' },
-  { id: 'back', label: 'Back', icon: '🦸' },
-];
 export const closet = {
   available: false,
   open: false,
@@ -48,7 +41,7 @@ export async function loadClosetData(profile) {
       net.sb.from('inventory').select('item_id'),
     ]);
     if (!cat.error && !inv.error && cat.data?.length) {
-      closet.items = cat.data.filter((i) => ITEM_UI[i.id]);
+      closet.items = cat.data.filter((i) => typeof i?.id === 'string' && OUTFIT_SLOTS.includes(i.slot) && Object.hasOwn(ITEM_UI, i.id) && i.id.startsWith(`${i.slot}_`));
       closet.owned = new Set(inv.data.map((r) => r.item_id));
       closet.available = closet.items.length > 0;
     }
@@ -161,21 +154,41 @@ function renderClosetAction() {
 function renderCloset() {
   $('closetCoins').textContent = `🪙 ${net.profile.coins}`;
   const tabs = $('closetTabs');
+  const grid = $('closetGrid');
+  const tabFocus = [...tabs.children].indexOf(document.activeElement);
+  const itemFocus = [...grid.children].indexOf(document.activeElement);
+  const tabScroll = tabs.scrollLeft;
   tabs.innerHTML = '';
-  SLOTS.forEach((sl) => {
+  const slotTabs = visibleSlotTabs(closet.items);
+  if (!slotTabs.some((t) => t.id === closet.slot) && slotTabs.length) closet.slot = slotTabs[0].id;
+  slotTabs.forEach((sl) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tab' + (sl.id === closet.slot ? ' on' : '');
     b.textContent = `${sl.icon} ${sl.label}`;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', sl.id === closet.slot ? 'true' : 'false');
+    b.tabIndex = 0;
     b.addEventListener('click', () => {
       closet.slot = sl.id;
       closet.tryOn = null;
       refreshPreview();
       renderCloset();
+      tabs.querySelector('.tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      tabs.querySelector('.tab.on')?.focus({ preventScroll: true });
+    });
+    b.addEventListener('keydown', (e) => {
+      const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!dir) return;
+      const sibs = [...tabs.children];
+      const next = sibs[(sibs.indexOf(b) + dir + sibs.length) % sibs.length];
+      e.preventDefault();
+      next.focus();
     });
     tabs.appendChild(b);
   });
-  const grid = $('closetGrid');
+  tabs.scrollLeft = tabScroll;
+  updateTabCues();
   grid.innerHTML = '';
   const items = closet.items.filter((i) => i.slot === closet.slot);
   if (closet.slot !== 'fur') items.unshift({ id: null, slot: closet.slot, name: 'None', price: 0 });
@@ -199,12 +212,33 @@ function renderCloset() {
     name.textContent = it.name;
     const status = document.createElement('span');
     status.className = 'status';
-    status.textContent = equipped ? 'Wearing' : !it.id || isOwned(it) ? 'Owned' : `🪙 ${it.price}`;
+    const owned = !it.id || isOwned(it);
+    status.textContent = equipped ? '✓ Wearing' : owned ? '● Owned' : `🔒 🪙 ${it.price}`;
+    icon.setAttribute('aria-hidden', 'true');
+    b.setAttribute('aria-pressed', equipped ? 'true' : 'false');
+    b.setAttribute('aria-label', `${it.name}, ${equipped ? 'wearing' : owned ? 'owned' : `locked, costs ${it.price} coins`}`);
     b.append(icon, name, status);
     b.addEventListener('click', () => onItemTap(it));
     grid.appendChild(b);
   });
+  if (tabFocus >= 0) tabs.children[tabFocus]?.focus({ preventScroll: true });
+  if (itemFocus >= 0) grid.children[itemFocus]?.focus({ preventScroll: true });
   renderClosetAction();
+}
+
+function updateTabCues() {
+  const tabs = $('closetTabs');
+  if (!tabs) return;
+  const max = tabs.scrollWidth - tabs.clientWidth;
+  tabs.classList.toggle('more-left', tabs.scrollLeft > 4);
+  tabs.classList.toggle('more-right', max > 4 && tabs.scrollLeft < max - 4);
+}
+let tabCuesBound = false;
+function bindTabCues() {
+  if (tabCuesBound) return;
+  tabCuesBound = true;
+  $('closetTabs').addEventListener('scroll', updateTabCues, { passive: true });
+  window.addEventListener('resize', updateTabCues);
 }
 
 function onItemTap(it) {
@@ -224,6 +258,7 @@ function onItemTap(it) {
 }
 
 function equip(slot, itemId) {
+  if (!visibleSlotTabs(closet.items).some((t) => t.id === slot)) return;
   const prev = closet.outfit[slot];
   if (itemId) closet.outfit[slot] = itemId;
   else delete closet.outfit[slot];
@@ -273,6 +308,7 @@ export async function buyTryOn() {
 export function openCloset(returnTo) {
   if (!closet.available || !net.profile) return;
   ensurePreview();
+  bindTabCues();
   closet.open = true;
   closet.returnTo = returnTo;
   closet.tryOn = null;
@@ -284,6 +320,9 @@ export function openCloset(returnTo) {
   closet.holdT = 1.5;
   applyOutfit(preview.model, closet.outfit);
   renderCloset();
+  const on = $('closetTabs').querySelector('.tab.on');
+  if (on) $('closetTabs').scrollLeft = on.offsetLeft - ($('closetTabs').clientWidth - on.offsetWidth) / 2;
+  updateTabCues();
   layoutPreviewCamera();
 }
 export function closeCloset() {

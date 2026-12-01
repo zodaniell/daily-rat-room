@@ -22,9 +22,51 @@ const CATALOG = [
   ['neck_scarf', 'neck', 'Scarf', 130, 31],
   ['back_cape', 'back', 'Cape', 220, 40],
   ['back_pack', 'back', 'Backpack', 160, 41],
+  ['fur_mint', 'fur', 'Mint', 70, 6],
+  ['fur_berry', 'fur', 'Berry', 110, 7],
+  ['fur_sunset', 'fur', 'Sunset', 200, 8],
+  ['fur_golden', 'fur', 'Golden', 700, 9],
+  ['hat_beanie', 'hat', 'Beanie', 90, 16],
+  ['hat_cowboy', 'hat', 'Cowboy hat', 200, 17],
+  ['hat_propeller', 'hat', 'Propeller cap', 240, 18],
+  ['hat_headphones', 'hat', 'Headphones', 280, 19],
+  ['hat_flowers', 'hat', 'Flower crown', 300, 20],
+  ['hat_viking', 'hat', 'Viking helmet', 420, 21],
+  ['hat_bubble', 'hat', 'Space helmet', 600, 22],
+  ['face_heart', 'face', 'Heart glasses', 100, 23],
+  ['face_3d', 'face', '3D glasses', 180, 24],
+  ['face_star', 'face', 'Star shades', 260, 25],
+  ['face_moustache', 'face', 'Moustache', 300, 26],
+  ['neck_bandana', 'neck', 'Bandana', 70, 32],
+  ['neck_bell', 'neck', 'Bell collar', 120, 33],
+  ['neck_lei', 'neck', 'Lei', 260, 34],
+  ['neck_pearls', 'neck', 'Pearls', 500, 35],
+  ['back_balloon', 'back', 'Balloon', 150, 42],
+  ['back_umbrella', 'back', 'Umbrella', 240, 43],
+  ['back_butterfly', 'back', 'Butterfly wings', 450, 44],
+  ['back_angel', 'back', 'Angel wings', 550, 45],
+  ['back_jetpack', 'back', 'Jetpack', 800, 46],
+  ['feet_slippers', 'feet', 'Fuzzy slippers', 70, 50],
+  ['feet_rain', 'feet', 'Rain boots', 100, 51],
+  ['feet_sneakers', 'feet', 'Sneakers', 140, 52],
+  ['feet_wellies', 'feet', 'Duck wellies', 160, 53],
+  ['feet_hiking', 'feet', 'Hiking boots', 220, 54],
+  ['feet_cowboy', 'feet', 'Cowboy boots', 280, 55],
+  ['feet_skates', 'feet', 'Roller skates', 450, 56],
+  ['feet_moon', 'feet', 'Moon boots', 600, 57],
+  ['jewelry_stud', 'jewelry', 'Gold studs', 60, 60],
+  ['jewelry_friendship', 'jewelry', 'Friendship bracelet', 70, 61],
+  ['jewelry_tailring', 'jewelry', 'Tail ring', 100, 62],
+  ['jewelry_hoops', 'jewelry', 'Hoop earrings', 140, 63],
+  ['jewelry_anklet', 'jewelry', 'Anklet', 180, 64],
+  ['jewelry_bracelet', 'jewelry', 'Gold bangle', 240, 65],
+  ['jewelry_chain', 'jewelry', 'Tiny chain', 380, 66],
+  ['jewelry_gem', 'jewelry', 'Gem ear clips', 500, 67],
 ].map(([id, slot, name, price, sort]) => ({ id, slot, name, price, sort }));
 
-const SLOTS = ['fur', 'hat', 'face', 'neck', 'back'];
+const OLD_SERVER = typeof location !== 'undefined' && new URLSearchParams(location.search).has('oldcatalog');
+const SLOTS = OLD_SERVER ? ['fur', 'hat', 'face', 'neck', 'back'] : ['fur', 'hat', 'face', 'neck', 'back', 'feet', 'jewelry'];
+const liveCatalog = () => CATALOG.filter((i) => SLOTS.includes(i.slot));
 const ZED_ID = '00000000-0000-4000-8000-00000000005e';
 
 function emptyProfile(user, coins) {
@@ -148,7 +190,7 @@ function submitRun(db, uid, args) {
 }
 
 function buyItem(db, uid, args) {
-  const it = CATALOG.find((i) => i.id === args?.p_item);
+  const it = liveCatalog().find((i) => i.id === args?.p_item);
   if (!it) return fail('unknown item');
   const prof = db.profiles[uid];
   if (!prof) return fail('no profile');
@@ -169,7 +211,7 @@ function equipItem(db, uid, args) {
     delete prof.outfit[slot];
     return ok(clone(prof.outfit));
   }
-  const it = CATALOG.find((i) => i.id === item);
+  const it = liveCatalog().find((i) => i.id === item);
   if (!it) return fail('unknown item');
   if (it.slot !== slot) return fail('wrong slot');
   if (it.price > 0 && !db.inventory.some((r) => r.user_id === uid && r.item_id === it.id)) return fail('not owned');
@@ -298,7 +340,7 @@ export function createClient() {
   const tables = (db, uid) => ({
     profiles: () => Object.values(db.profiles).filter((p) => p.id === uid),
     runs: () => db.runs.filter((r) => r.user_id === uid),
-    shop_items: () => CATALOG,
+    shop_items: () => liveCatalog(),
     inventory: () => db.inventory.filter((r) => r.user_id === uid),
   });
 

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { clamp } from '../core/seed.js';
-import { pickMeshes, padTap, interactables } from '../scene/builders.js';
+import { pickMeshes, padTap, interactables, hoverRef } from '../scene/builders.js';
 import { closet, preview } from '../ui/closet.js';
+import { state } from './state.js';
 import { padKey, closePad } from '../puzzles/code.js';
 import { patPress, closePattern } from '../puzzles/pattern.js';
 import { closeDial } from '../puzzles/ui/dial.js';
@@ -35,7 +36,26 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
     drag = { x: e.clientX, y: e.clientY, moved: false, az0: orbit.az };
     canvas.setPointerCapture(e.pointerId);
   });
+  let hoverQueued = false;
+  function setHover(id) {
+    hoverRef.hoverId = id;
+    canvas.style.cursor = id ? 'pointer' : '';
+  }
+  function updateHover(e) {
+    if (hoverQueued) return;
+    hoverQueued = true;
+    const x = e.clientX;
+    const y = e.clientY;
+    requestAnimationFrame(() => {
+      hoverQueued = false;
+      if (closet.open || state.phase !== 'playing' || state.paused) return setHover(null);
+      const hit = pick({ clientX: x, clientY: y });
+      setHover(hit ? hit.id : null);
+    });
+  }
+  canvas.addEventListener('pointerleave', () => setHover(null));
   canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && !drag && !closet.open) updateHover(e);
     if (closet.open) {
       if (closet.dragging) {
         preview.model.rat.rotation.y += (e.clientX - closet.dragX) * 0.012;

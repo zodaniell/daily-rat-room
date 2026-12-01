@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { clamp } from '../core/seed.js';
-import { interactables } from '../scene/builders.js';
+import { interactables, hoverRef, ensureCue, setRingStyle, setOutline } from '../scene/builders.js';
+import { fx, fxStep, fxLayerAlpha, fxElastic, glowAlpha, createTwinkle, stepTwinkle, cueSizes, twinkleCorner, TWINKLE_STATIC_ALPHA } from '../core/markers.js';
 import { DOOR_POS } from '../scene/base.js';
 import { closet, preview, updatePreview } from '../ui/closet.js';
-import { fmt } from '../ui/hud.js';
+import { fmt, syncTapList, tapsBlockedNow } from '../ui/hud.js';
 import { state } from './state.js';
 import { finish } from './gameplay.js';
 import { stepWalk, cancelWalk, hopHeight } from '../rat/walk.js';
@@ -30,6 +31,111 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
     },
   });
   let lastShake = 0;
+  const markerPos = new THREE.Vector3();
+  const camRight = new THREE.Vector3();
+  const camUp = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  const rnd = Math.random;
+  let ringBold = null;
+  const toScreen = (v, r, viewW, viewH) => {
+    corner.copy(v).project(camera);
+    return { x: r.left + (corner.x * 0.5 + 0.5) * viewW, y: r.top + (-corner.y * 0.5 + 0.5) * viewH, behind: corner.z > 1 };
+  };
+
+  function boxRect(box, r, viewW, viewH) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      markerPos.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      const p = toScreen(markerPos, r, viewW, viewH);
+      if (p.behind) return null;
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
+    }
+    return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
+  }
+
+  function updateMarkers(dt) {
+    const viewH = renderer.domElement.clientHeight || 1;
+    const viewW = renderer.domElement.clientWidth || 1;
+    const r = renderer.domElement.getBoundingClientRect();
+    const blocked = tapsBlockedNow();
+    const playing = state.phase === 'playing' && !$('hud').hidden && !state.paused;
+    const live = state.phase === 'playing' || state.phase === 'start';
+    const counting = state.phase === 'playing' && !blocked;
+    fxStep(fx, dt, counting);
+    const layer = counting ? fxLayerAlpha(fx, reduceMotion) : 0;
+    const elastic = fxElastic(fx);
+    const bold = fx.mode === 'contrast';
+    const activeId = playing && !blocked ? hoverRef.focusId ?? hoverRef.hoverId : null;
+    const wpp = (2 * Math.tan((camera.fov * Math.PI) / 360)) / viewH;
+    camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+    camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+    let active = null;
+    interactables.forEach((it) => {
+      const sp = it.sparkle;
+      const on = !!sp && sp.visible && live;
+      const cue = on ? ensureCue(it, scene) : it.cue;
+      if (!cue) {
+        if (it.id === activeId) active = { it };
+        return;
+      }
+      const rect = on ? boxRect(cue.box, r, viewW, viewH) : null;
+      if (!on || !rect) {
+        cue.glow.visible = false;
+        cue.star.visible = false;
+        cue.ring.visible = false;
+        if (it.id === activeId) active = { it };
+        return;
+      }
+      const dist = camera.position.distanceTo(cue.center);
+      const unit = dist * wpp;
+      const sizes = cueSizes(rect.w, rect.h);
+      const seen = it.seen;
+      const isActive = it.id === activeId;
+      if (!seen && !isActive) {
+        cue.glow.visible = true;
+        cue.glow.material.opacity = glowAlpha(time, cue.phase, elastic, reduceMotion);
+        cue.glow.position.copy(cue.center);
+        cue.glow.scale.setScalar(sizes.glow * unit);
+        let sa = 0;
+        if (reduceMotion) sa = TWINKLE_STATIC_ALPHA * 0.8;
+        else {
+          cue.tw ??= createTwinkle(rnd(), rnd(), elastic);
+          sa = stepTwinkle(cue.tw, dt, elastic, rnd);
+        }
+        if (sa > 0.01 && layer < 0.5) {
+          const [cx, cy] = twinkleCorner(reduceMotion ? it.id.length : cue.tw.corner);
+          cue.star.visible = true;
+          cue.star.material.opacity = sa;
+          cue.star.position.copy(cue.center).addScaledVector(camRight, (rect.w / 2) * cx * unit).addScaledVector(camUp, (rect.h / 2) * cy * unit);
+          const grow = reduceMotion ? 0.8 : 0.7 + 0.3 * sa;
+          cue.star.scale.setScalar(sizes.star * grow * unit);
+        } else cue.star.visible = false;
+      } else {
+        cue.glow.visible = false;
+        cue.star.visible = false;
+      }
+      if (layer > 0.01) {
+        if (ringBold !== bold) {
+          ringBold = bold;
+          interactables.forEach((o) => o.cue && setRingStyle(o.cue, bold));
+        }
+        cue.ring.visible = true;
+        cue.ring.material.opacity = layer * (seen ? 0.55 : 1);
+        cue.ring.position.copy(cue.center);
+        cue.ring.scale.setScalar(sizes.ring * (bold ? 1.12 : 1) * unit);
+      } else {
+        cue.ring.visible = false;
+      }
+      if (isActive) active = { it };
+    });
+    setOutline(active ? active.it.id : null, { w: viewW, h: viewH }, bold ? 4 : 3);
+  }
 
   function update(dt) {
     time += dt;
@@ -54,11 +160,9 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
         it.root.scale.setScalar(p >= 1 ? 1 : 1 + 0.14 * Math.sin(p * Math.PI));
         if (p >= 1) it.pop = -1;
       }
-      if (it.sparkle && it.sparkle.visible) {
-        it.sparkle.rotation.y += dt * 2.4;
-        it.sparkle.position.y = it.sparkle.userData.baseY + Math.sin(time * 3) * 0.08;
-      }
     });
+    updateMarkers(dt);
+    syncTapList();
 
     if (state.hintT >= 0) {
       state.hintT += dt;

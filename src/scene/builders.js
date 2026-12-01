@@ -59,8 +59,158 @@ export function planeWithTexture(w, h, tex, parent, x, y, z) {
 
 export const interactables = new Map();
 export const pickMeshes = [];
-const sparkleGeo = new THREE.OctahedronGeometry(0.13);
-const sparkleMat = new THREE.MeshBasicMaterial({ color: 0xffe27a });
+export const hoverRef = { hoverId: null, focusId: null };
+
+const cueTextures = {};
+function cueTexture(kind) {
+  if (cueTextures[kind]) return cueTextures[kind];
+  cueTextures[kind] = canvasTexture(128, 128, (g) => {
+    g.translate(64, 64);
+    if (kind === 'glow') {
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 62);
+      gr.addColorStop(0, 'rgba(255, 214, 110, 1)');
+      gr.addColorStop(0.4, 'rgba(255, 190, 78, 0.6)');
+      gr.addColorStop(1, 'rgba(255, 176, 60, 0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, 62, 0, Math.PI * 2);
+      g.fill();
+    } else if (kind === 'star') {
+      const halo = g.createRadialGradient(0, 0, 0, 0, 0, 44);
+      halo.addColorStop(0, 'rgba(255, 236, 170, 0.55)');
+      halo.addColorStop(1, 'rgba(255, 220, 130, 0)');
+      g.fillStyle = halo;
+      g.beginPath();
+      g.arc(0, 0, 44, 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.moveTo(0, -58);
+      g.quadraticCurveTo(5, -5, 58, 0);
+      g.quadraticCurveTo(5, 5, 0, 58);
+      g.quadraticCurveTo(-5, 5, -58, 0);
+      g.quadraticCurveTo(-5, -5, 0, -58);
+      g.closePath();
+      g.shadowColor = 'rgba(255, 190, 60, 0.9)';
+      g.shadowBlur = 10;
+      g.fillStyle = '#ffc93c';
+      g.fill();
+      g.shadowBlur = 0;
+      g.lineJoin = 'round';
+      g.lineWidth = 5;
+      g.strokeStyle = 'rgba(214, 128, 16, 0.9)';
+      g.stroke();
+      g.save();
+      g.scale(0.55, 0.55);
+      g.fillStyle = '#fffbe8';
+      g.fill();
+      g.restore();
+    } else {
+      const bold = kind === 'ringBold';
+      const under = bold ? 17 : 10;
+      const over = bold ? 10 : 5;
+      g.beginPath();
+      g.arc(0, 0, 46, 0, Math.PI * 2);
+      g.lineWidth = under;
+      g.strokeStyle = 'rgba(48, 30, 82, 0.55)';
+      g.stroke();
+      g.shadowColor = 'rgba(255, 200, 80, 0.8)';
+      g.shadowBlur = 8;
+      g.beginPath();
+      g.arc(0, 0, 46, 0, Math.PI * 2);
+      g.lineWidth = over;
+      g.strokeStyle = '#fff4cc';
+      g.stroke();
+    }
+  });
+  return cueTextures[kind];
+}
+const cueMats = {};
+function cueSprite(kind, depthTest, order) {
+  if (!cueMats[kind]) cueMats[kind] = new THREE.SpriteMaterial({ map: cueTexture(kind), depthTest, depthWrite: false, transparent: true, fog: false, toneMapped: false, opacity: 0 });
+  const s = new THREE.Sprite(cueMats[kind].clone());
+  s.renderOrder = order;
+  s.visible = false;
+  s.raycast = () => {};
+  return s;
+}
+export function setRingStyle(cue, bold) {
+  cue.ring.material.map = cueTexture(bold ? 'ringBold' : 'ring');
+}
+export function ensureCue(it, scene) {
+  if (it.cue) return it.cue;
+  it.root.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(it.root);
+  if (box.isEmpty()) box.setFromCenterAndSize(it.root.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(0.6, 0.6, 0.6));
+  const cue = {
+    box,
+    center: box.getCenter(new THREE.Vector3()),
+    glow: cueSprite('glow', true, 4),
+    star: cueSprite('star', false, 12),
+    ring: cueSprite('ring', false, 11),
+    phase: Math.random() * Math.PI * 2,
+    tw: null,
+  };
+  const bg = scene.background;
+  if (bg && bg.isColor && bg.r * 0.2126 + bg.g * 0.7152 + bg.b * 0.0722 < 0.12) cue.glow.material.blending = THREE.AdditiveBlending;
+  scene.add(cue.glow, cue.star, cue.ring);
+  it.cue = cue;
+  return cue;
+}
+
+const outlineMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, side: THREE.BackSide, fog: false, toneMapped: false });
+const outlineU = { uPx: { value: 3 }, uView: { value: new THREE.Vector2(1, 1) } };
+outlineMat.onBeforeCompile = (sh) => {
+  sh.uniforms.uPx = outlineU.uPx;
+  sh.uniforms.uView = outlineU.uView;
+  sh.vertexShader = sh.vertexShader
+    .replace('void main() {', 'uniform float uPx;\nuniform vec2 uView;\nvoid main() {')
+    .replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vec2 odir = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy;
+      if (length(odir) > 0.0001) gl_Position.xy += normalize(odir) / uView * 2.0 * uPx * gl_Position.w;`
+    );
+};
+const outline = { id: null, clones: [] };
+const outlineSize = new THREE.Vector3();
+export function setOutline(id, view = null, px = 3) {
+  if (view) {
+    outlineU.uView.value.set(view.w, view.h);
+    outlineU.uPx.value = px;
+  }
+  if (outline.id === id) return;
+  outline.clones.forEach((c) => c.parent?.remove(c));
+  outline.clones = [];
+  outline.id = id;
+  const it = id ? interactables.get(id) : null;
+  if (!it) return;
+  const srcs = [];
+  const span = it.cue ? Math.max(...it.cue.box.getSize(outlineSize).toArray()) : 1;
+  it.root.updateWorldMatrix(true, true);
+  it.root.traverse((o) => {
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.visible && o.parent && o.geometry?.attributes?.normal) {
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!m || (m.transparent && m.opacity <= 0.6)) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere.radius * o.getWorldScale(outlineSize).toArray().reduce((a, b) => Math.max(a, Math.abs(b)), 0) < span * 0.045) return;
+      srcs.push(o);
+    }
+  });
+  srcs.forEach((o) => {
+    const c = new THREE.Mesh(o.geometry, outlineMat);
+    c.position.copy(o.position);
+    c.quaternion.copy(o.quaternion);
+    c.scale.copy(o.scale);
+    c.castShadow = false;
+    c.receiveShadow = false;
+    c.raycast = () => {};
+    o.parent.add(c);
+    outline.clones.push(c);
+  });
+}
+export function setOutlineColor(hex) {
+  outlineMat.color.set(hex);
+}
 const registryTheme = { THEME: null };
 
 export function initRegistry(THEME) {
@@ -77,9 +227,8 @@ export function register(id, root, { type, sparkleY = null }) {
   });
   let sparkle = null;
   if (sparkleY !== null) {
-    sparkle = new THREE.Mesh(sparkleGeo, sparkleMat);
+    sparkle = new THREE.Object3D();
     sparkle.position.set(0, sparkleY, 0);
-    sparkle.userData.baseY = sparkleY;
     root.add(sparkle);
   }
   const extra = { note: 'crumpled note', board: THEME.words?.boardLabel ?? 'lantern board', door: 'door', window: 'window' };
