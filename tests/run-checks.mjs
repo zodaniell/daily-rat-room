@@ -646,9 +646,9 @@ if (THEME_MODULES.candy !== candyMod.candyTheme) fail('candy theme must be regis
 const treehouseMod = await import('../src/themes/treehouse.js');
 const treehouseErrors = validateTheme(treehouseMod.treehouseTheme, 'treehouse');
 if (treehouseErrors.length) fail(`theme contract violated\n${treehouseErrors.join('\n')}`);
-if (typeof treehouseMod.treehouseTheme.ready !== 'boolean') fail('theme treehouse ready flag must be a boolean');
+if (treehouseMod.treehouseTheme.ready !== true) fail('theme treehouse should be ready');
 if (THEME_MODULES.treehouse !== treehouseMod.treehouseTheme) fail('treehouse theme must be registered in THEME_MODULES');
-const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', ...(treehouseMod.treehouseTheme.ready ? ['treehouse'] : [])];
+const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', 'treehouse'];
 if (JSON.stringify([...READY_THEME_IDS].sort()) !== JSON.stringify([...expectedReady].sort())) fail(`READY_THEME_IDS must be ${expectedReady.join(', ')}, got ${READY_THEME_IDS.join(', ')}`);
 const yearReady = Array.from({ length: 365 }, (_, i) => themeForDate(addDaysEarly(i), READY_THEME_IDS));
 for (const id of READY_THEME_IDS) if (!yearReady.includes(id)) fail(`theme ${id} never appears in a year of the rotation`);
@@ -749,6 +749,13 @@ if (JSON.stringify(candyA) !== JSON.stringify(candyMel('2026-03-01'))) fail('can
 if (JSON.stringify(candyA) === JSON.stringify(candyMel('2026-03-02'))) fail('candy melody does not vary by date');
 if (candyA.length !== candyCfg.prog.length * 2 * candyCfg.spb || candyA.filter((n) => n !== null).length < 8) fail('candy melody is malformed');
 console.log('candy melody: deterministic, varies by date');
+const treehouseCfg = treehouseMod.treehouseTheme.music;
+const treehouseMel = (date) => buildMelody(treehouseCfg, mulberry32(xmur3(`${date}#music`)()));
+const treehouseA = treehouseMel('2026-03-01');
+if (JSON.stringify(treehouseA) !== JSON.stringify(treehouseMel('2026-03-01'))) fail('treehouse melody is not deterministic');
+if (JSON.stringify(treehouseA) === JSON.stringify(treehouseMel('2026-03-02'))) fail('treehouse melody does not vary by date');
+if (treehouseA.length !== treehouseCfg.prog.length * 2 * treehouseCfg.spb || treehouseA.filter((n) => n !== null).length < 8) fail('treehouse melody is malformed');
+console.log('treehouse melody: deterministic, varies by date');
 
 const walkMod = await import('../src/rat/walk.js');
 const emoteMod = await import('../src/rat/emote.js');

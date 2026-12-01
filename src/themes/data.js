@@ -934,7 +934,7 @@ export const THEMES = {
   },
   treehouse: {
     name: 'Treehouse',
-    tagline: 'A golden-hour treehouse with a rope bridge, a saggy hammock and one very round door.',
+    tagline: 'Golden hour, a wobbly rope bridge, a saggy hammock and one suspiciously round door.',
     bg: 0xf29a5a,
     back: 0x7a4a2a,
     left: 0x7a4a2a,
@@ -956,8 +956,9 @@ export const THEMES = {
     flavor: 'The Treehouse is creaking happily. Everything here is 30 percent wood, 70 percent rope.',
     words: {
       note: 'A leaf-pressed note, pinned to a little stake',
-      boardRepeat: 'The lanterns glow a pattern. Tap the round door when you can repeat it. Mind the moths.',
+      boardRepeat: 'The lanterns glow a pattern. Tap the round door when you can repeat it. Ignore the moths.',
       boardRemember: 'The lanterns glow a pattern. Remember it, moths or no moths.',
+      noteBlank: 'A leaf-pressed note with nothing useful on it. Even the leaf looks bored.',
       patternName: 'lantern lock',
       patternTitle: 'Lantern lock',
       patternWatch: 'Watch the lanterns...',
@@ -966,11 +967,11 @@ export const THEMES = {
       noKey: 'The round door is shut tight. The sign says the key is "somewhere up a tree". That narrows it down to a forest.',
     },
     flavour: {
-      ladder: 'A rope ladder to the hut. Rats climb it fine. Rats just do not climb it right now.',
-      bridge: 'A rope bridge to the little platform. It wobbles on purpose. That is a feature.',
+      ladder: 'A rope ladder up to the hut. Every rung is a small act of faith.',
+      bridge: 'A rope bridge to the little platform. It wobbles on purpose. The wobble is a feature.',
       hut: 'The treehouse hut. The sign says "no grown-ups". The sign also says "no cats".',
-      lanterns: 'Lanterns glow all around, warm as toast. Nobody is allowed to ask who lights them.',
-      planter: 'A hanging plant, dangling from a branch. It has never once been watered. It is thriving out of spite.',
+      lanterns: 'Lanterns glow warm as toast. Nobody is allowed to ask who lights them.',
+      planter: 'A hanging plant. Nobody has ever watered it. It is thriving out of spite.',
     },
     lex: { digit: 'acorn digit', digits: 'acorn digits' },
     puzzle: {
@@ -992,7 +993,7 @@ export const THEMES = {
         end: 'tip end',
         items: [
           { emoji: '🌰', name: 'Acorn' },
-          { emoji: '🌲', name: 'Pinecone' },
+          { emoji: '🍂', name: 'Leaf' },
           { emoji: '🪶', name: 'Feather' },
           { emoji: '🫐', name: 'Berry' },
           { emoji: '🪵', name: 'Twig' },
@@ -1024,7 +1025,7 @@ export const THEMES = {
         ],
         right: [
           { emoji: '🌰', name: 'Acorn stash' },
-          { emoji: '🪵', name: 'Roost' },
+          { emoji: '🪵', name: 'Log roost' },
           { emoji: '🪺', name: 'Nest' },
           { emoji: '🍂', name: 'Leaf pile' },
         ],
@@ -1033,7 +1034,7 @@ export const THEMES = {
     clues: {
       clue1: { label: 'blueprint', frame: (l) => `The blueprint says: "${l} Measure twice, climb once."` },
       clue2: { label: 'telescope', frame: (l) => `A tag on the telescope reads: "${l} Do not point it at the neighbours."` },
-      clue3: { label: 'bird feeder', frame: (l) => `A card tucked in the bird feeder says: "${l} Seeds are for birds. Notes are for rats."` },
+      clue3: { label: 'bird feeder', frame: (l) => `A card tucked in the bird feeder says: "${l} Seeds are for birds. Cards are for rats."` },
     },
     hideTags: { hideA: 'HUBY', hideB: 'SDRN', hideC: 'HURN' },
     keyVoice: 'Treehouse rule: {s}.',

@@ -35,7 +35,7 @@ const layout = {
   clue2: { position: [3.5, 0, 0.9], rotation: -0.35 },
   clue3: { position: [1.5, 0, 3.2], rotation: -0.15 },
   hideA: { position: [-1.5, 0, 3.2], rotation: 0.25 },
-  hideB: { position: [-3.1, 0, 0.6], rotation: 0 },
+  hideB: { position: [-3.2, 0, 2.3], rotation: 0.5 },
   hideC: { position: [3.2, 0, -1.9], rotation: 0 },
   note: { position: [-1.9, 1.0, 1.55] },
   board: { position: [0, 4.4, -0.55], rotation: -Math.PI / 2 },
@@ -62,15 +62,15 @@ const lighting = {
 };
 
 const music = {
-  bpm: 88, spb: 16, root: 67, reg: 12, third: 4, swing: 0.1,
+  bpm: 96, spb: 16, root: 67, reg: 12, third: 4, swing: 0.08,
   scale: [0, 2, 4, 7, 9],
-  prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]],
+  prog: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]],
   bass: { 0: 'r', 8: 'f' },
-  lead: { type: 'triangle', cut: 3800, attack: 0.006, len: 1.5, vol: 0.08, partial: 2 },
-  density: 0.55, kick: [], hat: [4, 12], arp: [2, 6, 10, 14], pad: 0.02,
+  lead: { type: 'triangle', cut: 3000, attack: 0.008, len: 1.6, vol: 0.075, partial: 2 },
+  density: 0.5, kick: [], hat: [12], arp: [2, 6, 10, 14], pad: 0.024,
 };
 
-const ambient = { swing: null, lanterns: [] };
+const ambient = { swing: null, bridge: null, leaves: [], clouds: [], lanternGlow: null, bulbGlow: null, fireflies: null };
 
 const scene = () => sceneRef.scene;
 const B = (p, w, h, d, c, x, y, z, r = 0.05, o = {}) => mesh(rbox(w, h, d, r), mat(c, { roughness: 0.75, ...o }), x, y, z, p);
@@ -288,23 +288,38 @@ function barkTexture() {
 
 function shingleTexture() {
   return canvasTexture(256, 128, (x, w, h) => {
-    x.fillStyle = '#b8472f';
+    x.fillStyle = '#5a3a22';
     x.fillRect(0, 0, w, h);
     const rows = 4;
     const rh = h / rows;
+    const cols = ['#9a6a3c', '#a97848', '#8a5c34', '#b08454', '#946438'];
     for (let i = 0; i < rows; i++) {
-      for (let k = -1; k < 9; k++) {
-        const ox = (i % 2) * 16 + k * 32;
-        x.fillStyle = (i + k) % 3 === 0 ? '#d4602f' : (i + k) % 3 === 1 ? '#c1502f' : '#a83e2b';
+      for (let k = -1; k < 8; k++) {
+        const sw = 36;
+        const ox = (i % 2) * 18 + k * sw + ((i * 7 + k * 3) % 5) - 2;
+        x.fillStyle = cols[(i * 3 + k + 10) % cols.length];
         x.beginPath();
-        x.moveTo(ox, i * rh);
-        x.lineTo(ox + 32, i * rh);
-        x.lineTo(ox + 32, i * rh + rh * 0.6);
-        x.arc(ox + 16, i * rh + rh * 0.6, 16, 0, Math.PI);
+        x.moveTo(ox + 1, i * rh - 2);
+        x.lineTo(ox + sw - 1, i * rh - 2);
+        x.lineTo(ox + sw - 1, i * rh + rh - 6);
+        x.lineTo(ox + sw / 2, i * rh + rh);
+        x.lineTo(ox + 1, i * rh + rh - 6);
         x.closePath();
         x.fill();
-        x.strokeStyle = 'rgba(70,20,10,0.55)';
+        x.strokeStyle = 'rgba(60,34,16,0.5)';
+        x.lineWidth = 1.5;
+        for (let g = 1; g < 4; g++) {
+          x.beginPath();
+          x.moveTo(ox + g * (sw / 4), i * rh + 2);
+          x.lineTo(ox + g * (sw / 4) + 1, i * rh + rh - 8);
+          x.stroke();
+        }
+        x.strokeStyle = 'rgba(40,22,10,0.7)';
         x.lineWidth = 2;
+        x.beginPath();
+        x.moveTo(ox + 1, i * rh + rh - 6);
+        x.lineTo(ox + sw / 2, i * rh + rh);
+        x.lineTo(ox + sw - 1, i * rh + rh - 6);
         x.stroke();
       }
     }
@@ -698,6 +713,7 @@ function buildShell({ scene: s, layout: L }) {
   bagMesh(bw, bridge);
   bagMesh(br, bridge);
   register('bridge', bridge, { type: 'flavour' });
+  ambient.bridge = bridge;
 
   bagMesh(wood, s, { roughness: 0.8 });
   bagMesh(rope, s, { roughness: 0.9 }, false);
@@ -733,7 +749,6 @@ function buildDoorPanel({ doorPivot }) {
 function buildCanopy() {
   const sc = scene();
   const g = grp(0, 0, 0, sc);
-  const leaves = newBag();
   const r = rnd(77);
   const pal = [LEAF_DK, LEAF_DK, LEAF, LEAF, LEAF, LEAF_LT, LEAF_LT, ORANGE, ORANGE, RUST, GOLD];
   const clusters = [
@@ -742,7 +757,8 @@ function buildCanopy() {
     [3.4, 6.9, -3.4, 1.6, 9], [-3.4, 6.8, -3.5, 1.6, 9], [-2.7, 6.3, -2.5, 1.1, 6], [2.8, 6.5, -2.6, 1.1, 6],
     [-5.0, 3.8, -3.4, 1.0, 5], [5.1, 4.0, -3.2, 1.0, 5],
   ];
-  clusters.forEach(([cx, cy, cz, cr, n]) => {
+  clusters.forEach(([cx, cy, cz, cr, n], ci) => {
+    const leaves = newBag();
     for (let i = 0; i < n; i++) {
       const a = r() * Math.PI * 2;
       const b = Math.acos(r() * 2 - 1);
@@ -751,9 +767,16 @@ function buildCanopy() {
       const c = new THREE.Color(pal[Math.floor(r() * pal.length)]).offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.06);
       put(leaves, LEAFG, c, cx + Math.sin(b) * Math.cos(a) * d, cy + Math.cos(b) * d * 0.8, cz + Math.sin(b) * Math.sin(a) * d * 0.8, { sx: bs, sy: bs * 0.82, sz: bs, ry: r() * 6, shade: 0.4 });
     }
+    const geo = bagGeo(leaves);
+    geo.translate(-cx, -cy, -cz);
+    const lm = new THREE.Mesh(geo, vcMat({ roughness: 0.8 }));
+    lm.position.set(cx, cy, cz);
+    lm.castShadow = true;
+    lm.receiveShadow = true;
+    g.add(lm);
+    ghost(lm);
+    ambient.leaves.push({ m: lm, ph: ci * 1.7, amp: 0.012 + (ci % 3) * 0.006 });
   });
-  const lm = bagMesh(leaves, g, { roughness: 0.8 });
-  ghost(lm);
   return g;
 }
 
@@ -761,17 +784,22 @@ function buildBackdrop() {
   const sc = scene();
   sc.background = skyTexture();
   const g = grp(0, 0, 0, sc);
-  const clouds = newBag();
   const r = rnd(41);
-  [[-9.5, -1.5, -5], [10.5, -0.5, -6], [-8, -5, 4], [9, -5.5, 3], [0, -6.5, -4], [-13, 4, -12], [13, 5, -11], [-6, -3.5, 9], [6.5, -3.8, 10]].forEach(([cx, cy, cz]) => {
+  [[-9.5, -1.5, -5], [10.5, -0.5, -6], [-8, -5, 4], [9, -5.5, 3], [0, -6.5, -4], [-13, 4, -12], [13, 5, -11], [-6, -3.5, 9], [6.5, -3.8, 10]].forEach(([cx, cy, cz], ci) => {
+    const clouds = newBag();
     const puffs = 4 + Math.floor(r() * 3);
     for (let k = 0; k < puffs; k++) {
       const rr = 1.2 + r() * 1.3;
       put(clouds, SPH, 0xffd9c4, cx + (k - puffs / 2) * 1.3, cy + (r() - 0.5) * 0.5, cz + (r() - 0.5) * 1.0, { sx: rr, sy: rr * 0.55, sz: rr * 0.8 });
     }
+    const geo = bagGeo(clouds);
+    geo.translate(-cx, -cy, -cz);
+    const cm = new THREE.Mesh(geo, vcMat({ roughness: 1, emissive: 0xff9a70, emissiveIntensity: 0.35 }));
+    cm.position.set(cx, cy, cz);
+    g.add(cm);
+    ghost(cm);
+    ambient.clouds.push({ m: cm, x0: cx, ph: ci * 2.3, amp: 0.8 + (ci % 3) * 0.5 });
   });
-  const cm = bagMesh(clouds, g, { roughness: 1, emissive: 0xff9a70, emissiveIntensity: 0.35 }, false);
-  ghost(cm);
 }
 
 function lantern(cage, glow, x, y, z, sc = 1) {
@@ -787,6 +815,7 @@ function buildDecor() {
   const g = grp(0, 0, 0, sc);
   const cage = newBag();
   const glow = newBag();
+  const lglow = newBag();
   const rope = newBag();
   const pots = newBag();
   const lanterns = [
@@ -794,7 +823,7 @@ function buildDecor() {
     [-4.2, 5.1, -1.8], [-3.2, 4.0, -1.0], [2.7, 4.6, -1.6], [4.1, 5.0, -1.8], [-4.0, 1.1, -0.2], [4.0, 1.1, -0.9], [3.7, 1.1, 2.6],
   ];
   lanterns.forEach(([x, y, z], i) => {
-    lantern(cage, glow, x, y, z, i < 4 ? 1.2 : 1);
+    lantern(cage, lglow, x, y, z, i < 4 ? 1.2 : 1);
     if (y > 2) seg(rope, [x, y + 0.46, z], [x, y + 0.9 + (i % 3) * 0.3, z], 0.018, ROPE);
   });
   [-4.0, 4.0].forEach((px, k) => {
@@ -845,18 +874,45 @@ function buildDecor() {
   const tm = bagMesh(tails, g, { roughness: 0.9 }, false);
   ghost(tm);
 
-  const fire = newBag();
+  const FF = 34;
+  const ffPos = new Float32Array(FF * 3);
+  const ffCol = new Float32Array(FF * 3);
+  const ffData = [];
   const fr = rnd(99);
-  for (let i = 0; i < 18; i++) {
-    const x = (fr() - 0.5) * 11;
-    const y = 1.4 + fr() * 6;
-    const z = -3.2 + fr() * 5.8;
-    if (Math.abs(x) < 1.9 && z > -3 && y > 2.5 && y < 6.8) continue;
-    put(fire, SPH_S, 0xfff3a0, x, y, z, { sx: 0.05, sy: 0.05, sz: 0.05 });
+  for (let i = 0; i < FF; i++) {
+    let x;
+    let y;
+    let z;
+    do {
+      x = (fr() - 0.5) * 11;
+      y = 1.4 + fr() * 6;
+      z = -3.2 + fr() * 5.8;
+    } while (Math.abs(x) < 1.9 && z > -3 && y > 2.5 && y < 6.8);
+    ffData.push({ x, y, z, ph: fr() * 6.28, sp: 0.25 + fr() * 0.35, rad: 0.25 + fr() * 0.5, bl: 0.6 + fr() * 1.1 });
   }
-  ghost(glowMesh(fire, g));
+  const ffGeo = new THREE.BufferGeometry();
+  ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+  ffGeo.setAttribute('color', new THREE.BufferAttribute(ffCol, 3));
+  const dot = canvasTexture(32, 32, (x) => {
+    const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.7)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 32, 32);
+  });
+  const ffPts = new THREE.Points(ffGeo, new THREE.PointsMaterial({ map: dot, vertexColors: true, size: 11, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  ffPts.frustumCulled = false;
+  ffPts.raycast = () => {};
+  g.add(ffPts);
+  ambient.fireflies = { data: ffData, pos: ffPos, col: ffCol, geo: ffGeo };
+  const lg = glowMesh(lglow, g);
+  ghost(lg);
+  ambient.lanternGlow = lg.material;
+  const bg = glowMesh(glow, g);
+  ghost(bg);
+  ambient.bulbGlow = bg.material;
   ghost(bagMesh(cage, g, { roughness: 0.7 }, false));
-  ghost(glowMesh(glow, g));
   ghost(bagMesh(rope, g, { roughness: 0.9 }, false));
   ghost(bagMesh(pots, g, { roughness: 0.8 }, false));
 }
@@ -886,6 +942,22 @@ function buildHut() {
   m.scale.set(1.35, 1.7, 1.0);
   g.add(m);
   register('hut', g, { type: 'flavour' });
+}
+
+function buildTapProxies() {
+  const hid = new THREE.MeshBasicMaterial({ visible: false });
+  const lg = grp(0, 0, 0, scene());
+  [[-1.95, 4.15, -0.55, 0.5], [1.95, 4.15, -0.55, 0.5], [-1.8, 5.1, -0.9, 0.45], [1.8, 5.1, -0.9, 0.45]].forEach(([x, y, z, r]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), hid);
+    m.position.set(x, y, z);
+    lg.add(m);
+  });
+  register('lanterns', lg, { type: 'flavour' });
+  const pg = grp(0, 0, 0, scene());
+  const pm = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), hid);
+  pm.position.set(2.9, 4.2, -1.5);
+  pg.add(pm);
+  register('planter', pg, { type: 'flavour' });
 }
 
 function buildEasel(L) {
@@ -1046,20 +1118,22 @@ function buildHammock(L) {
 function buildTire(L) {
   const g = placeSlot(grp(), L.hideC);
   g.scale.setScalar(1.15);
+  const pivot = grp(0, 4.5, 0, g);
+  const inner = grp(0, -4.5, 0, pivot);
   const w = newBag();
   seg(w, [0, 4.5, 0], [0.02, 1.6, 0], 0.04, ROPE);
   seg(w, [0.06, 4.5, 0.05], [0.0, 1.6, 0.05], 0.03, ROPE_DK);
   put(w, SPH, ROPE_DK, 0, 1.62, 0, { sx: 0.1, sy: 0.1, sz: 0.1 });
   put(w, SPH, ROPE_DK, 0.02, 4.45, 0, { sx: 0.12, sy: 0.12, sz: 0.12 });
-  bagMesh(w, g, { roughness: 0.9 }, false);
-  const tire = mesh(new THREE.TorusGeometry(0.56, 0.26, 12, 28), mat(0x2f2c36, { roughness: 0.85 }), 0, 0.98, 0, g);
+  bagMesh(w, inner, { roughness: 0.9 }, false);
+  const tire = mesh(new THREE.TorusGeometry(0.56, 0.26, 12, 28), mat(0x2f2c36, { roughness: 0.85 }), 0, 0.98, 0, inner);
   tire.rotation.set(-0.12, 0.35, 0);
-  const inner = mesh(new THREE.TorusGeometry(0.56, 0.1, 8, 24), mat(0x4a4654, { roughness: 0.8 }), 0, 0.98, 0.0, g);
-  inner.rotation.set(-0.12, 0.35, 0);
-  inner.position.z = 0.17;
-  inner.position.x = 0.05;
-  inner.castShadow = false;
-  ambient.swing = g;
+  const hole = mesh(new THREE.TorusGeometry(0.56, 0.1, 8, 24), mat(0x4a4654, { roughness: 0.8 }), 0, 0.98, 0.0, inner);
+  hole.rotation.set(-0.12, 0.35, 0);
+  hole.position.z = 0.17;
+  hole.position.x = 0.05;
+  hole.castShadow = false;
+  ambient.swing = pivot;
   register('hideC', g, { type: 'hide', sparkleY: 5.0 });
 }
 
@@ -1095,16 +1169,52 @@ function standNote() {
 }
 
 function animateTreehouse(time) {
-  if (ambient.swing) ambient.swing.rotation.z = Math.sin(time * 0.9) * 0.025;
+  if (ambient.swing) {
+    ambient.swing.rotation.z = Math.sin(time * 0.9) * 0.09;
+    ambient.swing.rotation.x = Math.sin(time * 0.63 + 1) * 0.035;
+  }
+  if (ambient.bridge) {
+    ambient.bridge.rotation.z = Math.sin(time * 1.3) * 0.006;
+    ambient.bridge.position.y = Math.sin(time * 1.9) * 0.025;
+  }
+  ambient.leaves.forEach((l) => {
+    l.m.rotation.z = Math.sin(time * 0.7 + l.ph) * l.amp;
+    l.m.rotation.x = Math.sin(time * 0.5 + l.ph * 1.3) * l.amp * 0.6;
+  });
+  ambient.clouds.forEach((c) => {
+    c.m.position.x = c.x0 + Math.sin(time * 0.05 + c.ph) * c.amp * 2.2;
+  });
+  if (ambient.lanternGlow) {
+    const f = 0.9 + 0.07 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 11.9 + 1.2) + 0.03 * Math.sin(time * 3.1);
+    ambient.lanternGlow.color.setScalar(Math.min(1, f));
+  }
+  if (ambient.bulbGlow) ambient.bulbGlow.color.setScalar(0.88 + 0.12 * Math.sin(time * 2.2));
+  const ff = ambient.fireflies;
+  if (ff) {
+    ff.data.forEach((d, i) => {
+      const t = time * d.sp + d.ph;
+      ff.pos[i * 3] = d.x + Math.sin(t) * d.rad + Math.sin(t * 2.3) * 0.12;
+      ff.pos[i * 3 + 1] = d.y + Math.sin(t * 1.4 + 1) * d.rad * 0.7;
+      ff.pos[i * 3 + 2] = d.z + Math.cos(t * 0.9) * d.rad * 0.6;
+      const b = Math.max(0, Math.sin(time * d.bl + d.ph * 3));
+      const v = 0.12 + 0.88 * b * b;
+      ff.col[i * 3] = v;
+      ff.col[i * 3 + 1] = v * 0.93;
+      ff.col[i * 3 + 2] = v * 0.45;
+    });
+    ff.geo.attributes.position.needsUpdate = true;
+    ff.geo.attributes.color.needsUpdate = true;
+  }
 }
 
 export function buildTreehouse({ layout: L }) {
-  ambient.swing = null;
+  Object.assign(ambient, { swing: null, bridge: null, leaves: [], clouds: [], lanternGlow: null, bulbGlow: null, fireflies: null });
   buildBackdrop();
   buildCanopy();
   buildDecor();
   buildLadder();
   buildHut();
+  buildTapProxies();
   buildEasel(L);
   buildTelescope(L);
   buildFeeder(L);
@@ -1119,7 +1229,7 @@ export function buildTreehouse({ layout: L }) {
 }
 
 export const treehouseTheme = {
-  ready: false,
+  ready: true,
   layout,
   camera,
   lighting,
