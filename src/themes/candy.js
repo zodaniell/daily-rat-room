@@ -23,31 +23,31 @@ const BACK = -4.05;
 const WALL_H = 4.4;
 const FLOOR_X = 4.6;
 const FLOOR_Z0 = -3.9;
-const FLOOR_Z1 = 3.2;
+const FLOOR_Z1 = 4.0;
 
-const BELT_ANGLE = 0.32;
-const BELT_LEN = 6.6;
-const BELT_START = [-2.8, -1.6];
+const BELT_ANGLE = 0.26;
+const BELT_LEN = 6.0;
+const BELT_START = [-2.6, -0.7];
 const BELT_DIR = [Math.cos(BELT_ANGLE), Math.sin(BELT_ANGLE)];
 const BELT_CENTER = [BELT_START[0] + BELT_DIR[0] * BELT_LEN * 0.5, BELT_START[1] + BELT_DIR[1] * BELT_LEN * 0.5];
 const BELT_Y = 0.72;
 
 const layout = {
-  clue1: { position: [2.95, 0, 2.3], rotation: -0.3 },
-  clue2: { position: [1.3, 0, -1.95], rotation: -0.25 },
-  clue3: { position: [-0.1, 0, -3.0], rotation: 0 },
-  hideA: { position: [3.8, 0, -2.3], rotation: -0.2 },
-  hideB: { position: [-3.75, 0, -2.95], rotation: 0.2 },
-  hideC: { position: [-3.3, 0, 1.8], rotation: 0.2 },
-  note: { position: [-0.85, 1.0, 2.3] },
-  board: { position: [-1.45, 2.3, -3.72], rotation: -Math.PI / 2 },
-  door: { position: [1.95, 0, -3.86] },
-  ratStart: { position: [0.55, 0.05, 1.0], rotation: 0.3 },
+  clue1: { position: [2.0, 0, 2.5], rotation: -0.3 },
+  clue2: { position: [0.75, 0, -1.75], rotation: -0.25 },
+  clue3: { position: [-0.75, 0, -3.05], rotation: 0 },
+  hideA: { position: [3.6, 0, -1.9], rotation: -0.2 },
+  hideB: { position: [-3.15, 0, -2.75], rotation: 0.2 },
+  hideC: { position: [-2.95, 0, 2.45], rotation: 0.2 },
+  note: { position: [-0.5, 1.0, 2.8] },
+  board: { position: [-1.9, 2.5, -3.72], rotation: -Math.PI / 2 },
+  door: { position: [1.7, 0, -3.86] },
+  ratStart: { position: [0.55, 0.05, 1.7], rotation: 0.3 },
 };
 
 const camera = {
-  landscape: { position: [0, 11.2, 10.8], target: [0, 1.0, -0.5], fov: 42 },
-  portrait: { position: [0, 20.3, 9.0], target: [0, 1.0, -0.4], fov: 56 },
+  landscape: { position: [0, 10.9, 10.4], target: [0, 1.0, -0.2], fov: 42 },
+  portrait: { position: [0, 20.3, 9.3], target: [0, 1.0, -0.05], fov: 56 },
   fit: { ref: 1.9, min: 1, max: 1.45 },
   orbit: { azLimit: 0.18, dragSpeed: 0.004, sway: 0.015 },
 };
@@ -374,8 +374,8 @@ function candyGeo(kind, c1, c2) {
 
 function buildShell({ scene: s, layout: L }) {
   const tray = grp(0, 0, 0, s);
-  mesh(rbox(10.9, 0.64, 8.5, 0.26), mat(CHOC, { roughness: 0.6 }), 0, -0.32, -0.42, tray);
-  mesh(rbox(10.7, 0.12, 8.3, 0.05), mat(CHOC_LT, { roughness: 0.6 }), 0, -0.12, -0.42, tray).castShadow = false;
+  mesh(rbox(10.9, 0.64, 9.3, 0.26), mat(CHOC, { roughness: 0.6 }), 0, -0.32, -0.02, tray);
+  mesh(rbox(10.7, 0.12, 9.1, 0.05), mat(CHOC_LT, { roughness: 0.6 }), 0, -0.12, -0.02, tray).castShadow = false;
   const floorW = FLOOR_X * 2;
   const floorD = FLOOR_Z1 - FLOOR_Z0;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), new THREE.MeshStandardMaterial({ map: repeat(floorTexture(), 1.15, 0.9), roughness: 0.6 }));
@@ -462,7 +462,7 @@ function buildColumns() {
     [MINT, WHITE, LEMON, ORANGE],
     [ORANGE, WHITE, SKY, SKY_DK],
   ];
-  const spots = [[-4.3, -0.9, 0], [4.35, 2.75, 1], [4.4, -3.55, 2]];
+  const spots = [[-4.4, 0.55, 0], [4.2, 3.1, 1], [4.4, -3.55, 2]];
   const ids = ['lollipop', 'lollipop1', 'lollipop2'];
   spots.forEach(([x, z], i) => {
     const [a, b, h1, h2] = sets[i];
@@ -530,16 +530,19 @@ function buildBackdrop() {
   const cols = [PINK_DK, MINT, LEMON, SKY, LAV, ORANGE, WHITE, RED];
   const items = newBag();
   const clouds = newBag();
-  const place = (minY, maxY, band) => {
-    for (let t = 0; t < 60; t++) {
+  const taken = [];
+  const place = (minY, maxY, band, minGap = 2.4) => {
+    for (let t = 0; t < 80; t++) {
       const x = (r() * 2 - 1) * (band === 0 ? 13 : 16);
-      const z = band === 0 ? -19 + r() * 11 : band === 1 ? 4.6 + r() * 8 : -8 + r() * 12;
-      if (Math.abs(x) < 6.4 && z > -5.6 && z < 4.8) continue;
+      const z = band === 0 ? -19 + r() * 11 : band === 1 ? 6.6 + r() * 6.4 : -8 + r() * 14;
+      if (Math.abs(x) < 7.8 && z > -6.8 && z < 6.4) continue;
+      if (taken.some(([px, pz]) => Math.hypot(px - x, pz - z) < minGap)) continue;
+      taken.push([x, z]);
       return [x, minY + r() * (maxY - minY), z];
     }
     return [12, minY, 8];
   };
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 100; i++) {
     const [x, y, z] = place(-6, -2.4, i % 3);
     const c = cols[i % cols.length];
     const sc2 = 0.9 + r() * 1.2;
@@ -547,14 +550,14 @@ function buildBackdrop() {
     if (k === 0) put(items, STICK, c, x, y, z, { ry: r() * 6.28, rz: Math.PI / 2, rx: r() * 3, sx: 0.07 * sc2, sy: 0.55 * sc2, sz: 0.07 * sc2 });
     else if (k === 1) put(items, SPH, c, x, y, z, { sx: 0.32 * sc2, sy: 0.32 * sc2, sz: 0.32 * sc2 });
     else if (k === 2) put(items, candyGeo(i % 5, c, WHITE), c, x, y, z, { ry: r() * 6.28, sx: 1.4 * sc2, sy: 1.4 * sc2, sz: 1.4 * sc2 });
-    else put(items, new THREE.TorusGeometry(0.34, 0.14, 8, 16), c, x, y, z, { rx: r() * 3, ry: r() * 3, sx: sc2, sy: sc2, sz: sc2 });
+    else put(items, new THREE.TorusGeometry(0.34, 0.14, 8, 16), c, x, y, z, { rx: r() * 3, ry: r() * 3, sx: sc2 * 0.75, sy: sc2 * 0.75, sz: sc2 * 0.75 });
   }
   const dm = bagMesh(items, drift, 0, 0, 0, { roughness: 0.4 });
   dm.castShadow = false;
   dm.receiveShadow = false;
   ghost(dm);
   for (let i = 0; i < 12; i++) {
-    const [cx, cy, cz] = place(-13, -9, i % 3);
+    const [cx, cy, cz] = place(-13, -9, i % 3, 0);
     const puffs = 4 + Math.floor(r() * 3);
     for (let k = 0; k < puffs; k++) {
       const rr = 1.5 + r() * 1.5;
@@ -677,7 +680,7 @@ function buildVat(L) {
 }
 
 function buildPipe() {
-  const pts = [[-3.7, 2.1, -3.1], [-3.7, 3.4, -3.1], [-3.4, 4.0, -3.5], [-2.5, 4.0, -3.75], [-1.2, 3.95, -3.75], [-0.1, 3.8, -3.9]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  const pts = [[-3.95, 2.1, -3.2], [-3.95, 3.5, -3.4], [-3.6, 4.08, -3.75], [-2.6, 4.12, -3.85], [-1.3, 4.12, -3.85], [-0.2, 4.1, -3.9]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
   const curve = new THREE.CatmullRomCurve3(pts);
   const tex = repeat(stripeTexture(hex(RED), hex(WHITE), 256, 64), 3, 1);
   const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.19, 12, false), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 }));
@@ -747,7 +750,7 @@ function buildGumball(L) {
 
 function buildCupcake(L) {
   const g = placeSlot(grp(), L.hideC);
-  g.scale.setScalar(1.15);
+  g.scale.setScalar(1.12);
   C(g, 1.3, 1.38, 0.3, MINT, 0, 0.15, 0, 32);
   C(g, 1.15, 1.2, 0.1, LEMON, 0, 0.34, 0, 32);
   const wrapTex = repeat(stripeTexture(hex(SKY), hex(WHITE)), 3, 1);
@@ -778,7 +781,7 @@ function buildCupcake(L) {
 
 function buildRecipe(L) {
   const g = placeSlot(grp(), L.clue1);
-  g.scale.setScalar(1.15);
+  g.scale.setScalar(1.2);
   B(g, 1.3, 0.62, 0.9, CHOC_LT, 0, 0.31, 0, 0.1);
   B(g, 1.34, 0.1, 0.94, CHOC, 0, 0.62, 0, 0.05);
   [-0.4, 0.4].forEach((x) => B(g, 0.12, 0.62, 0.94, CHOC_DK, x, 0.31, 0, 0.04));
