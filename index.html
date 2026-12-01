@@ -87,6 +87,23 @@
   </div>
 </section>
 
+<section id="wireOverlay" hidden>
+  <div id="wire" class="card" role="dialog" aria-label="Wire lock">
+    <div id="wireHead"><h2>Wire lock</h2><button id="wireClose" class="btn ghost small" type="button" aria-label="Close wire lock">✕</button></div>
+    <div id="wireNotes" class="notes"></div>
+    <p id="wireStatus" aria-live="polite">Tap one on the left, then its partner on the right.</p>
+    <div id="wireBoard">
+      <svg id="wireLines" aria-hidden="true"></svg>
+      <div class="wcol" id="wireLeft"></div>
+      <div class="wcol" id="wireRight"></div>
+    </div>
+    <div class="row" id="wireBtns">
+      <button id="wireReset" class="btn ghost small" type="button">Unplug all</button>
+      <button id="wireGo" class="btn small" type="button" disabled>Plug in</button>
+    </div>
+  </div>
+</section>
+
 <section id="loginScreen" class="screen top" hidden>
   <div class="panel">
     <div class="logo" aria-hidden="true">🐀</div>

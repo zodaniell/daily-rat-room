@@ -41,6 +41,20 @@ export const THEMES = {
           { id: 'salt', emoji: '🧂', name: 'salt' },
         ],
       },
+      wire: {
+        left: [
+          { emoji: '🥄', name: 'Whisk' },
+          { emoji: '🥣', name: 'Ladle' },
+          { emoji: '🪵', name: 'Rolling pin' },
+          { emoji: '🔪', name: 'Grater' },
+        ],
+        right: [
+          { emoji: '🍳', name: 'Omelette' },
+          { emoji: '🍲', name: 'Soup' },
+          { emoji: '🥧', name: 'Pie' },
+          { emoji: '🧀', name: 'Cheese pile' },
+        ],
+      },
     },
     clues: {
       clue1: { label: 'fridge', frame: (l) => `A sticky note on the fridge says: "${l}"` },
@@ -97,6 +111,20 @@ export const THEMES = {
           { id: 'magnet', emoji: '🧲', name: 'magnet' },
           { id: 'atom', emoji: '⚛️', name: 'atom' },
           { id: 'dish', emoji: '🧫', name: 'dish' },
+        ],
+      },
+      wire: {
+        left: [
+          { emoji: '🔥', name: 'Bunsen burner' },
+          { emoji: '🌀', name: 'Centrifuge' },
+          { emoji: '🧪', name: 'Beaker' },
+          { emoji: '🧲', name: 'Magnet' },
+        ],
+        right: [
+          { emoji: '🍞', name: 'Toast' },
+          { emoji: '🥛', name: 'Cream' },
+          { emoji: '🟢', name: 'Green goo' },
+          { emoji: '🧦', name: 'Sticky socks' },
         ],
       },
     },
@@ -157,6 +185,20 @@ export const THEMES = {
           { id: 'skull', emoji: '💀', name: 'skull' },
         ],
       },
+      wire: {
+        left: [
+          { emoji: '👻', name: 'Ghost' },
+          { emoji: '🦇', name: 'Bat' },
+          { emoji: '🕷️', name: 'Spider' },
+          { emoji: '💀', name: 'Skeleton' },
+        ],
+        right: [
+          { emoji: '🫙', name: 'Jar' },
+          { emoji: '🪵', name: 'Rafters' },
+          { emoji: '🕸️', name: 'Web' },
+          { emoji: '🦴', name: 'Bone box' },
+        ],
+      },
     },
     clues: {
       clue1: { label: 'tall shelf', frame: (l) => `A jar label on the shelf says: "${l}"` },
@@ -215,6 +257,20 @@ export const THEMES = {
           { id: 'moon', emoji: '🌙', name: 'moon' },
         ],
       },
+      wire: {
+        left: [
+          { emoji: '🏴‍☠️', name: 'Captain' },
+          { emoji: '🍳', name: 'Cook' },
+          { emoji: '🦜', name: 'Parrot' },
+          { emoji: '🧭', name: 'Navigator' },
+        ],
+        right: [
+          { emoji: '🪙', name: 'Gold' },
+          { emoji: '🍪', name: 'Biscuits' },
+          { emoji: '🥨', name: 'Cracker' },
+          { emoji: '🗺️', name: 'Map' },
+        ],
+      },
     },
     clues: {
       clue1: { label: 'barrels', frame: (l) => `Carved into a barrel: "${l}"` },
@@ -265,6 +321,7 @@ export const THEMES = {
       boardRepeat: 'The status lights blink a pattern. Tap the door when you can repeat it. Please sync.',
       boardRemember: 'The status lights blink a pattern. Take notes. Rats love notes.',
       patternName: 'workflow lock',
+      wireName: 'routing lock',
       patternTitle: 'Workflow lock',
       patternWatch: 'Watch the deal board...',
       patternWin: 'Workflow activated! Deals are flowing.',
@@ -287,6 +344,20 @@ export const THEMES = {
           { id: 'chart', emoji: '📊', name: 'chart' },
           { id: 'printer', emoji: '🖨️', name: 'printer' },
           { id: 'folder', emoji: '🗂️', name: 'folder' },
+        ],
+      },
+      wire: {
+        left: [
+          { emoji: '📞', name: 'Dana' },
+          { emoji: '📊', name: 'Raj' },
+          { emoji: '☕', name: 'Mo' },
+          { emoji: '🖨️', name: 'Lee' },
+        ],
+        right: [
+          { emoji: '🧀', name: 'Cheddar & Co' },
+          { emoji: '🥒', name: 'Pickle Partners' },
+          { emoji: '🌙', name: 'Moonbeam Mills' },
+          { emoji: '🌷', name: 'Tulip Tools' },
         ],
       },
     },
@@ -371,6 +442,20 @@ export const THEMES = {
           { id: 'satellite', emoji: '🛰️', name: 'satellite' },
         ],
       },
+      wire: {
+        left: [
+          { emoji: '🧑‍🚀', name: 'Pilot' },
+          { emoji: '🍳', name: 'Cook' },
+          { emoji: '🩺', name: 'Doctor' },
+          { emoji: '🔧', name: 'Mechanic' },
+        ],
+        right: [
+          { emoji: '🕹️', name: 'Cockpit' },
+          { emoji: '🍽️', name: 'Galley' },
+          { emoji: '💊', name: 'Med bay' },
+          { emoji: '⚙️', name: 'Engine room' },
+        ],
+      },
     },
     clues: {
       clue1: { label: 'datapad', frame: (l) => `The datapad drifts by: "${l} Please do not lick the screen."` },
@@ -449,6 +534,20 @@ export const THEMES = {
           { id: 'fish', emoji: '🐠', name: 'fish' },
           { id: 'crab', emoji: '🦀', name: 'crab' },
           { id: 'coral', emoji: '🪸', name: 'coral' },
+        ],
+      },
+      wire: {
+        left: [
+          { emoji: '🦀', name: 'Crab' },
+          { emoji: '🐙', name: 'Octopus' },
+          { emoji: '🐠', name: 'Fish' },
+          { emoji: '🐢', name: 'Turtle' },
+        ],
+        right: [
+          { emoji: '📖', name: 'Pinch Tales' },
+          { emoji: '🖋️', name: 'Ink Poems' },
+          { emoji: '💧', name: 'Wet Reads' },
+          { emoji: '📜', name: 'Slow Epics' },
         ],
       },
     },
@@ -531,6 +630,20 @@ export const THEMES = {
           { id: 'donut', emoji: '🍩', name: 'donut' },
           { id: 'cupcake', emoji: '🧁', name: 'cupcake' },
           { id: 'cherry', emoji: '🍒', name: 'cherry' },
+        ],
+      },
+      wire: {
+        left: [
+          { emoji: '🏭', name: 'Extruder' },
+          { emoji: '🌀', name: 'Spinner' },
+          { emoji: '🥣', name: 'Mixer' },
+          { emoji: '🔨', name: 'Press' },
+        ],
+        right: [
+          { emoji: '➰', name: 'Licorice' },
+          { emoji: '☁️', name: 'Floss' },
+          { emoji: '🍫', name: 'Fudge' },
+          { emoji: '🔶', name: 'Lozenge' },
         ],
       },
     },

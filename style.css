@@ -284,6 +284,62 @@ html, body {
 #dialBtns .btn { min-width: 130px; min-height: 48px; }
 #dial.shake { animation: shake 0.4s; }
 
+#wireOverlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 15, 35, 0.55);
+  z-index: 20;
+}
+#wire {
+  width: min(96vw, 376px);
+  max-height: 98vh;
+  overflow-y: auto;
+  padding: 12px;
+  text-align: center;
+  animation: rise 0.25s ease-out;
+}
+#wireHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+#wireHead h2 { margin: 0; font-size: 20px; }
+#wireClose { min-width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
+#wireNotes { width: 100%; margin: 0 0 8px; font-size: 12px; max-height: none; }
+#wireStatus { margin: 0 0 8px; font-size: 13px; min-height: 18px; }
+#wireBoard { position: relative; display: flex; justify-content: space-between; gap: 56px; margin: 0 0 10px; }
+#wireLines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#wireLines line { stroke-width: 4; stroke-linecap: round; }
+#wireLines line.bad { stroke: #ff5b5b !important; }
+.wcol { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-width: 0; z-index: 1; }
+.wlabel { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.7; min-height: 14px; line-height: 14px; }
+.wnode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 4px 8px;
+  border: 3px solid #3d3560;
+  border-radius: 14px;
+  background: #fff7ea;
+  color: #2b2540;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.wnode .wemoji { font-size: 22px; flex: none; }
+.wnode .wname { min-width: 0; overflow-wrap: anywhere; }
+.wnode.sel { border-color: #ffd166; box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.7); }
+.wnode.linked { border-color: var(--wc, #6ee7b7); }
+.wnode:focus-visible { outline: 3px solid #5b8cff; outline-offset: 2px; }
+#wireBtns .btn { min-width: 120px; min-height: 48px; }
+#wireBtns .btn:disabled { opacity: 0.45; cursor: default; }
+#wire.shake { animation: shake 0.4s; }
+#wire.shake .wnode.linked { border-color: #ff5b5b; }
+
 .btn {
   min-height: 52px;
   padding: 0 28px;
@@ -347,8 +403,8 @@ h1 { margin: 8px 0 4px; font-size: 32px; letter-spacing: 0.3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo, .panel, #pad, #dial, #clueCard, #confirmCard, #patSheet, #inv { animation: none; }
-  #pad.shake, #patSheet.shake, #dial.shake { animation: none; }
+  .logo, .panel, #pad, #dial, #wire, #clueCard, #confirmCard, #patSheet, #inv { animation: none; }
+  #pad.shake, #patSheet.shake, #dial.shake, #wire.shake { animation: none; }
 }
 
 .icon-btn:disabled { opacity: 0.4; cursor: default; }

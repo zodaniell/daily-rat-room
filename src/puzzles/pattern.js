@@ -11,8 +11,10 @@ let $, room, seq, lanterns, hideClue, completeStep, words;
 
 export function initPattern(d) {
   ({ $, room, lanterns, hideClue, completeStep } = d);
-  seq = stepOfKind(room, 'lantern').seq;
+  seq = stepOfKind(room, 'lantern')?.seq ?? [];
+  lanterns = lanterns ?? [];
   words = d.words || {};
+  if (!seq.length) return;
   if (words.patternTitle) $('patOverlay').querySelector('h2').textContent = words.patternTitle;
   if (words.patternWatch) $('patStatus').textContent = words.patternWatch;
 }
@@ -20,6 +22,7 @@ export function initPattern(d) {
 export const flashTimers = [];
 const patButtons = [];
 export function buildPatternUi() {
+  if (!seq?.length) return;
   const keys = $('patKeys');
   PATTERN_GLYPHS.forEach((g, i) => {
     const b = document.createElement('button');
@@ -47,12 +50,13 @@ export function renderPatDots() {
   [...$('patDots').children].forEach((d, i) => d.classList.toggle('on', i < state.patInput.length));
 }
 function flashLantern(i, ms = 420, lightButton = false) {
+  if (!lanterns[i]) return;
   lanterns[i].mat.emissiveIntensity = 2.4;
-  if (lightButton) patButtons[i].classList.add('lit');
+  if (lightButton) patButtons[i]?.classList.add('lit');
   sfx.note(i);
   setTimeout(() => {
     lanterns[i].mat.emissiveIntensity = LANTERN_IDLE;
-    patButtons[i].classList.remove('lit');
+    patButtons[i]?.classList.remove('lit');
   }, ms);
 }
 export function clearFlashTimers() {
@@ -60,6 +64,7 @@ export function clearFlashTimers() {
   flashTimers.length = 0;
 }
 export function playSequence(onDone) {
+  if (!seq?.length) return;
   clearFlashTimers();
   state.patPlaying = true;
   $('patStatus').textContent = words.patternWatch ?? 'Watch the lantern board...';
@@ -77,6 +82,7 @@ export function playSequence(onDone) {
   );
 }
 export function openPattern() {
+  if (!seq?.length) return;
   ensureAudio();
   state.boardSeen = true;
   state.patInput = [];
@@ -90,10 +96,10 @@ export function closePattern() {
   clearFlashTimers();
   state.patPlaying = false;
   $('patOverlay').hidden = true;
-  lanterns.forEach((l) => (l.mat.emissiveIntensity = LANTERN_IDLE));
+  (lanterns ?? []).forEach((l) => (l.mat.emissiveIntensity = LANTERN_IDLE));
 }
 export function patPress(i) {
-  if (state.patPlaying || currentStep() !== 'lantern') return;
+  if (!seq?.length || state.patPlaying || currentStep() !== 'lantern') return;
   ensureAudio();
   flashLantern(i, 250, true);
   const expected = seq[state.patInput.length];
