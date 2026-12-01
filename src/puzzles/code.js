@@ -2,6 +2,7 @@ import { state, isSolved, currentStep, currentStepData } from '../game/state.js'
 import { KINDS } from './kinds/index.js';
 import { renderNotes } from '../ui/hud.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
+import { emote } from '../rat/emote.js';
 
 let $, room, toast, completeStep;
 
@@ -69,6 +70,7 @@ function submitCode() {
     completeStep();
   } else {
     sfx.buzz();
+    emote('fail');
     const pad = $('pad');
     pad.classList.remove('shake');
     void pad.offsetWidth;

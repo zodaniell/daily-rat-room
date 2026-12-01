@@ -6,6 +6,8 @@ import { closet, preview, updatePreview } from '../ui/closet.js';
 import { fmt } from '../ui/hud.js';
 import { state } from './state.js';
 import { finish } from './gameplay.js';
+import { stepWalk, cancelWalk, hopHeight } from '../rat/walk.js';
+import { initEmote, updateEmote } from '../rat/emote.js';
 
 export const shortest = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const easeInOut = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
@@ -16,6 +18,18 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
   const clock = new THREE.Clock();
   const lookTarget = new THREE.Vector3();
   ESCAPE_TO.set(DOOR_POS.x, 0.05, -4.3);
+  const projV = new THREE.Vector3();
+  initEmote({
+    el: $('emote'),
+    reduce: reduceMotion,
+    project: (x, y, z) => {
+      projV.set(x, y, z).project(camera);
+      if (projV.z > 1) return null;
+      const r = renderer.domElement.getBoundingClientRect();
+      return { x: r.left + (projV.x * 0.5 + 0.5) * r.width, y: r.top + (-projV.y * 0.5 + 0.5) * r.height };
+    },
+  });
+  let lastShake = 0;
 
   function update(dt) {
     time += dt;
@@ -78,6 +92,8 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
     }
     doorPivot.rotation.y = -1.9 * (1 - Math.pow(1 - state.doorT, 3));
 
+    const em = updateEmote(dt, rat.visible, rat.position.x, rat.position.y, rat.position.z);
+
     if (state.phase === 'escaping') {
       const t = state.escapeT;
       const u = clamp((t - 0.5) / 1.1, 0, 1);
@@ -89,7 +105,24 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
       rat.scale.setScalar(Math.max(shrink, 0.001));
       if (t >= 1.95) finish();
     } else if (rat.visible) {
+      const w = state.walk;
+      let bob = 0;
+      let arrived = null;
+      if (state.phase !== 'playing') cancelWalk(w);
+      else if (w.active && !state.paused) {
+        const r = stepWalk(w, dt);
+        rat.position.x = r.x;
+        rat.position.z = r.z;
+        if (r.moving) {
+          state.ratYaw = r.yaw;
+          if (!reduceMotion) bob = hopHeight(w);
+        }
+        if (r.done) arrived = r.cb;
+      }
+      rat.rotation.y -= lastShake;
       rat.rotation.y += shortest(state.ratYaw - rat.rotation.y) * Math.min(1, dt * 8);
+      lastShake = em.shake;
+      rat.rotation.y += lastShake;
       let hop = 0;
       if (state.hopT >= 0) {
         state.hopT += dt;
@@ -97,9 +130,10 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
         if (h >= 1) state.hopT = -1;
         else hop = Math.sin(h * Math.PI) * 0.35;
       }
-      rat.position.y = 0.05 + hop;
+      rat.position.y = 0.05 + hop + bob + em.hop;
       const breathe = reduceMotion ? 0 : Math.sin(time * 3) * 0.02;
       rat.scale.set(1, 1 + breathe, 1);
+      if (arrived) arrived();
       if (ratParts.head && !reduceMotion) ratParts.head.rotation.x = Math.sin(time * 1.6) * 0.04;
       if (ratParts.tail && !reduceMotion) ratParts.tail.rotation.y = Math.sin(time * 2.6) * 0.18 + (state.hopT >= 0 ? 0.25 : 0);
       ratParts.ears.forEach((e) => {

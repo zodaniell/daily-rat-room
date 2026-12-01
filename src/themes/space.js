@@ -42,6 +42,7 @@ const layout = {
   board: { position: [CONSOLE_X, 2.72, CONSOLE_Z - 0.05], rotation: -Math.PI / 2 },
   door: { position: [DX, DY, DZ] },
   ratStart: { position: [-0.1, 0.05, 1.7], rotation: 0 },
+  walk: { minX: -4.6, maxX: 4.6, minZ: -3.0, maxZ: 2.5, blocked: [[0.8,1.95,-2.95,-2.55], [0.8,2.2,-2.7,-2.3], [0.8,1.95,-2.45,-1.8], [-3.7,-2.55,-1.95,-1.55], [-4.2,-2.55,-1.7,-1.3], [-4.2,-2.3,-1.45,-0.8], [-4.2,-2.55,-0.95,-0.55]] },
 };
 
 const camera = {

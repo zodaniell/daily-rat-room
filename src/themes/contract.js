@@ -10,6 +10,34 @@ export function placeSlot(group, slot) {
 
 const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 
+function validateWalk(layout, err) {
+  const w = layout.walk;
+  if (!w || typeof w !== 'object') {
+    err('layout.walk must be an object');
+    return;
+  }
+  for (const k of ['minX', 'maxX', 'minZ', 'maxZ']) if (!isNum(w[k])) err(`layout.walk.${k} must be a number`);
+  if (!['minX', 'maxX', 'minZ', 'maxZ'].every((k) => isNum(w[k]))) return;
+  if (w.minX >= w.maxX) err('layout.walk.minX must be less than maxX');
+  if (w.minZ >= w.maxZ) err('layout.walk.minZ must be less than maxZ');
+  const inside = (x, z) => x >= w.minX && x <= w.maxX && z >= w.minZ && z <= w.maxZ;
+  const rs = layout.ratStart?.position;
+  if (rs && !inside(rs[0], rs[2])) err('layout.ratStart must be inside layout.walk');
+  if (w.blocked !== undefined) {
+    if (!Array.isArray(w.blocked) || !w.blocked.every((r) => Array.isArray(r) && r.length === 4 && r.every(isNum) && r[0] < r[1] && r[2] < r[3])) err('layout.walk.blocked must be [minX, maxX, minZ, maxZ] rectangles');
+  }
+  if (w.stand !== undefined) {
+    if (!w.stand || typeof w.stand !== 'object') err('layout.walk.stand must be an object');
+    else {
+      for (const [id, p] of Object.entries(w.stand)) {
+        if (!SLOTS.includes(id)) err(`layout.walk.stand.${id} is not a known slot`);
+        else if (!Array.isArray(p) || p.length !== 2 || !p.every(isNum)) err(`layout.walk.stand.${id} must be [x, z] numbers`);
+        else if (!inside(p[0], p[1])) err(`layout.walk.stand.${id} must be inside layout.walk`);
+      }
+    }
+  }
+}
+
 export function validateTheme(theme, key = 'theme') {
   const errors = [];
   const err = (m) => errors.push(`${key}: ${m}`);
@@ -29,7 +57,8 @@ export function validateTheme(theme, key = 'theme') {
       if (!Array.isArray(s.position) || s.position.length !== 3 || !s.position.every(isNum)) err(`layout.${slot}.position must be [x, y, z] numbers`);
       if (s.rotation !== undefined && !isNum(s.rotation)) err(`layout.${slot}.rotation must be a number`);
     }
-    for (const slot of Object.keys(layout)) if (!SLOTS.includes(slot)) err(`layout.${slot} is not a known slot`);
+    for (const slot of Object.keys(layout)) if (!SLOTS.includes(slot) && slot !== 'walk') err(`layout.${slot} is not a known slot`);
+    if (layout.walk !== undefined) validateWalk(layout, err);
   }
   const vec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(isNum);
   const cam = theme.camera;

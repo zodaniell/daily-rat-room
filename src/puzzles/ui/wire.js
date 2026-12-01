@@ -2,6 +2,7 @@ import { currentStep, currentStepData, isSolved } from '../../game/state.js';
 import { KINDS } from '../kinds/index.js';
 import { renderNotes } from '../../ui/hud.js';
 import { ensureAudio, sfx } from '../../audio/sfx.js';
+import { emote } from '../../rat/emote.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = ['#ffb347', '#6ee7b7', '#a5b4fc', '#ff8fb1'];
@@ -213,6 +214,7 @@ function submitWire() {
     completeStep();
   } else {
     sfx.buzz();
+    emote('fail');
     const card = $('wire');
     card.classList.remove('shake');
     void card.offsetWidth;

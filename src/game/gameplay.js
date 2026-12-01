@@ -14,6 +14,9 @@ import { openWire } from '../puzzles/ui/wire.js';
 import { openSort } from '../puzzles/ui/sort.js';
 import { openSwitch } from '../puzzles/ui/switch.js';
 import { showResult } from '../ui/result.js';
+import { THEME_MODULES } from '../themes/index.js';
+import { walkBounds, standPoint, doorStandPoint, startWalk, cancelWalk } from '../rat/walk.js';
+import { emote } from '../rat/emote.js';
 
 let $, room, THEME, keyStep, lanternSeq, lanternReverse, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
 let stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns;
@@ -50,15 +53,59 @@ export function onTap(id, point) {
   sfx.squeak();
   const wp = new THREE.Vector3();
   it.root.getWorldPosition(wp);
-  lookAt(wp);
   if (!reduceMotion) {
     camFocus.pos.copy(wp);
     camFocus.t = 0;
   }
   if (point) dust(point);
+  hideClue();
 
+  const to = standFor(id, it, wp);
+  const arrive = () => onArrive(id, it, wp);
+  if (reduceMotion) {
+    cancelWalk(state.walk);
+    rat.position.x = to.x;
+    rat.position.z = to.z;
+    arrive();
+  } else {
+    startWalk(state.walk, { x: rat.position.x, z: rat.position.z }, to, { onArrive: arrive });
+  }
+}
+
+let boundsCache = null;
+function boundsFor() {
+  if (boundsCache) return boundsCache;
+  const pts = [];
+  const v = new THREE.Vector3();
+  interactables.forEach((it) => {
+    it.root.getWorldPosition(v);
+    pts.push({ x: v.x, z: v.z });
+  });
+  boundsCache = walkBounds(THEME_MODULES[room.theme]?.layout?.walk, pts);
+  return boundsCache;
+}
+
+let blockedCache = null;
+function blockedFor() {
+  if (blockedCache) return blockedCache;
+  const raw = THEME_MODULES[room.theme]?.layout?.walk?.blocked;
+  blockedCache = raw ? raw.map((r) => [r[0] - 0.2, r[1] + 0.2, r[2] - 0.2, r[3] + 0.2]) : null;
+  return blockedCache;
+}
+
+export function standFor(id, it, wp) {
+  const bounds = boundsFor();
+  const override = THEME_MODULES[room.theme]?.layout?.walk?.stand?.[id];
+  if (override) return { x: override[0], z: override[1] };
+  const blocked = blockedFor();
+  if (it.type === 'door') return doorStandPoint({ x: wp.x, z: wp.z }, bounds, undefined, blocked);
+  return standPoint({ x: wp.x, z: wp.z }, { x: rat.position.x, z: rat.position.z }, it.radius, bounds, blocked);
+}
+
+function onArrive(id, it, wp) {
+  if (state.phase !== 'playing') return;
+  lookAt(wp);
   if (it.type === 'door') {
-    hideClue();
     onDoorTap();
     return;
   }
@@ -159,6 +206,7 @@ function revealKey(it) {
   state.keyAnim = 0;
   sfx.pop();
   setInventory(true);
+  emote('success');
 }
 
 export function completeStep() {
@@ -168,6 +216,7 @@ export function completeStep() {
   state.step++;
   sfx.chime();
   if (!reduceMotion) state.hopT = 0;
+  emote('success');
   renderSteps();
   if (isSolved()) {
     beginEscape();
@@ -179,6 +228,7 @@ export function completeStep() {
 function beginEscape() {
   state.finalTime = state.elapsed;
   state.phase = 'escaping';
+  cancelWalk(state.walk);
   hideClue();
   const door = interactables.get('door');
   if (door.sparkle) door.sparkle.visible = false;
@@ -257,7 +307,8 @@ export function applyHint() {
   hintArrow.visible = true;
   state.hintT = 0;
   sfx.pop();
-  toast(`Hint: look at the ${it.label}! (+${HINT_PENALTY}s)`, 3200);
+  const extra = id === 'door' && currentStep() === 'switch' ? ' Try one switch at a time and watch which lights change.' : '';
+  toast(`Hint: look at the ${it.label}! (+${HINT_PENALTY}s)${extra}`, 3600);
 }
 
 export function pauseGame() {

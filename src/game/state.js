@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createWalk } from '../rat/walk.js';
 
 export const HINT_PENALTY = 30;
 
@@ -26,6 +27,7 @@ export const state = {
   escapeFrom: new THREE.Vector3(),
   ratYaw: 0,
   hopT: -1,
+  walk: createWalk(),
   entered: [],
   found: new Set(),
   notes: {},

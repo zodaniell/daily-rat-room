@@ -695,4 +695,145 @@ if (JSON.stringify(candyA) === JSON.stringify(candyMel('2026-03-02'))) fail('can
 if (candyA.length !== candyCfg.prog.length * 2 * candyCfg.spb || candyA.filter((n) => n !== null).length < 8) fail('candy melody is malformed');
 console.log('candy melody: deterministic, varies by date');
 
+const walkMod = await import('../src/rat/walk.js');
+const emoteMod = await import('../src/rat/emote.js');
+const nearE = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+{
+  const B = { minX: -3, maxX: 3, minZ: -2, maxZ: 3 };
+  const sp = walkMod.standPoint({ x: 0, z: -1 }, { x: 0, z: 2 }, undefined, B);
+  if (!nearE(sp.x, 0) || !nearE(sp.z, -1 + 1.4)) fail(`standPoint default pull wrong ${JSON.stringify(sp)}`);
+  const sr = walkMod.standPoint({ x: 0, z: -1 }, { x: 0, z: 2 }, 1.5, B);
+  if (!nearE(sr.z, -1 + 2.4)) fail('standPoint ignores radius');
+  const sc = walkMod.standPoint({ x: 2.9, z: -1.9 }, { x: 8, z: -9 }, 0.5, B);
+  if (sc.x > B.maxX || sc.z < B.minZ || sc.x < B.minX || sc.z > B.maxZ) fail('standPoint not clamped');
+  const same = walkMod.standPoint({ x: 1, z: 1 }, { x: 1, z: 1 }, 0.5, B);
+  if (!nearE(same.x, 1) || !nearE(same.z, 1 + 1.4)) fail('standPoint with rat on target should pull toward +z');
+  const blocked = [[-0.5, 0.5, 0.2, 0.8]];
+  const sb = walkMod.standPoint({ x: 0, z: -1 }, { x: 0, z: 2 }, 0.5, B, blocked);
+  if (sb.x >= -0.5 && sb.x <= 0.5 && sb.z >= 0.2 && sb.z <= 0.8) fail('standPoint left inside blocked rect');
+  const bb = walkMod.walkBounds(null, [{ x: -1, z: 0 }, { x: 2, z: 3 }]);
+  if (!nearE(bb.minX, -1.8) || !nearE(bb.maxX, 2.8) || !nearE(bb.minZ, -0.8) || !nearE(bb.maxZ, 3.8)) fail('walkBounds fallback box wrong');
+  const wr = walkMod.walkBounds({ minX: -1, maxX: 1, minZ: -1, maxZ: 1 }, [{ x: 9, z: 9 }]);
+  if (wr.maxX !== 1 || wr.minZ !== -1) fail('walkBounds ignores layout.walk');
+  const ds = walkMod.doorStandPoint({ x: 2.4, z: -3.86 }, { minX: -3, maxX: 3, minZ: -2.6, maxZ: 3 });
+  if (!nearE(ds.x, 2.4) || !nearE(ds.z, -2.6)) fail('doorStandPoint should clamp 1.2 in front of the door to the walk rect');
+  const ds2 = walkMod.doorStandPoint({ x: 2.4, z: -3.86 }, { minX: -3, maxX: 3, minZ: -4, maxZ: 3 });
+  if (!nearE(ds2.z, -3.86 + 1.2)) fail('doorStandPoint should stand 1.2 in front of the door');
+  if (walkMod.walkDuration(0.5) !== 0.25 || !nearE(walkMod.walkDuration(3.3), 0.6) || walkMod.walkDuration(20) !== 1) fail('walkDuration clamp wrong');
+  const w = walkMod.createWalk();
+  let arrivedAt = null;
+  walkMod.startWalk(w, { x: 0, z: 0 }, { x: 3.3, z: 0 }, { onArrive: () => (arrivedAt = 'x') });
+  let r = walkMod.stepWalk(w, 0.3);
+  if (!r.moving || !nearE(r.x, 1.65, 1e-3) || !nearE(r.yaw, Math.PI / 2)) fail(`walk progression wrong ${JSON.stringify(r)}`);
+  walkMod.startWalk(w, { x: r.x, z: r.z }, { x: r.x, z: 2 }, { onArrive: () => (arrivedAt = 'retarget') });
+  if (!nearE(w.fromX, 1.65, 1e-3) || !nearE(w.toX, 1.65, 1e-3) || w.t !== 0) fail('retarget must restart from the current position');
+  r = walkMod.stepWalk(w, 0.1);
+  if (!r.moving || arrivedAt) fail('retarget fired the old arrival or ended too early');
+  r = walkMod.stepWalk(w, 2);
+  if (!r.done || r.cb == null || !nearE(r.z, 2)) fail('walk should finish at the target with a callback');
+  r.cb();
+  if (arrivedAt !== 'retarget') fail('only the latest onArrive may fire');
+  if (w.active || walkMod.stepWalk(w, 1).done) fail('walk must not fire twice');
+  walkMod.startWalk(w, { x: 0, z: 0 }, { x: 3, z: 3 }, { reduce: true, onArrive: () => {} });
+  r = walkMod.stepWalk(w, 0);
+  if (!r.done || !nearE(r.x, 3) || !nearE(r.z, 3) || r.moving) fail('reduced motion must snap to the stand point');
+  walkMod.startWalk(w, { x: 0, z: 0 }, { x: 3, z: 3 }, { onArrive: () => {} });
+  walkMod.cancelWalk(w);
+  if (w.active || w.onArrive || walkMod.stepWalk(w, 5).done) fail('cancelWalk must drop the arrival');
+  walkMod.startWalk(w, { x: 0, z: 0 }, { x: 0, z: 0 }, {});
+  if (!walkMod.stepWalk(w, 0.01).done) fail('zero-length walk should arrive immediately');
+  w.hopPhase = Math.PI / 2;
+  if (!nearE(walkMod.hopHeight(w), 0.12)) fail('hop bob height wrong');
+  console.log('walk helpers: stand point, clamp, blocked, duration, progression, retarget, reduced motion, cancel');
+}
+{
+  const f0 = emoteMod.emoteFrame('success', 0.17, false);
+  if (!f0.active || f0.icon !== '✨' || f0.hop <= 0 || f0.shake !== 0) fail('success emote frame wrong');
+  const f1 = emoteMod.emoteFrame('fail', 0.1, false);
+  if (!f1.active || f1.icon !== '❓' || Math.abs(f1.shake) <= 0 || Math.abs(f1.shake) > 0.3 + 1e-9 || f1.hop !== 0) fail('fail emote frame wrong');
+  if (emoteMod.emoteFrame('fail', 0.4, false).shake !== 0) fail('head shake must end after 0.3 s');
+  if (!emoteMod.emoteFrame('fail', 1.0999, false).active || emoteMod.emoteFrame('fail', 1.1, false).active) fail('emote lasts 1.1 s');
+  const rm = emoteMod.emoteFrame('success', 0.2, true);
+  if (!rm.active || rm.hop !== 0 || rm.shake !== 0 || rm.rise !== 0 || rm.alpha !== 1) fail('reduced motion emote must be a static icon');
+  if (emoteMod.emoteFrame('shrug', 0.2, false).active) fail('unknown emote kind must be inactive');
+  const px = emoteMod.updateEmote(0.1, true, 0, 0, 0);
+  if (px.hop !== 0 || px.shake !== 0) fail('updateEmote without an emote must be idle');
+  console.log('emote timeline: success hop, fail shake, 1.1 s, reduced motion static');
+}
+{
+  const { walk: _w, ...rest } = THEME_MODULES.kitchen.layout;
+  void _w;
+  const good = validateTheme(THEME_MODULES.kitchen, 'kitchen');
+  if (good.length) fail(`kitchen should validate: ${good.join('; ')}`);
+  const withWalk = (walk) => ({ ...THEME_MODULES.kitchen, layout: { ...THEME_MODULES.kitchen.layout, walk } });
+  const bad = [
+    [{ minX: 1, maxX: -1, minZ: 0, maxZ: 1 }, 'minX >= maxX'],
+    [{ minX: -1, maxX: 1, minZ: 2, maxZ: 1 }, 'minZ >= maxZ'],
+    [{ minX: -1, maxX: 1, minZ: 0 }, 'missing maxZ'],
+    [{ minX: -1, maxX: 1, minZ: 0, maxZ: 1 }, 'ratStart outside'],
+    [{ minX: -9, maxX: 9, minZ: -9, maxZ: 9, blocked: [[1, 0, 0, 1]] }, 'bad blocked'],
+    [{ minX: -9, maxX: 9, minZ: -9, maxZ: 9, stand: { nope: [0, 0] } }, 'bad stand id'],
+    [{ minX: -9, maxX: 9, minZ: -9, maxZ: 9, stand: { clue1: [99, 0] } }, 'stand outside'],
+  ];
+  for (const [walk, label] of bad) if (!validateTheme(withWalk(walk), 'bad').length) fail(`validateTheme accepted layout.walk with ${label}`);
+  if (validateTheme(withWalk(undefined), 'ok').length) fail('layout.walk must stay optional');
+  if (validateTheme(withWalk({ minX: -9, maxX: 9, minZ: -9, maxZ: 9, blocked: [[0, 1, 0, 1]], stand: { clue1: [0, 0] } }), 'ok').length) fail('valid layout.walk rejected');
+  const slotIds = ['clue1', 'clue2', 'clue3', 'hideA', 'hideB', 'hideC', 'note', 'board', 'door'];
+  let blockedStands = 0;
+  for (const id of Object.keys(THEME_MODULES)) {
+    const L = THEME_MODULES[id].layout;
+    if (!L.walk) fail(`${id} needs layout.walk`);
+    const bounds = walkMod.walkBounds(L.walk, []);
+    for (const slot of slotIds) {
+      const pos = L[slot].position;
+      const target = { x: pos[0], z: pos[2] };
+      const from = { x: L.ratStart.position[0], z: L.ratStart.position[2] };
+      const p = slot === 'door' ? walkMod.doorStandPoint(target, bounds, undefined, L.walk.blocked) : walkMod.standPoint(target, from, undefined, bounds, L.walk.blocked);
+      if (p.x < bounds.minX - 1e-9 || p.x > bounds.maxX + 1e-9 || p.z < bounds.minZ - 1e-9 || p.z > bounds.maxZ + 1e-9) fail(`${id} ${slot} stand point outside walk rect`);
+      if (walkMod.inBlocked(p, L.walk.blocked)) blockedStands++;
+    }
+  }
+  console.log(`layout.walk: 8 themes validated, stand points inside the floor rectangle (${blockedStands} of 72 left inside a prop)`);
+}
+{
+  const ids = new Set(['clue1', 'clue2', 'clue3', 'note', 'board', 'door', 'hideA', 'hideB', 'hideC']);
+  let walks = 0;
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const room = generateRoom(key, difficultyFor(day), ALL_THEMES);
+    const st = { step: 0, found: new Set(), notes: {}, noteSeen: false, boardSeen: false, hasKey: false };
+    for (let idx = 0; idx < 3; idx++) {
+      st.step = idx;
+      const step = room.steps[idx];
+      const kind = KINDS[step.kind];
+      const seen = [];
+      for (let n = 0; n < 8; n++) {
+        const t = nextTarget(room, st);
+        if (!ids.has(t)) fail(`nextTarget returned ${t} on ${key}`);
+        seen.push(t);
+        if (t === 'door') break;
+        if (seen.indexOf(t) !== seen.length - 1) fail(`nextTarget repeated ${t} on ${key} step ${idx}`);
+        if (t.startsWith('clue')) {
+          if (kind.fed !== 'clue' || !room.clueMap[t].some((e) => e.step === idx)) fail(`nextTarget pointed at clue ${t} with nothing for step ${idx} on ${key}`);
+          st.found.add(t);
+        } else if (t === 'note') st.noteSeen = true;
+        else if (t === 'board') st.boardSeen = true;
+        else st.hasKey = true;
+      }
+      if (seen[seen.length - 1] !== 'door') fail(`nextTarget never reached the door on ${key} step ${idx}`);
+      if (kind.fed === 'clue') {
+        const needed = Object.keys(room.clueMap).filter((id) => room.clueMap[id].some((e) => e.step === idx));
+        if (!needed.every((id) => st.found.has(id))) fail(`door hinted before all clue props for step ${idx} on ${key}`);
+      } else if (kind.fed === 'note') {
+        if (seen.join() !== `note,${step.hide},door`) fail(`key hint order wrong on ${key}: ${seen.join()}`);
+      } else if (kind.fed === 'board') {
+        if (seen.join() !== 'board,door') fail(`lantern hint order wrong on ${key}: ${seen.join()}`);
+      } else if (seen.join() !== 'door') fail(`self-fed step should hint the door on ${key}`);
+      st.hasKey = false;
+      walks++;
+    }
+  }
+  console.log(`hints: nextTarget walks every step of ${DATE_COUNT} rooms (${walks} steps) prop by prop to the door`);
+}
+
 console.log('all checks passed');
