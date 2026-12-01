@@ -105,9 +105,9 @@ if (THEME_MODULES.library !== libraryMod.libraryTheme) fail('library theme must 
 const candyMod = await import('../src/themes/candy.js');
 const candyErrors = validateTheme(candyMod.candyTheme, 'candy');
 if (candyErrors.length) fail(`theme contract violated\n${candyErrors.join('\n')}`);
-if (typeof candyMod.candyTheme.ready !== 'boolean') fail('theme candy ready must be a boolean');
+if (candyMod.candyTheme.ready !== true) fail('theme candy should be ready');
 if (THEME_MODULES.candy !== candyMod.candyTheme) fail('candy theme must be registered in THEME_MODULES');
-const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', ...(candyMod.candyTheme.ready ? ['candy'] : [])];
+const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy'];
 if (JSON.stringify([...READY_THEME_IDS].sort()) !== JSON.stringify([...expectedReady].sort())) fail(`READY_THEME_IDS must be ${expectedReady.join(', ')}, got ${READY_THEME_IDS.join(', ')}`);
 const yearReady = Array.from({ length: 365 }, (_, i) => themeForDate(addDaysEarly(i), READY_THEME_IDS));
 for (const id of READY_THEME_IDS) if (!yearReady.includes(id)) fail(`theme ${id} never appears in a year of the rotation`);
@@ -201,5 +201,12 @@ if (JSON.stringify(libraryA) !== JSON.stringify(libraryMel('2026-03-01'))) fail(
 if (JSON.stringify(libraryA) === JSON.stringify(libraryMel('2026-03-02'))) fail('library melody does not vary by date');
 if (libraryA.length !== libraryCfg.prog.length * 2 * libraryCfg.spb || libraryA.filter((n) => n !== null).length < 8) fail('library melody is malformed');
 console.log('library melody: deterministic, varies by date');
+const candyCfg = candyMod.candyTheme.music;
+const candyMel = (date) => buildMelody(candyCfg, mulberry32(xmur3(`${date}#music`)()));
+const candyA = candyMel('2026-03-01');
+if (JSON.stringify(candyA) !== JSON.stringify(candyMel('2026-03-01'))) fail('candy melody is not deterministic');
+if (JSON.stringify(candyA) === JSON.stringify(candyMel('2026-03-02'))) fail('candy melody does not vary by date');
+if (candyA.length !== candyCfg.prog.length * 2 * candyCfg.spb || candyA.filter((n) => n !== null).length < 8) fail('candy melody is malformed');
+console.log('candy melody: deterministic, varies by date');
 
 console.log('all checks passed');

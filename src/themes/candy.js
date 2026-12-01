@@ -42,12 +42,12 @@ const layout = {
   note: { position: [-0.85, 1.0, 2.3] },
   board: { position: [-1.45, 2.3, -3.72], rotation: -Math.PI / 2 },
   door: { position: [1.95, 0, -3.86] },
-  ratStart: { position: [1.4, 0.05, 2.2], rotation: 0.3 },
+  ratStart: { position: [0.55, 0.05, 1.0], rotation: 0.3 },
 };
 
 const camera = {
   landscape: { position: [0, 11.2, 10.8], target: [0, 1.0, -0.5], fov: 42 },
-  portrait: { position: [0, 18.2, 12.6], target: [0, 0.3, -0.5], fov: 56 },
+  portrait: { position: [0, 20.3, 9.0], target: [0, 1.0, -0.4], fov: 56 },
   fit: { ref: 1.9, min: 1, max: 1.45 },
   orbit: { azLimit: 0.18, dragSpeed: 0.004, sway: 0.015 },
 };
@@ -59,15 +59,19 @@ const lighting = {
 };
 
 const music = {
-  bpm: 104, spb: 16, root: 72, reg: 12, third: 4, swing: 0.1,
+  bpm: 104, spb: 16, root: 72, reg: 12, third: 4, swing: 0.06,
   scale: [0, 2, 4, 7, 9],
   prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]],
-  bass: { 0: 'r', 8: 'f' },
-  lead: { type: 'triangle', cut: 3400, attack: 0.004, len: 0.55, vol: 0.045, partial: 3 },
-  density: 0.6, kick: [], hat: [4, 12], arp: [2, 5, 8, 10, 13], pad: 0.025,
+  bass: { 0: 'r', 6: 'f', 8: 'r', 14: 'f' },
+  lead: { type: 'sine', cut: 6200, attack: 0.002, len: 1.7, vol: 0.06, partial: 4 },
+  density: 0.66, kick: [], hat: [2, 6, 10, 14], arp: [3, 5, 9, 11, 13], pad: 0.016,
 };
 
-const ambient = { candies: [], beltTex: null, beltSpeed: 0.4, paddle: null, gumballs: null, lollies: [], sparkle: null };
+const ambient = { candies: [], beltTex: null, beltSpeed: 0.4, paddle: null, gumballs: null, lollies: [], sparkles: [], gumBubbles: [], vatBubbles: [], drift: null };
+
+function resetAmbient() {
+  Object.assign(ambient, { candies: [], beltTex: null, paddle: null, gumballs: null, lollies: [], sparkles: [], gumBubbles: [], vatBubbles: [], drift: null });
+}
 
 const scene = () => sceneRef.scene;
 const B = (p, w, h, d, c, x, y, z, r = 0.06, o = {}) => mesh(rbox(w, h, d, r), mat(c, { roughness: 0.55, ...o }), x, y, z, p);
@@ -135,7 +139,7 @@ const bagMesh = (bag, parent, x = 0, y = 0, z = 0, o = {}) => {
   return m;
 };
 
-const SPH = new THREE.SphereGeometry(1, 12, 9);
+const SPH = new THREE.SphereGeometry(1, 16, 12);
 const SPH_S = new THREE.SphereGeometry(1, 8, 6);
 const STICK = new THREE.CylinderGeometry(1, 1, 1, 6);
 const CONE = new THREE.ConeGeometry(1, 1, 8);
@@ -278,13 +282,10 @@ function wrapperSignTexture() {
       x.fill();
     }
     x.fillStyle = '#4a2410';
-    x.font = 'bold 54px system-ui, sans-serif';
+    x.font = 'bold 66px system-ui, sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText('COCOA CRUNCH', w / 2, h / 2 - 2);
-    x.font = 'bold 22px system-ui, sans-serif';
-    x.fillStyle = '#fff3dc';
-    x.fillText('EXIT THIS WAY  >>>', w / 2, h - 14);
+    x.fillText('SWEET EXIT', w / 2, h / 2);
   });
 }
 
@@ -372,12 +373,6 @@ function candyGeo(kind, c1, c2) {
 }
 
 function buildShell({ scene: s, layout: L }) {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({ color: 0xffc9dc }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.62;
-  ground.receiveShadow = true;
-  s.add(ground);
-
   const tray = grp(0, 0, 0, s);
   mesh(rbox(10.9, 0.64, 8.5, 0.26), mat(CHOC, { roughness: 0.6 }), 0, -0.32, -0.42, tray);
   mesh(rbox(10.7, 0.12, 8.3, 0.05), mat(CHOC_LT, { roughness: 0.6 }), 0, -0.12, -0.42, tray).castShadow = false;
@@ -463,39 +458,118 @@ function buildDoorPanel({ doorPivot }) {
 
 function buildColumns() {
   const sets = [
-    [PINK_DK, WHITE, PINK_LT, PINK_DK],
     [SKY_DK, WHITE, MINT_LT, SKY],
     [MINT, WHITE, LEMON, ORANGE],
     [ORANGE, WHITE, SKY, SKY_DK],
   ];
-  const spots = [[-4.6, -3.5], [4.6, -3.5], [-4.6, 0.6], [4.6, 0.6]];
+  const spots = [[-4.3, -0.9, 0], [4.35, 2.75, 1], [4.4, -3.55, 2]];
+  const ids = ['lollipop', 'lollipop1', 'lollipop2'];
   spots.forEach(([x, z], i) => {
     const [a, b, h1, h2] = sets[i];
     const g = grp(x, 0, z, scene());
-    const stripes = repeat(stripeTexture(hex(a), hex(b)), 1, 2.2);
-    const shaft = new THREE.Mesh(cyl(0.3, 0.3, 3.5, 20), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.35 }));
-    shaft.position.y = 1.85;
+    const stripes = repeat(stripeTexture(hex(a), hex(b)), 1, 2.4);
+    const shaft = new THREE.Mesh(cyl(0.26, 0.26, 3.6, 20), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.35 }));
+    shaft.position.y = 1.9;
     shaft.castShadow = true;
     shaft.receiveShadow = true;
     g.add(shaft);
-    C(g, 0.5, 0.58, 0.22, CREAM, 0, 0.11, 0, 18);
-    C(g, 0.4, 0.34, 0.2, CREAM, 0, 3.65, 0, 18);
-    const head = grp(0, 4.35, 0.1, g);
-    head.rotation.x = -0.85;
+    C(g, 0.55, 0.62, 0.22, CREAM, 0, 0.11, 0, 18);
+    C(g, 0.4, 0.48, 0.16, PINK_DK, 0, 0.3, 0, 18);
+    C(g, 0.4, 0.3, 0.2, CREAM, 0, 3.62, 0, 18);
+    const head = grp(0, 4.25, 0.12, g);
+    head.rotation.x = -0.8;
+    const spinner = grp(0, 0, 0, head);
     const swirl = swirlTexture(hex(h1), hex(h2));
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.88, 36), new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.3 }));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.8, 36), new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.3 }));
     disc.position.z = 0.1;
     disc.castShadow = true;
-    head.add(disc);
-    const back = new THREE.Mesh(new THREE.CircleGeometry(0.88, 36), new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.3 }));
+    spinner.add(disc);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(0.8, 36), new THREE.MeshStandardMaterial({ map: swirl, roughness: 0.3 }));
     back.rotation.y = Math.PI;
     back.position.z = -0.1;
-    head.add(back);
-    const rim = mesh(new THREE.TorusGeometry(0.88, 0.1, 10, 40), mat(WHITE, { roughness: 0.3 }), 0, 0, 0, head);
-    ambient.lollies.push({ head, phase: i * 1.3 });
-    if (i === 0) register('lollipop', g, { type: 'flavour' });
+    spinner.add(back);
+    C(spinner, 0.8, 0.8, 0.2, WHITE, 0, 0, 0, 36).rotation.x = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(0.8, 0.1, 10, 40), mat(WHITE, { roughness: 0.3 }), 0, 0, 0, head);
+    const bow = grp(0, -0.86, 0.1, head);
+    [-1, 1].forEach((sd) => {
+      const w = mesh(new THREE.ConeGeometry(0.2, 0.42, 4), mat(PINK_DK), sd * 0.24, 0, 0, bow);
+      w.rotation.z = sd * Math.PI / 2;
+    });
+    S(bow, 0.1, LEMON, 0, 0, 0);
+    if (i === 2) {
+      const arm = mesh(cyl(0.09, 0.09, 0.5, 8), mat(CREAM), 0, 4.25, -0.4, g);
+      arm.rotation.x = Math.PI / 2;
+      B(g, 0.5, 0.4, 0.12, CREAM, 0, 4.25, -0.7, 0.05);
+    }
+    ambient.lollies.push({ head, spinner, phase: i * 1.7 });
+    register(ids[i], g, { type: 'flavour' });
   });
 }
+
+function starGeo() {
+  const b = newBag();
+  const oct = new THREE.OctahedronGeometry(1, 0);
+  put(b, oct, WHITE, 0, 0, 0, { sx: 0.2, sy: 0.04, sz: 0.2 });
+  put(b, oct, WHITE, 0, 0, 0, { sx: 0.04, sy: 0.2, sz: 0.2 });
+  put(b, oct, WHITE, 0, 0, 0, { sx: 0.2, sy: 0.2, sz: 0.04 });
+  return bagGeo(b);
+}
+
+function buildBackdrop() {
+  const sc = scene();
+  sc.background = canvasTexture(8, 256, (x, w, h) => {
+    const gr = x.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#9fdcff');
+    gr.addColorStop(0.42, '#ffd0e8');
+    gr.addColorStop(1, '#fff1d4');
+    x.fillStyle = gr;
+    x.fillRect(0, 0, w, h);
+  });
+  const drift = grp(0, 0, 0, sc);
+  const r = rnd(97);
+  const cols = [PINK_DK, MINT, LEMON, SKY, LAV, ORANGE, WHITE, RED];
+  const items = newBag();
+  const clouds = newBag();
+  const place = (minY, maxY, band) => {
+    for (let t = 0; t < 60; t++) {
+      const x = (r() * 2 - 1) * (band === 0 ? 13 : 16);
+      const z = band === 0 ? -19 + r() * 11 : band === 1 ? 4.6 + r() * 8 : -8 + r() * 12;
+      if (Math.abs(x) < 6.4 && z > -5.6 && z < 4.8) continue;
+      return [x, minY + r() * (maxY - minY), z];
+    }
+    return [12, minY, 8];
+  };
+  for (let i = 0; i < 110; i++) {
+    const [x, y, z] = place(-6, -2.4, i % 3);
+    const c = cols[i % cols.length];
+    const sc2 = 0.9 + r() * 1.2;
+    const k = i % 4;
+    if (k === 0) put(items, STICK, c, x, y, z, { ry: r() * 6.28, rz: Math.PI / 2, rx: r() * 3, sx: 0.07 * sc2, sy: 0.55 * sc2, sz: 0.07 * sc2 });
+    else if (k === 1) put(items, SPH, c, x, y, z, { sx: 0.32 * sc2, sy: 0.32 * sc2, sz: 0.32 * sc2 });
+    else if (k === 2) put(items, candyGeo(i % 5, c, WHITE), c, x, y, z, { ry: r() * 6.28, sx: 1.4 * sc2, sy: 1.4 * sc2, sz: 1.4 * sc2 });
+    else put(items, new THREE.TorusGeometry(0.34, 0.14, 8, 16), c, x, y, z, { rx: r() * 3, ry: r() * 3, sx: sc2, sy: sc2, sz: sc2 });
+  }
+  const dm = bagMesh(items, drift, 0, 0, 0, { roughness: 0.4 });
+  dm.castShadow = false;
+  dm.receiveShadow = false;
+  ghost(dm);
+  for (let i = 0; i < 12; i++) {
+    const [cx, cy, cz] = place(-13, -9, i % 3);
+    const puffs = 4 + Math.floor(r() * 3);
+    for (let k = 0; k < puffs; k++) {
+      const rr = 1.5 + r() * 1.5;
+      put(clouds, SPH, 0xffffff, cx + (k - puffs / 2) * 1.5, cy + (r() - 0.5) * 0.6, cz + (r() - 0.5) * 1.2, { sx: rr, sy: rr * 0.6, sz: rr });
+    }
+  }
+  const cm = bagMesh(clouds, drift, 0, 0, 0, { roughness: 1, emissive: 0xffe8f4, emissiveIntensity: 0.35 });
+  cm.castShadow = false;
+  cm.receiveShadow = false;
+  ghost(cm);
+  ambient.drift = drift;
+}
+
+let starShared = null;
+const starGeoShared = () => (starShared ??= starGeo());
 
 function buildBelt() {
   const g = grp(BELT_CENTER[0], 0, BELT_CENTER[1], scene());
@@ -531,6 +605,12 @@ function buildBelt() {
     m.rotation.y = r() * 6.28;
     g.add(m);
     ambient.candies.push({ mesh: m, u: i / kinds.length, z: m.position.z, spin: (r() - 0.5) * 0.4 });
+    if (i % 2 === 0) {
+      const star = new THREE.Mesh(starGeoShared(), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      star.raycast = () => {};
+      g.add(star);
+      ambient.sparkles.push({ star, c: ambient.candies[ambient.candies.length - 1], phase: i * 0.9 });
+    }
   });
   const crate = grp(L / 2 + 0.82, 0, 0, g);
   B(crate, 1.5, 0.8, 1.7, SKY_DK, 0, 0.4, 0, 0.12);
@@ -573,6 +653,15 @@ function buildVat(L) {
     put(dust, STICK, cols[(i + 2) % cols.length], Math.cos(a) * 1.04, 0.95 + r() * 0.7, Math.sin(a) * 1.04, { ry: -a, rz: Math.PI / 2, sx: 0.03, sy: 0.16, sz: 0.03, rx: 0.2 });
   }
   bagMesh(dust, g, 0, 0, 0, { roughness: 0.35 });
+  const bm = new THREE.MeshStandardMaterial({ color: PINK_LT, roughness: 0.2 });
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + 0.4;
+    const rr = 0.25 + (i % 3) * 0.2;
+    const m = mesh(sphere(0.12, 10, 8), bm, Math.cos(a) * rr, 1.98, Math.sin(a) * rr, g);
+    m.castShadow = false;
+    m.raycast = () => {};
+    ambient.vatBubbles.push({ m, ph: i * 0.19, sp: 0.28 + (i % 3) * 0.06 });
+  }
   const paddle = grp(0, 1.98, 0, g);
   C(paddle, 0.06, 0.06, 1.3, CREAM, 0, 0.55, 0, 8);
   B(paddle, 0.9, 0.12, 0.2, LEMON, 0, 0, 0, 0.05);
@@ -640,6 +729,13 @@ function buildGumball(L) {
   ambient.gumballs = balls;
   const glass = mesh(sphere(R, 28, 20), new THREE.MeshStandardMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false }), 0, cy, 0, g);
   glass.castShadow = false;
+  const bubMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false });
+  for (let i = 0; i < 7; i++) {
+    const m = mesh(sphere(0.07 + (i % 3) * 0.02, 8, 6), bubMat, 0, cy, 0.5, g);
+    m.castShadow = false;
+    m.raycast = () => {};
+    ambient.gumBubbles.push({ m, cy, ph: i / 7, x: (i % 3 - 1) * 0.28, z: 0.42 + (i % 2) * 0.12, sp: 0.3 + (i % 4) * 0.05 });
+  }
   const hl = mesh(sphere(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }), -0.4, cy + 0.55, 0.62, g);
   hl.scale.set(1, 0.6, 0.5);
   hl.castShadow = false;
@@ -755,15 +851,15 @@ function buildJar(L) {
 
 function buildNoteStand(L) {
   const [nx, , nz] = L.note.position;
-  const g = grp(nx, 0, nz, scene());
-  const tex = repeat(stripeTexture(hex(PINK_DK), hex(WHITE)), 1, 1.2);
-  const post = new THREE.Mesh(cyl(0.18, 0.18, 0.9, 14), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }));
-  post.position.y = 0.55;
+  const g = grp(nx, 0, nz - 0.3, scene());
+  const tex = repeat(stripeTexture(hex(PINK_DK), hex(WHITE)), 1, 2.2);
+  const post = new THREE.Mesh(cyl(0.17, 0.17, 1.9, 14), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }));
+  post.position.y = 1.0;
   post.castShadow = true;
   g.add(post);
-  C(g, 0.4, 0.44, 0.12, LEMON, 0, 0.06, 0, 18);
-  S(g, 0.2, MINT, 0, 1.05, -0.18);
-  C(g, 0.5, 0.5, 0.08, MINT, 0, 0.98, 0, 18);
+  C(g, 0.5, 0.56, 0.14, LEMON, 0, 0.07, 0, 18);
+  S(g, 0.24, MINT, 0, 2.0, 0);
+  B(g, 0.46, 0.1, 0.3, MINT, 0, 1.45, 0.16, 0.04);
 }
 
 function buildBoardFrame(L) {
@@ -778,6 +874,8 @@ function standNote() {
   const note = interactables.get('note').root;
   note.rotation.x = 1.0;
   note.scale.setScalar(1.8);
+  note.position.y = 1.55;
+  note.position.z += 0.1;
   interactables.get('board').root.scale.set(1.5, 2.0, 1.55);
 }
 
@@ -801,16 +899,45 @@ function animateCandy(time, dt) {
   a.candies.forEach((c) => {
     const u = (c.u + (time * a.beltSpeed) / BELT_LEN) % 1;
     c.mesh.position.x = (u - 0.5) * (BELT_LEN - 0.6);
+    const edge = Math.min(u, 1 - u) / 0.06;
+    c.mesh.scale.setScalar(Math.max(0.01, Math.min(1, edge)));
+    c.mesh.position.y = BELT_Y + 0.01 + Math.abs(Math.sin(time * 5 + c.u * 20)) * 0.012;
     c.mesh.rotation.y += c.spin * dt;
   });
-  if (a.paddle) a.paddle.rotation.y = time * 1.4;
-  if (a.gumballs) a.gumballs.rotation.y = Math.sin(time * 0.6) * 0.15;
-  a.lollies.forEach((l) => {
-    l.head.rotation.z = Math.sin(time * 0.8 + l.phase) * 0.06;
+  a.sparkles.forEach((s) => {
+    const k = Math.max(0, Math.sin(time * 3 + s.phase));
+    const sc = k * k;
+    s.star.position.set(s.c.mesh.position.x, BELT_Y + 0.55 + k * 0.1, s.c.mesh.position.z);
+    s.star.scale.setScalar(Math.max(0.001, sc * s.c.mesh.scale.x));
+    s.star.rotation.z = time * 1.5 + s.phase;
   });
+  if (a.paddle) a.paddle.rotation.y = time * 1.4;
+  if (a.gumballs) {
+    a.gumballs.rotation.y = Math.sin(time * 0.6) * 0.15;
+    a.gumballs.position.y = Math.abs(Math.sin(time * 2.2)) * 0.015;
+  }
+  a.gumBubbles.forEach((b) => {
+    const u = (time * b.sp + b.ph) % 1;
+    b.m.position.set(b.x + Math.sin(time * 2 + b.ph * 9) * 0.06, b.cy - 0.7 + u * 1.45, b.z);
+    b.m.scale.setScalar(Math.max(0.05, Math.min(1, u * 8, (1 - u) * 6)));
+  });
+  a.vatBubbles.forEach((b) => {
+    const u = (time * b.sp + b.ph) % 1;
+    const s = u < 0.85 ? Math.sin((u / 0.85) * Math.PI * 0.5) : 0.001;
+    b.m.scale.setScalar(Math.max(0.001, s));
+  });
+  a.lollies.forEach((l) => {
+    l.head.rotation.z = Math.sin(time * 0.8 + l.phase) * 0.07;
+    l.spinner.rotation.z = time * 0.7 + l.phase;
+  });
+  if (a.drift) {
+    a.drift.position.set(Math.sin(time * 0.12) * 0.8, Math.sin(time * 0.3) * 0.25, 0);
+  }
 }
 
 export function buildCandy({ layout: L }) {
+  resetAmbient();
+  buildBackdrop();
   buildProps(L);
   standNote();
   animateCandy(0, 0);
@@ -818,7 +945,7 @@ export function buildCandy({ layout: L }) {
 }
 
 export const candyTheme = {
-  ready: false,
+  ready: true,
   layout,
   camera,
   lighting,
