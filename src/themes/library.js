@@ -33,12 +33,12 @@ const BOOK_COLORS = [0xf0705c, 0xf2b134, 0x2a9d9a, 0x8a4f7d, 0xf3e3c0, 0x7fd1ae,
 
 const layout = {
   clue1: { position: [-1.7, 1.5, -2.85], rotation: 0 },
-  clue2: { position: [0.45, Y1, -2.5], rotation: 0 },
+  clue2: { position: [-0.45, Y1, -2.5], rotation: 0 },
   clue3: { position: [1.95, 5.3, -3.62], rotation: 0 },
-  hideA: { position: [2.0, Y1, -2.7], rotation: 0.3 },
-  hideB: { position: [-1.0, 0, -0.7], rotation: 0.25 },
-  hideC: { position: [-1.5, Y1, -2.9], rotation: 0.3 },
-  note: { position: [-0.1, 0.95, -0.7] },
+  hideA: { position: [1.25, Y1, -2.7], rotation: 0.3 },
+  hideB: { position: [-1.5, 0, -0.1], rotation: 0.25 },
+  hideC: { position: [-1.8, Y1, -2.9], rotation: 0.3 },
+  note: { position: [0.0, 0.95, -0.9] },
   board: { position: [-1.2, 5.0, -3.4], rotation: -Math.PI / 2 },
   door: { position: [1.7, 0, -3.86] },
   ratStart: { position: [0.55, 0.05, 1.6], rotation: 0 },
@@ -828,7 +828,7 @@ function buildDesk(L) {
   mesh(cyl(0.09, 0.1, 0.12, 12), mat(0x1a2b4a), 0, 0.06, 0, ink);
   const quill = B(ink, 0.03, 0.5, 0.03, CREAM, 0.07, 0.34, 0, 0.012);
   quill.rotation.z = -0.35;
-  const stool = grp(-0.3, 0, 0.95, g);
+  const stool = grp(0.1, 0, 1.15, g);
   mesh(cyl(0.32, 0.32, 0.14, 18), mat(CORAL), 0, 0.5, 0, stool);
   [-1, 1].forEach((a) => B(stool, 0.08, 0.5, 0.08, WOOD_DK, a * 0.18, 0.25, a * 0.0, 0.03));
 }
@@ -960,8 +960,8 @@ function buildHelmet(L) {
 }
 
 function buildJelly() {
-  const J = grp(0.6, 5.75, -1.3, scene());
-  ambient.jellyBase = 5.75;
+  const J = grp(0.3, 6.55, -1.3, scene());
+  ambient.jellyBase = 6.55;
   const body = grp(0, 0, 0, J);
   const dome = mesh(new THREE.SphereGeometry(0.68, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa8fff6, emissive: 0x35e0d0, emissiveIntensity: 0.85, transparent: true, opacity: 0.74, roughness: 0.3, side: THREE.DoubleSide }), 0, 0, 0, body);
   dome.scale.y = 0.85;
@@ -977,14 +977,14 @@ function buildJelly() {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
     const pivot = grp(Math.cos(a) * 0.52, -0.02, Math.sin(a) * 0.52, J);
-    const l = 0.9 + (i % 3) * 0.28;
+    const l = 0.7 + (i % 3) * 0.2;
     const curve = new THREE.CatmullRomCurve3([0, 0.3, 0.6, 1].map((t) => new THREE.Vector3(Math.sin(t * 5 + i) * 0.08, -t * l, Math.cos(t * 4 + i) * 0.06)));
     const col = i % 2 ? 0xff9fb8 : 0x9ff6ff;
     const tube = mesh(new THREE.TubeGeometry(curve, 12, 0.032, 6, false), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, transparent: true, opacity: 0.85 }), 0, 0, 0, pivot);
     tube.castShadow = false;
     ambient.tentacles.push({ pivot, phase: i * 0.8 });
   }
-  const cordLen = Y3 - 5.75 - 0.4;
+  const cordLen = Y3 - 6.55 - 0.4;
   mesh(cyl(0.025, 0.025, cordLen, 6), mat(BRASS, { metalness: 0.5 }), 0, 0.45 + cordLen / 2, 0, J).castShadow = false;
   mesh(cyl(0.12, 0.12, 0.12, 10), mat(BRASS, { metalness: 0.5 }), 0, 0.5, 0, J);
   ambient.jelly = { group: J, body, core, dome };
@@ -1010,7 +1010,7 @@ function buildProps(L) {
   buildJelly();
   buildNoteStand(L);
   buildVaultFrame(L);
-  const stack = grp(-0.6, Y1, -3.2, scene());
+  const stack = grp(2.2, Y1, -2.2, scene());
   [[CORAL, 0.8], [TEAL, 0.7], [MUSTARD, 0.6]].forEach(([c, w], i) => {
     const b = B(stack, w, 0.16, 0.5, c, 0, 0.08 + i * 0.17, 0, 0.04);
     b.rotation.y = i * 0.25 - 0.2;
