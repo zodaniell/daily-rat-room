@@ -44,7 +44,7 @@ export function holdsStmt(perm, s) {
   }
 }
 
-const KIND_SETS = [['pair', 'not', 'above'], ['pair', 'not', 'above', 'adj', 'end', 'gap', 'far'], ['pair', 'not', 'above', 'adj', 'end', 'gap', 'far']];
+const KIND_SETS = [['pair', 'not', 'above'], ['pair', 'not', 'above', 'adj', 'end'], ['pair', 'not', 'above', 'adj', 'end']];
 
 function randomStmt(rand, perm, kinds) {
   const n = perm.length;
@@ -67,7 +67,7 @@ function randomStmt(rand, perm, kinds) {
 }
 
 function build(rand, tier) {
-  const n = tier === 0 ? 3 : 4;
+  const n = tier === 2 ? 4 : 3;
   const ids = Array.from({ length: n }, (_, i) => i);
   const left = shuffled(rand, ids);
   let partner;

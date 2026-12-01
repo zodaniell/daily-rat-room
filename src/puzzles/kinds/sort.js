@@ -60,8 +60,8 @@ export function holdsStmt(order, s) {
 
 const POOLS = [
   ['before', 'right', 'first', 'last', 'at', 'notlast'],
-  ['before', 'right', 'at', 'first', 'last', 'notfirst', 'notlast', 'mid', 'gap'],
-  ['before', 'right', 'notfirst', 'notlast', 'mid', 'gap', 'between'],
+  ['before', 'right', 'at', 'first', 'last', 'notlast'],
+  ['before', 'right', 'notfirst', 'notlast', 'mid', 'first', 'last'],
 ];
 const DIRECT = ['at', 'first', 'last'];
 
@@ -90,7 +90,7 @@ function randomStmt(rand, order, kinds) {
 }
 
 function build(rand, tier) {
-  const n = tier === 2 ? 5 : 4;
+  const n = 4;
   const order = shuffled(rand, Array.from({ length: n }, (_, i) => i));
   const stmts = [];
   for (let i = 0; i < 3; i++) {
@@ -110,8 +110,7 @@ const solutionsOf = (n, stmts, skip = -1) => permsOf(n).filter((p) => stmts.ever
 
 function accept(step) {
   const directs = step.stmts.filter((s) => DIRECT.includes(s.k)).length;
-  if (step.tier === 1 && directs > 1) return false;
-  if (step.tier === 2 && directs > 0) return false;
+  if (step.tier >= 1 && directs > 1) return false;
   const seen = new Set(step.stmts.map((s) => JSON.stringify(s)));
   if (seen.size !== step.stmts.length) return false;
   const all = solutionsOf(step.n, step.stmts);

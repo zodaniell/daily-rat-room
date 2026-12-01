@@ -221,7 +221,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     if (KINDS.wire.solutions(step).length !== 1) fail(`wire on ${key} not unique`);
     if (!KINDS.wire.isAnswer(step, step.perm) || KINDS.wire.isAnswer(step, step.perm.map((_, j) => j))) fail(`wire isAnswer wrong on ${key}`);
     if (step.perm.every((v, j) => v === j)) fail(`wire perm is the identity on ${key}`);
-    if (step.n !== (step.tier === 0 ? 3 : 4) || step.left.length !== step.n || step.right.length !== step.n || step.stmts.length !== 3) fail(`wire size wrong on ${key}`);
+    if (step.n !== (step.tier === 2 ? 4 : 3) || step.left.length !== step.n || step.right.length !== step.n || step.stmts.length !== 3) fail(`wire size wrong on ${key}`);
     if (new Set(step.left).size !== step.n || new Set(step.right).size !== step.n || step.left.some((v) => v >= step.n)) fail(`wire left/right ids wrong on ${key}`);
     if (!step.left.every((id, a) => step.right[step.perm[a]] === step.partner[id])) fail(`wire perm does not match left/right ids on ${key}`);
     if (step.partner.some((v, a) => v === a) || new Set(step.partner).size !== step.n) fail(`wire partner map is not a derangement on ${key}`);
@@ -255,7 +255,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
   let sortLongest = 0;
   const tierSeen = {};
   const stmtKinds = {};
-  const sortPools = [['before', 'right', 'first', 'last', 'at', 'notlast'], ['before', 'right', 'at', 'first', 'last', 'notfirst', 'notlast', 'mid', 'gap'], ['before', 'right', 'notfirst', 'notlast', 'mid', 'gap', 'between']];
+  const sortPools = [['before', 'right', 'first', 'last', 'at', 'notlast'], ['before', 'right', 'at', 'first', 'last', 'notlast'], ['before', 'right', 'notfirst', 'notlast', 'mid', 'first', 'last']];
   for (let i = 0; i < DATE_COUNT; i++) {
     const { key, day } = dateAt(i);
     const difficulty = difficultyFor(day);
@@ -269,12 +269,12 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     if (/hubspot|sprocket/i.test(JSON.stringify(sp))) fail(`theme ${room.theme} sort data has a brand name`);
     if (KINDS.sort.solutions(step).length !== 1) fail(`sort on ${key} not unique`);
     if (!KINDS.sort.isAnswer(step, step.order) || KINDS.sort.isAnswer(step, step.start)) fail(`sort isAnswer wrong on ${key}`);
-    if (step.n !== (step.tier === 2 ? 5 : 4) || step.order.length !== step.n || step.start.length !== step.n || step.items.length !== step.n) fail(`sort size wrong on ${key}`);
+    if (step.n !== 4 || step.order.length !== step.n || step.start.length !== step.n || step.items.length !== step.n) fail(`sort size wrong on ${key}`);
     if (new Set(step.items).size !== step.n || step.items.some((v) => v < 0 || v > 4)) fail(`sort items wrong on ${key}`);
     if (step.start.filter((v, j) => v !== step.order[j]).length < 3) fail(`sort start too close to the answer on ${key}`);
     if (step.stmts.length !== 3) fail(`sort statement count wrong on ${key}`);
     const directs = step.stmts.filter((x) => ['at', 'first', 'last'].includes(x.k)).length;
-    if ((step.tier === 1 && directs > 1) || (step.tier === 2 && directs > 0)) fail(`sort tier ${step.tier} direct statements ${directs} on ${key}`);
+    if (step.tier >= 1 && directs > 1) fail(`sort tier ${step.tier} direct statements ${directs} on ${key}`);
     for (let j = 0; j < step.stmts.length; j++) {
       if (KINDS.sort.solutions(step, j).length < 2) fail(`sort statement ${j} not necessary on ${key}`);
       const text = renderStatement(step, j, room.theme);
@@ -343,7 +343,6 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
       });
     }
   }
-  if (!betweenChecked) fail('no sort between statements were checked');
   console.log(`sort wording: ${checked} rendered statements read back true for the answer, ${betweenChecked} between statements name both sides with directions`);
 }
 
