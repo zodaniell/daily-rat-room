@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { clamp } from '../core/seed.js';
-import { interactables, hoverRef, highlight, markerSprite, setMarkerKind } from '../scene/builders.js';
-import { markerWorldSize, markerState, markerScaleFor, HIGHLIGHT_SCALE, chipPosition } from '../core/markers.js';
+import { interactables, hoverRef, ensureCue, setRingStyle, setOutline } from '../scene/builders.js';
+import { fx, fxStep, fxLayerAlpha, fxElastic, glowAlpha, createTwinkle, stepTwinkle, cueSizes, twinkleCorner, TWINKLE_STATIC_ALPHA } from '../core/markers.js';
 import { DOOR_POS } from '../scene/base.js';
 import { closet, preview, updatePreview } from '../ui/closet.js';
-import { fmt, syncTapList } from '../ui/hud.js';
+import { fmt, syncTapList, tapsBlockedNow } from '../ui/hud.js';
 import { state } from './state.js';
 import { finish } from './gameplay.js';
 import { stepWalk, cancelWalk, hopHeight } from '../rat/walk.js';
@@ -32,69 +32,109 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
   });
   let lastShake = 0;
   const markerPos = new THREE.Vector3();
-  const chipV = new THREE.Vector3();
-  const hl = markerSprite('focus');
-  hl.visible = false;
-  highlight.sprite = hl;
-  scene.add(hl);
-  let chipId = null;
-  let chipShown = false;
+  const camRight = new THREE.Vector3();
+  const camUp = new THREE.Vector3();
+  const corner = new THREE.Vector3();
+  const rnd = Math.random;
+  let ringBold = null;
+  const toScreen = (v, r, viewW, viewH) => {
+    corner.copy(v).project(camera);
+    return { x: r.left + (corner.x * 0.5 + 0.5) * viewW, y: r.top + (-corner.y * 0.5 + 0.5) * viewH, behind: corner.z > 1 };
+  };
 
-  function updateMarkers() {
+  function boxRect(box, r, viewW, viewH) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      markerPos.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      const p = toScreen(markerPos, r, viewW, viewH);
+      if (p.behind) return null;
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
+    }
+    return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
+  }
+
+  function updateMarkers(dt) {
     const viewH = renderer.domElement.clientHeight || 1;
     const viewW = renderer.domElement.clientWidth || 1;
-    const activeId = hoverRef.focusId ?? hoverRef.hoverId;
+    const r = renderer.domElement.getBoundingClientRect();
+    const blocked = tapsBlockedNow();
+    const playing = state.phase === 'playing' && !$('hud').hidden && !state.paused;
+    const live = state.phase === 'playing' || state.phase === 'start';
+    const counting = state.phase === 'playing' && !blocked;
+    fxStep(fx, dt, counting);
+    const layer = counting ? fxLayerAlpha(fx, reduceMotion) : 0;
+    const elastic = fxElastic(fx);
+    const bold = fx.mode === 'contrast';
+    const activeId = playing && !blocked ? hoverRef.focusId ?? hoverRef.hoverId : null;
+    const wpp = (2 * Math.tan((camera.fov * Math.PI) / 360)) / viewH;
+    camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+    camUp.setFromMatrixColumn(camera.matrixWorld, 1);
     let active = null;
     interactables.forEach((it) => {
       const sp = it.sparkle;
-      if (sp && sp.visible) {
-        const seen = it.seen;
-        setMarkerKind(sp, seen ? 'seen' : 'unseen');
-        sp.getWorldPosition(markerPos);
-        const dist = camera.position.distanceTo(markerPos);
-        const st = markerState({ seen, active: it.id === activeId });
-        const size = markerWorldSize({ dist, fovDeg: camera.fov, viewH }) * markerScaleFor(st);
-        const pulse = reduceMotion || seen ? 1 : 1 + 0.08 * Math.sin(time * 3);
-        const parentScale = sp.parent.matrixWorld.getMaxScaleOnAxis() || 1;
-        sp.scale.setScalar((size * pulse) / parentScale);
-        sp.position.y = sp.userData.baseY + (reduceMotion || seen ? 0 : Math.sin(time * 3) * 0.05);
-        if (it.id === activeId) active = { it, size, x: markerPos.x, y: markerPos.y, z: markerPos.z };
-      } else if (it.id === activeId) {
-        it.root.getWorldPosition(markerPos);
-        active = { it, size: 0, x: markerPos.x, y: markerPos.y + 1, z: markerPos.z };
+      const on = !!sp && sp.visible && live;
+      const cue = on ? ensureCue(it, scene) : it.cue;
+      if (!cue) {
+        if (it.id === activeId) active = { it };
+        return;
       }
+      const rect = on ? boxRect(cue.box, r, viewW, viewH) : null;
+      if (!on || !rect) {
+        cue.glow.visible = false;
+        cue.star.visible = false;
+        cue.ring.visible = false;
+        if (it.id === activeId) active = { it };
+        return;
+      }
+      const dist = camera.position.distanceTo(cue.center);
+      const unit = dist * wpp;
+      const sizes = cueSizes(rect.w, rect.h);
+      const seen = it.seen;
+      const isActive = it.id === activeId;
+      if (!seen && !isActive) {
+        cue.glow.visible = true;
+        cue.glow.material.opacity = glowAlpha(time, cue.phase, elastic, reduceMotion);
+        cue.glow.position.copy(cue.center);
+        cue.glow.scale.setScalar(sizes.glow * unit);
+        let sa = 0;
+        if (reduceMotion) sa = TWINKLE_STATIC_ALPHA * 0.8;
+        else {
+          cue.tw ??= createTwinkle(rnd(), rnd(), elastic);
+          sa = stepTwinkle(cue.tw, dt, elastic, rnd);
+        }
+        if (sa > 0.01 && layer < 0.5) {
+          const [cx, cy] = twinkleCorner(reduceMotion ? it.id.length : cue.tw.corner);
+          cue.star.visible = true;
+          cue.star.material.opacity = sa;
+          cue.star.position.copy(cue.center).addScaledVector(camRight, (rect.w / 2) * cx * unit).addScaledVector(camUp, (rect.h / 2) * cy * unit);
+          const grow = reduceMotion ? 0.8 : 0.7 + 0.3 * sa;
+          cue.star.scale.setScalar(sizes.star * grow * unit);
+        } else cue.star.visible = false;
+      } else {
+        cue.glow.visible = false;
+        cue.star.visible = false;
+      }
+      if (layer > 0.01) {
+        if (ringBold !== bold) {
+          ringBold = bold;
+          interactables.forEach((o) => o.cue && setRingStyle(o.cue, bold));
+        }
+        cue.ring.visible = true;
+        cue.ring.material.opacity = layer * (seen ? 0.55 : 1);
+        cue.ring.position.copy(cue.center);
+        cue.ring.scale.setScalar(sizes.ring * (bold ? 1.12 : 1) * unit);
+      } else {
+        cue.ring.visible = false;
+      }
+      if (isActive) active = { it };
     });
-    const chip = $('tapLabel');
-    const playing = state.phase === 'playing' && !$('hud').hidden && !state.paused;
-    if (active && playing) {
-      if (active.size) {
-        hl.visible = true;
-        hl.position.set(active.x, active.y, active.z);
-        hl.scale.setScalar(active.size * HIGHLIGHT_SCALE);
-      } else hl.visible = false;
-      const text = active.it.seen ? `${active.it.label} ✓` : active.it.label;
-      if (chipId !== text) {
-        chip.textContent = text;
-        chipId = text;
-      }
-      chipV.set(active.x, active.y, active.z).project(camera);
-      const r = renderer.domElement.getBoundingClientRect();
-      const sx = r.left + (chipV.x * 0.5 + 0.5) * viewW;
-      const sy = r.top + (-chipV.y * 0.5 + 0.5) * viewH;
-      if (!chipShown) {
-        chip.hidden = false;
-        chipShown = true;
-      }
-      const p = chipPosition(sx, sy, chip.offsetWidth, chip.offsetHeight, window.innerWidth, window.innerHeight);
-      chip.style.transform = `translate(${p.x - chip.offsetWidth / 2}px, ${p.y}px)`;
-    } else {
-      hl.visible = false;
-      if (chipShown) {
-        chip.hidden = true;
-        chipShown = false;
-        chipId = null;
-      }
-    }
+    setOutline(active ? active.it.id : null, { w: viewW, h: viewH }, bold ? 4 : 3);
   }
 
   function update(dt) {
@@ -121,7 +161,7 @@ export function createLoop({ $, reduceMotion, renderer, scene, camera, orbit, ri
         if (p >= 1) it.pop = -1;
       }
     });
-    updateMarkers();
+    updateMarkers(dt);
     syncTapList();
 
     if (state.hintT >= 0) {

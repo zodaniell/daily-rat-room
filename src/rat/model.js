@@ -9,6 +9,16 @@ export const FURS = {
   fur_midnight: { color: 0x45406b, belly: 0x7b76a3 },
 };
 
+export const TAIL_CURVE = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(0.05, -0.15, -0.43),
+  new THREE.Vector3(0.45, -0.21, -0.78),
+  new THREE.Vector3(0.75, -0.05, -0.83),
+  new THREE.Vector3(0.9, 0.25, -0.63),
+]);
+
+export const PAW_SPOTS = [[-0.3, 0.55], [0.3, 0.55], [-0.36, -0.42], [0.36, -0.42]];
+
 export function createRatModel() {
   const rat = new THREE.Group();
   const ratParts = { head: null, tail: null, ears: [] };
@@ -41,20 +51,13 @@ export function createRatModel() {
     }
   });
 
-  [[-0.3, 0.55], [0.3, 0.55], [-0.36, -0.42], [0.36, -0.42]].forEach(([fx, fz]) => {
+  PAW_SPOTS.forEach(([fx, fz]) => {
     mesh(sphere(0.13, 12, 10), pink, fx, 0.1, fz, rat).scale.set(1, 0.7, 1.3);
   });
 
   const tail = grp(0, 0.35, -0.62, rat);
   ratParts.tail = tail;
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0.05, -0.15, -0.43),
-    new THREE.Vector3(0.45, -0.21, -0.78),
-    new THREE.Vector3(0.75, -0.05, -0.83),
-    new THREE.Vector3(0.9, 0.25, -0.63),
-  ]);
-  mesh(new THREE.TubeGeometry(curve, 24, 0.05, 8), pink, 0, 0, 0, tail);
+  mesh(new THREE.TubeGeometry(TAIL_CURVE, 24, 0.05, 8), pink, 0, 0, 0, tail);
 
   return { rat, ratParts, fur, belly, acc: {} };
 }

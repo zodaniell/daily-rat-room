@@ -903,20 +903,96 @@ const nearE = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 {
   const m = await import('../src/core/markers.js');
   const ok = (c, msg) => c || fail(msg);
-  const px = (d, h) => m.markerPixels(m.MARKER_BASE, d, 45, h);
-  for (const [d, h] of [[6, 844], [14, 844], [30, 844], [60, 390], [5, 390], [10, 1000]]) {
-    const size = m.markerWorldSize({ dist: d, fovDeg: 45, viewH: h });
-    const shown = m.markerPixels(size, d, 45, h);
-    ok(shown >= m.MARKER_MIN_PX - 0.01 && shown <= m.MARKER_MAX_PX + 0.01, `marker px ${shown} out of range at dist ${d} height ${h}`);
-    ok(shown * m.SEEN_SCALE >= 14, `seen marker below 14 px at dist ${d} height ${h}`);
+  const mem = {};
+  const store = { get: (k) => mem[k] ?? null, set: (k, v) => (mem[k] = v) };
+  ok(m.MARKER_KEY === 'drr-markers', 'settings key');
+  ok(m.loadMarkerMode(store) === 'subtle', 'default mode is subtle');
+  store.set('drr-markers', 'junk');
+  ok(m.loadMarkerMode(store) === 'subtle', 'junk falls back to subtle');
+  for (const mode of ['always', 'contrast', 'subtle']) {
+    m.saveMarkerMode(store, mode);
+    ok(mem['drr-markers'] === mode && m.loadMarkerMode(store) === mode, `mode ${mode} round trips`);
   }
-  ok(m.markerWorldSize({ dist: 8, fovDeg: 45, viewH: 800 }) === m.MARKER_BASE || px(8, 800) < m.MARKER_MIN_PX || px(8, 800) > m.MARKER_MAX_PX, 'in-range markers keep their base size');
-  ok(m.markerWorldSize({ dist: 100, fovDeg: 45, viewH: 300 }) > m.markerWorldSize({ dist: 10, fovDeg: 45, viewH: 300 }), 'far markers grow in world size');
-  ok(m.markerState({ seen: false, active: false }) === 'unseen', 'state unseen');
-  ok(m.markerState({ seen: true, active: false }) === 'seen', 'state seen');
-  ok(m.markerState({ seen: false, active: true }) === 'unseen-active', 'state unseen-active');
-  ok(m.markerState({ seen: true, active: true }) === 'seen-active', 'state seen-active');
-  ok(m.markerScaleFor('seen') < m.markerScaleFor('unseen'), 'seen markers are smaller');
+  ok(m.saveMarkerMode(store, 'nope') === 'subtle' && mem['drr-markers'] === 'subtle', 'saving junk stores subtle');
+  ok(m.nextMode('subtle') === 'always' && m.nextMode('always') === 'contrast' && m.nextMode('contrast') === 'subtle' && m.nextMode('x') === 'always', 'mode cycle');
+  ok(m.elasticLevel(0) === 0 && m.elasticLevel(29.9) === 0 && m.elasticLevel(30) === 0, 'no elastic before 30 s');
+  ok(m.elasticLevel(m.IDLE_NUDGE_AT + m.IDLE_NUDGE_RAMP) === 1 && m.elasticLevel(200) === 1, 'elastic saturates at 1');
+  ok(m.elasticLevel(34) > 0 && m.elasticLevel(34) < m.elasticLevel(40), 'elastic ramps up');
+  for (let t = 0; t < 20; t += 0.37) {
+    const a0 = m.glowAlpha(t, 1.3, 0);
+    ok(a0 >= m.GLOW_LOW - 1e-9 && a0 <= m.GLOW_HIGH + 1e-9, `glow alpha ${a0} out of range`);
+    ok(m.glowAlpha(t, 1.3, 1) > a0 - 1e-9, 'elastic glow is not weaker');
+  }
+  ok(Math.abs(m.glowAlpha(0, 0, 0) - m.GLOW_LOW) < 1e-9 && Math.abs(m.glowAlpha(m.GLOW_PERIOD / 2, 0, 0) - m.GLOW_HIGH) < 1e-9, 'glow breathes between low and high');
+  ok(Math.abs(m.glowAlpha(0, 0, 0) - m.glowAlpha(m.GLOW_PERIOD, 0, 0)) < 1e-9, 'glow period is 4.6 s');
+  ok(m.glowAlpha(1, 0, 0, true) === m.glowAlpha(3, 2, 0, true) && m.glowAlpha(1, 0, 0, true) === m.GLOW_STATIC, 'reduced motion glow is static');
+  ok(m.glowAlpha(1, 0, 1, true) > m.GLOW_STATIC, 'reduced motion glow still nudges');
+  ok(m.GLOW_HIGH * (1 + m.GLOW_ELASTIC_GAIN) < 0.8, 'elastic glow stays gentle');
+  ok(m.nextTwinkleGap(0, 0) === 8 && m.nextTwinkleGap(0, 1) === 12, 'twinkle gap 8 to 12 s');
+  ok(m.nextTwinkleGap(1, 0.5) < m.nextTwinkleGap(0, 0.5) && m.nextTwinkleGap(1, 0) >= 4.8 - 1e-9, 'elastic twinkles come sooner');
+  ok(m.twinkleAlpha(-1) === 0 && m.twinkleAlpha(0) === 0 && m.twinkleAlpha(m.TWINKLE_SECONDS) === 0 && m.twinkleAlpha(m.TWINKLE_SECONDS / 2) === 1, 'twinkle fades in and out over 1.2 s');
+  {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const tw = m.createTwinkle(rnd(), rnd(), 0);
+    let starts = 0;
+    let lit = 0;
+    let gapMin = Infinity;
+    let gapMax = 0;
+    let lastStart = null;
+    for (let t = 0; t < 600; t += 0.05) {
+      const before = tw.t;
+      const a = m.stepTwinkle(tw, 0.05, 0, rnd);
+      if (tw.t < before) {
+        starts++;
+        if (lastStart !== null) {
+          gapMin = Math.min(gapMin, t - lastStart);
+          gapMax = Math.max(gapMax, t - lastStart);
+        }
+        lastStart = t;
+        ok(tw.corner >= 0 && tw.corner < 4, 'twinkle corner index');
+      }
+      if (a > 0) lit++;
+    }
+    ok(starts >= 45 && starts <= 75, `twinkle count ${starts} per 10 minutes`);
+    ok(gapMin >= 7.9 && gapMax <= 12.1, `twinkle gaps ${gapMin} to ${gapMax} outside 8 to 12 s`);
+    ok(lit * 0.05 / 600 < 0.2, 'a prop twinkles less than 20 percent of the time');
+  }
+  ok(m.revealAlpha(-1) === 0 && m.revealAlpha(m.REVEAL_SECONDS) === 0 && m.revealAlpha(1.5) === 1, 'reveal alpha shape');
+  ok(m.revealAlpha(0.05) > 0 && m.revealAlpha(0.05) < 1 && m.revealAlpha(2.9) > 0 && m.revealAlpha(2.9) < 1, 'reveal fades in and out');
+  ok(m.revealAlpha(0.05, true) === 1 && m.revealAlpha(2.95, true) === 1 && m.revealAlpha(3, true) === 0, 'reduced motion reveal is a step');
+  {
+    const fx = m.createFx();
+    ok(fx.mode === 'subtle' && m.fxLayerAlpha(fx) === 0, 'fresh state shows no layer');
+    ok(m.fxStep(fx, 29, true) === false && m.fxElastic(fx) === 0, 'quiet before 30 s');
+    m.fxStep(fx, 10, true);
+    ok(m.fxElastic(fx) > 0, 'nudge after 30 s');
+    ok(m.fxStep(fx, 30, false) === false && fx.idle === 39, 'time does not count while blocked');
+    let autos = 0;
+    for (let i = 0; i < 60; i++) autos += m.fxStep(fx, 1, true) ? 1 : 0;
+    ok(autos === 1 && fx.autoFired, 'auto reveal fires exactly once at 75 s');
+    ok(fx.reveal >= 0 || fx.idle > 75, 'auto reveal started');
+    m.fxPoke(fx);
+    ok(fx.idle === 0 && !fx.autoFired && m.fxElastic(fx) === 0, 'a tap resets the idle timer and re-arms the auto reveal');
+    m.fxReveal(fx);
+    ok(m.fxLayerAlpha(fx, true) === 1, 'manual reveal shows the layer');
+    m.fxStep(fx, 2.9, false);
+    ok(fx.reveal >= 0, 'reveal still running at 2.9 s');
+    m.fxStep(fx, 0.2, false);
+    ok(fx.reveal === -1 && m.fxLayerAlpha(fx) === 0, 'reveal ends after 3 s');
+    fx.mode = 'always';
+    ok(m.fxLayerAlpha(fx) === 1, 'always mode keeps the layer on');
+    fx.mode = 'contrast';
+    ok(m.fxLayerAlpha(fx) === 1, 'high contrast keeps the layer on');
+  }
+  for (const [w, h] of [[10, 10], [60, 80], [300, 200], [900, 700]]) {
+    const z = m.cueSizes(w, h);
+    ok(z.star >= m.STAR_MIN_PX && z.star <= m.STAR_MAX_PX, `star size ${z.star}`);
+    ok(z.ring >= m.RING_MIN_PX && z.ring <= m.RING_MAX_PX, `ring size ${z.ring}`);
+    ok(z.glow >= m.GLOW_MIN_PX && z.glow <= m.GLOW_MAX_PX, `glow size ${z.glow}`);
+    ok(z.ring >= 44, 'ring is a comfortable touch size');
+  }
+  ok(new Set([0, 1, 2, 3].map((i) => m.twinkleCorner(i).join())).size === 4 && m.twinkleCorner(-1).length === 2, 'four distinct twinkle corners');
   const ordered = m.orderTapList([
     { id: 'sofa', type: 'flavour' }, { id: 'door', type: 'door' }, { id: 'hideB', type: 'hide' }, { id: 'clue3', type: 'clue' },
     { id: 'board', type: 'board' }, { id: 'hideA', type: 'hide' }, { id: 'note', type: 'note' }, { id: 'clue1', type: 'clue' },
@@ -925,15 +1001,11 @@ const nearE = (a, b, e = 1e-6) => Math.abs(a - b) < e;
   ok(ordered === 'clue1,clue2,clue3,note,board,hideA,hideB,door,sofa,window', `tap list order wrong: ${ordered}`);
   ok(m.tapLabel({ label: 'fridge', seen: false }) === 'fridge', 'unseen label plain');
   ok(m.tapLabel({ label: 'fridge', seen: true }) === 'fridge, checked', 'seen label says checked');
-  const c = m.chipPosition(5, 5, 100, 28, 390, 844);
-  ok(c.x >= 58 && c.y >= 8, 'chip clamps inside the viewport top-left');
-  const c2 = m.chipPosition(400, 840, 100, 28, 390, 844);
-  ok(c2.x <= 332 && c2.y + 28 <= 836, 'chip clamps inside the viewport bottom-right');
-  console.log('markers: size clamp, states, list order, labels and chip placement');
+  console.log('markers: settings, glow and twinkle schedule, idle nudge, reveal, sizes, list order, labels');
 }
 
 {
-  const { ITEM_UI, ALL_FURS } = await import('../src/rat/outfits.js');
+  const { ITEM_UI, ALL_FURS, OUTFIT_SLOTS, SLOT_TABS, visibleSlotTabs } = await import('../src/rat/outfits.js');
   const sqlDir = path.join(root, 'supabase');
   const sqlIds = new Map();
   for (const f of fs.readdirSync(sqlDir).filter((n) => n.endsWith('.sql')).sort()) {
@@ -949,14 +1021,26 @@ const nearE = (a, b, e = 1e-6) => Math.abs(a - b) < e;
   for (const [id, it] of sqlIds) {
     if (!Object.hasOwn(ITEM_UI, id)) fail(`shop item ${id} (${it.file}) has no client renderer in ITEM_UI`);
     if (!id.startsWith(`${it.slot}_`)) fail(`shop item ${id} id does not start with its slot ${it.slot}`);
-    if (!['fur', 'hat', 'face', 'neck', 'back'].includes(it.slot)) fail(`shop item ${id} has unknown slot ${it.slot}`);
+    if (!OUTFIT_SLOTS.includes(it.slot)) fail(`shop item ${id} has unknown slot ${it.slot}`);
     if (it.slot === 'fur' ? !ALL_FURS[id] : typeof ITEM_UI[id].build !== 'function') fail(`shop item ${id} renderer is incomplete`);
     if (typeof ITEM_UI[id].icon !== 'string' && it.slot !== 'fur') fail(`shop item ${id} has no emoji icon`);
     if (it.price < 0 || (it.price === 0 && id !== 'fur_lilac')) fail(`shop item ${id} has a bad price ${it.price}`);
   }
   for (const id of Object.keys(ITEM_UI)) if (!sqlIds.has(id)) fail(`client renderer ${id} has no row in supabase/*.sql`);
   const total = [...sqlIds.values()].reduce((n, i) => n + i.price, 0);
-  if (total < 8000 || total > 10000) fail(`catalog total ${total} is outside 8000-10000`);
+  if (total < 12000 || total > 13500) fail(`catalog total ${total} is outside 12000-13500`);
+  const slotCounts = {};
+  for (const it of sqlIds.values()) slotCounts[it.slot] = (slotCounts[it.slot] || 0) + 1;
+  for (const sl of OUTFIT_SLOTS) if (!slotCounts[sl]) fail(`slot ${sl} has no shop items`);
+  if (slotCounts.feet !== 8 || slotCounts.jewelry !== 8) fail('expected 8 feet and 8 jewelry items');
+  if (SLOT_TABS.map((t) => t.id).join() !== OUTFIT_SLOTS.join()) fail('tab list and slot list differ');
+  if (SLOT_TABS.some((t) => !t.label || !t.icon)) fail('a slot tab has no label or icon');
+  const mk = (slot) => ({ id: `${slot}_x`, slot });
+  if (visibleSlotTabs([]).length || visibleSlotTabs(undefined).length) fail('empty catalog should show no tabs');
+  const oldTabs = visibleSlotTabs(['fur', 'hat', 'face', 'neck', 'back'].map(mk)).map((t) => t.id).join();
+  if (oldTabs !== 'fur,hat,face,neck,back') fail(`old server tabs wrong: ${oldTabs}`);
+  if (visibleSlotTabs(OUTFIT_SLOTS.map(mk)).length !== 7) fail('full catalog should show 7 tabs');
+  if (visibleSlotTabs(['hat', 'jewelry'].map(mk)).map((t) => t.id).join() !== 'hat,jewelry') fail('tabs should hide empty slots and keep order');
   const mockText = fs.readFileSync(path.join(root, 'tests', 'dev', 'mock-supabase.js'), 'utf8');
   const mockIds = new Map();
   for (const m of mockText.matchAll(/^\s*\[\s*'([a-z0-9_]+)'\s*,\s*'([a-z]+)'\s*,\s*'([^']*)'\s*,\s*(\d+)\s*,\s*(\d+)\s*\],?$/gm)) mockIds.set(m[1], { slot: m[2], name: m[3], price: Number(m[4]) });

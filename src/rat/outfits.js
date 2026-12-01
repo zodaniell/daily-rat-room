@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mat, mesh, rbox, sphere, cyl } from '../scene/builders.js';
-import { FURS } from './model.js';
+import { FURS, TAIL_CURVE, PAW_SPOTS } from './model.js';
 
 const holder = (x = 0, y = 0, z = 0) => {
   const g = new THREE.Group();
@@ -532,6 +532,227 @@ function buildJetpack() {
   return g;
 }
 
+const bootSole = () => mat(0x3a3550, { roughness: 0.7 });
+
+function footwear(fn) {
+  const g = holder();
+  PAW_SPOTS.forEach(([fx, fz]) => {
+    const h = holder(fx, 0, fz);
+    fn(h, fx < 0 ? -1 : 1);
+    g.add(h);
+  });
+  return g;
+}
+function bootBase(g, { color, sole = bootSole(), r = 0.145, h = 0.24, toe = 1.5, toeH = 0.62, lift = 0 }) {
+  const m = typeof color === 'object' ? color : mat(color, { roughness: 0.55 });
+  mesh(cyl(r + 0.012, r + 0.012, 0.045, 20), sole, 0, lift + 0.022, 0.03, g).scale.set(1, 1, toe);
+  mesh(sphere(r, 18, 12), m, 0, lift + 0.03 + r * toeH * 0.8, 0.05, g).scale.set(1, toeH, toe);
+  mesh(cyl(r * 0.94, r, h, 18), m, 0, lift + 0.045 + h / 2, -0.02, g);
+  return m;
+}
+function bootRim(g, y, color, r = 0.15, tube = 0.02) {
+  const t = mesh(new THREE.TorusGeometry(r, tube, 8, 22), color, 0, y, -0.02, g);
+  t.rotation.x = Math.PI / 2;
+  return t;
+}
+
+function buildRainBoots() {
+  return footwear((g) => {
+    bootBase(g, { color: 0xffd23f });
+    bootRim(g, 0.285, mat(0xffe98a));
+    mesh(sphere(0.03, 8, 6), mat(0xffffff), 0, 0.14, 0.14, g).scale.set(1.2, 0.6, 0.5);
+  });
+}
+function buildCowboyBoots() {
+  return footwear((g, s) => {
+    const brown = mat(0x9c5a32, { roughness: 0.6 });
+    const tan = mat(0xe8c58a);
+    bootBase(g, { color: brown, h: 0.3, toeH: 0.55, toe: 1.35 });
+    const tip = mesh(new THREE.ConeGeometry(0.1, 0.16, 14), brown, 0, 0.09, 0.28, g);
+    tip.rotation.x = Math.PI / 2;
+    tip.scale.set(1, 1, 0.7);
+    mesh(rbox(0.1, 0.08, 0.06, 0.02), mat(0x5b3320), 0, 0.045, -0.13, g);
+    bootRim(g, 0.34, tan, 0.15, 0.022);
+    mesh(sphere(0.04, 8, 6), tan, s * 0.13, 0.24, 0.0, g).scale.set(0.5, 1, 1);
+    mesh(sphere(0.03, 8, 6), tan, 0, 0.22, 0.12, g).scale.set(1.3, 0.8, 0.5);
+  });
+}
+function buildSneakers() {
+  return footwear((g) => {
+    const white = mat(0xffffff, { roughness: 0.7 });
+    const red = mat(0xe5484d);
+    bootBase(g, { color: white, sole: mat(0xf2ecff), h: 0.12, r: 0.14, toeH: 0.7, toe: 1.45 });
+    mesh(sphere(0.095, 12, 10), red, 0, 0.1, 0.17, g).scale.set(1.2, 0.8, 0.9);
+    bootRim(g, 0.17, red, 0.14, 0.022);
+    for (let i = 0; i < 3; i++) mesh(rbox(0.12, 0.02, 0.03, 0.008), mat(0xd9d4ea), 0, 0.17 - i * 0.012, 0.1 + i * 0.045, g).rotation.x = -0.5;
+    mesh(rbox(0.012, 0.06, 0.26, 0.005), red, 0.145, 0.1, 0.03, g);
+    mesh(rbox(0.012, 0.06, 0.26, 0.005), red, -0.145, 0.1, 0.03, g);
+  });
+}
+function buildSlippers() {
+  return footwear((g) => {
+    const pink = mat(0xffb3d4, { roughness: 1 });
+    const cream = mat(0xfff0f6, { roughness: 1 });
+    mesh(cyl(0.16, 0.16, 0.04, 18), cream, 0, 0.02, 0.04, g).scale.set(1, 1, 1.45);
+    mesh(sphere(0.16, 16, 12), pink, 0, 0.1, 0.04, g).scale.set(1, 0.85, 1.45);
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2;
+      mesh(sphere(0.055, 8, 6), cream, Math.sin(a) * 0.13, 0.17, -0.04 + Math.cos(a) * 0.13, g);
+    }
+    mesh(sphere(0.07, 8, 6), cream, 0, 0.24, -0.04, g);
+    mesh(sphere(0.05, 8, 6), mat(0xff6f94), 0, 0.19, 0.19, g);
+  });
+}
+function buildHikingBoots() {
+  return footwear((g) => {
+    const brown = mat(0x8a6038, { roughness: 0.75 });
+    const tan = mat(0xc99a5f, { roughness: 0.8 });
+    const red = mat(0xe5484d);
+    bootBase(g, { color: brown, sole: mat(0x4a4655), h: 0.22, toeH: 0.65, toe: 1.5 });
+    mesh(sphere(0.13, 12, 10), tan, 0, 0.1, 0.16, g).scale.set(1, 0.6, 0.9);
+    bootRim(g, 0.27, tan, 0.15, 0.028);
+    for (let i = 0; i < 4; i++) {
+      mesh(sphere(0.022, 6, 4), red, i % 2 ? 0.045 : -0.045, 0.14 + i * 0.045, 0.13 - i * 0.012, g);
+    }
+    for (let k = 0; k < 4; k++) {
+      mesh(rbox(0.08, 0.03, 0.05, 0.01), mat(0x2b2540), (k % 2 ? 1 : -1) * 0.07, 0.015, -0.1 + k * 0.1, g);
+    }
+  });
+}
+function buildMoonBoots() {
+  return footwear((g) => {
+    const silver = mat(0xdfe6f5, { metalness: 0.35, roughness: 0.35 });
+    const pink = mat(0xff7eb6);
+    bootBase(g, { color: silver, sole: mat(0x5b4bcf), r: 0.16, h: 0.24, toeH: 0.75, toe: 1.4 });
+    [0.12, 0.2].forEach((y) => bootRim(g, y, silver, 0.165, 0.035));
+    bootRim(g, 0.3, pink, 0.16, 0.03);
+    mesh(rbox(0.1, 0.05, 0.02, 0.01), pink, 0, 0.16, 0.15, g);
+    mesh(sphere(0.035, 8, 6), mat(0xffe066, { emissive: 0xc9a020, emissiveIntensity: 0.4 }), 0, 0.14, 0.17, g);
+  });
+}
+function buildSkates() {
+  return footwear((g) => {
+    const white = mat(0xffffff, { roughness: 0.55 });
+    const pink = mat(0xff7eb6);
+    const plate = mat(0x3a3550);
+    bootBase(g, { color: white, sole: pink, h: 0.2, r: 0.135, toeH: 0.6, toe: 1.35, lift: 0.07 });
+    bootRim(g, 0.31, pink, 0.135, 0.02);
+    mesh(rbox(0.1, 0.03, 0.34, 0.01), plate, 0, 0.065, 0.03, g);
+    [-0.1, 0.0, 0.1, 0.18].forEach((z) => [-1, 1].forEach((sx) => {
+      const w = mesh(cyl(0.04, 0.04, 0.035, 12), mat(0xffe066), sx * 0.062, 0.04, z, g);
+      w.rotation.z = Math.PI / 2;
+    }));
+    mesh(sphere(0.035, 8, 6), pink, 0, 0.1, 0.24, g);
+  });
+}
+function buildDuckWellies() {
+  return footwear((g, s) => {
+    const blue = mat(0x4aa8ff, { roughness: 0.5 });
+    const yellow = mat(0xffd23f);
+    bootBase(g, { color: blue, h: 0.22 });
+    bootRim(g, 0.27, mat(0xbfe3ff));
+    const duck = holder(s * 0.148, 0.17, 0.02);
+    duck.rotation.y = s * Math.PI / 2;
+    mesh(sphere(0.055, 10, 8), yellow, 0, 0, 0, duck).scale.set(1, 0.85, 1.2);
+    mesh(sphere(0.04, 10, 8), yellow, 0, 0.055, 0.04, duck);
+    const beak = mesh(new THREE.ConeGeometry(0.018, 0.04, 8), mat(0xff8a1f), 0, 0.05, 0.085, duck);
+    beak.rotation.x = Math.PI / 2;
+    mesh(sphere(0.008, 6, 4), mat(0x2b2540), 0.025, 0.07, 0.065, duck);
+    mesh(sphere(0.008, 6, 4), mat(0x2b2540), -0.025, 0.07, 0.065, duck);
+    g.add(duck);
+  });
+}
+
+const gold = () => mat(0xffd75e, { metalness: 0.55, roughness: 0.3 });
+function buildStuds(s) {
+  const g = holder(s * 0.17, -0.12, 0.08);
+  mesh(sphere(0.068, 12, 10), gold(), 0, 0, 0, g);
+  mesh(sphere(0.02, 6, 4), mat(0xffffff), -s * 0.02, 0.025, 0.05, g);
+  return g;
+}
+function buildHoops(s) {
+  const g = holder(s * 0.18, -0.17, 0.06);
+  const t = mesh(new THREE.TorusGeometry(0.125, 0.03, 10, 26), gold(), 0, -0.1, 0, g);
+  t.rotation.y = s * 0.2;
+  mesh(sphere(0.035, 8, 6), gold(), 0, 0.03, 0, g);
+  return g;
+}
+function buildGemClips(s) {
+  const g = holder(s * 0.21, -0.07, 0.07);
+  const clip = mesh(new THREE.TorusGeometry(0.08, 0.026, 8, 16), gold(), 0, 0, 0, g);
+  clip.rotation.x = 0.4;
+  const gem = mesh(new THREE.OctahedronGeometry(0.1, 0), mat(s > 0 ? 0xff4d8d : 0x4db8ff, { emissive: s > 0 ? 0x992050 : 0x1f6ea8, emissiveIntensity: 0.5, roughness: 0.2, metalness: 0.2 }), 0, 0.0, 0.03, g);
+  gem.scale.set(1, 1.25, 0.8);
+  mesh(sphere(0.014, 6, 4), mat(0xffffff), -0.02, 0.04, 0.085, g);
+  return g;
+}
+function buildTailRing() {
+  const g = holder();
+  const t = 0.38;
+  const p = TAIL_CURVE.getPoint(t);
+  const dir = TAIL_CURVE.getTangent(t).normalize();
+  const ringG = holder(p.x, p.y, p.z);
+  ringG.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+  mesh(new THREE.TorusGeometry(0.095, 0.04, 10, 22), gold(), 0, 0, 0, ringG);
+  mesh(sphere(0.055, 10, 8), mat(0xff4d8d, { emissive: 0x992050, emissiveIntensity: 0.5, roughness: 0.2 }), 0, 0.11, 0, ringG);
+  const p2 = TAIL_CURVE.getPoint(0.5);
+  const d2 = TAIL_CURVE.getTangent(0.5).normalize();
+  const r2 = holder(p2.x, p2.y, p2.z);
+  r2.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d2);
+  mesh(new THREE.TorusGeometry(0.085, 0.028, 8, 22), gold(), 0, 0, 0, r2);
+  g.add(ringG, r2);
+  return g;
+}
+function pawRing(fx, fz, y, build) {
+  const g = holder(fx, y, fz);
+  const inner = holder();
+  inner.scale.set(1, 1, 1.25);
+  g.add(inner);
+  build(inner);
+  return g;
+}
+function buildBangle() {
+  return pawRing(0.3, 0.55, 0.18, (g) => {
+    const t = mesh(new THREE.TorusGeometry(0.165, 0.038, 10, 28), gold(), 0, 0, 0, g);
+    t.rotation.x = Math.PI / 2;
+    mesh(sphere(0.055, 10, 8), mat(0x4db8ff, { emissive: 0x1f6ea8, emissiveIntensity: 0.5, roughness: 0.2 }), 0.165, 0, 0, g);
+  });
+}
+function buildFriendship() {
+  const cols = [0xff4d8d, 0xffe066, 0x4db8ff, 0x7be0a8, 0xa56bdc];
+  return pawRing(-0.3, 0.55, 0.18, (g) => {
+    for (let k = 0; k < 15; k++) {
+      const a = (k / 15) * Math.PI * 2;
+      mesh(sphere(0.042, 8, 6), mat(cols[k % cols.length]), Math.cos(a) * 0.165, 0, Math.sin(a) * 0.165, g);
+    }
+  });
+}
+function buildAnklet() {
+  return pawRing(0.36, -0.42, 0.2, (g) => {
+    const t = mesh(new THREE.TorusGeometry(0.165, 0.014, 8, 28), gold(), 0, 0, 0, g);
+    t.rotation.x = Math.PI / 2;
+    [0.2, 0.9, 1.6, 2.3, 3.0, 3.7, 4.4, 5.1, 5.8].forEach((a, i) => {
+      mesh(sphere(i % 3 === 0 ? 0.04 : 0.028, 8, 6), i % 3 === 0 ? mat(0xff4d8d) : gold(), Math.cos(a) * 0.165, i % 3 === 0 ? -0.03 : -0.015, Math.sin(a) * 0.165, g);
+    });
+  });
+}
+function buildChain() {
+  const g = holder(0, 0.45, 0.0);
+  const links = 40;
+  for (let k = 0; k < links; k++) {
+    const a = (k / links) * Math.PI * 2;
+    const l = mesh(new THREE.TorusGeometry(0.036, 0.011, 6, 12), gold(), Math.sin(a) * 0.575, 0, Math.cos(a) * 0.75, g);
+    l.rotation.y = -Math.atan2(Math.cos(a) * 0.75, -Math.sin(a) * 0.575) + (k % 2 ? Math.PI / 2 : 0);
+    l.scale.set(1.3, 1, 1);
+  }
+  const charm = holder(0, -0.1, 0.77);
+  mesh(cyl(0.075, 0.075, 0.025, 20), gold(), 0, 0, 0, charm).rotation.x = Math.PI / 2;
+  mesh(sphere(0.03, 8, 6), mat(0xff4d8d, { emissive: 0x992050, emissiveIntensity: 0.5 }), 0, 0, 0.02, charm);
+  mesh(new THREE.TorusGeometry(0.02, 0.008, 6, 10), gold(), 0, 0.085, 0, charm);
+  g.add(charm);
+  return g;
+}
+
 const EXTRA_FURS = {
   fur_mint: { color: 0xa6e3c4, belly: 0xeafaf2 },
   fur_berry: { color: 0xd4608f, belly: 0xf6cfe0 },
@@ -583,33 +804,79 @@ export const ITEM_UI = {
   back_angel: { icon: '😇', build: buildAngelWings, yaw: Math.PI - 0.6 },
   back_butterfly: { icon: '🦋', build: buildButterflyWings, yaw: Math.PI - 0.6 },
   back_jetpack: { icon: '🚀', build: buildJetpack, yaw: Math.PI - 0.6 },
+  feet_slippers: { icon: '🥿', build: buildSlippers, yaw: 0.5 },
+  feet_rain: { icon: '🌧️', build: buildRainBoots, yaw: 0.5 },
+  feet_sneakers: { icon: '👟', build: buildSneakers, yaw: 0.5 },
+  feet_wellies: { icon: '🦆', build: buildDuckWellies, yaw: 0.9 },
+  feet_hiking: { icon: '🥾', build: buildHikingBoots, yaw: 0.5 },
+  feet_cowboy: { icon: '👢', build: buildCowboyBoots, yaw: 0.5 },
+  feet_skates: { icon: '🛼', build: buildSkates, yaw: 0.5 },
+  feet_moon: { icon: '🌙', build: buildMoonBoots, yaw: 0.5 },
+  jewelry_stud: { icon: '✨', build: buildStuds, mount: 'ears', yaw: 0.45 },
+  jewelry_friendship: { icon: '🧵', build: buildFriendship, yaw: 0.3 },
+  jewelry_tailring: { icon: '💍', build: buildTailRing, mount: 'tail', yaw: 2.4 },
+  jewelry_hoops: { icon: '⭕', build: buildHoops, mount: 'ears', yaw: 0.45 },
+  jewelry_anklet: { icon: '🦶', build: buildAnklet, yaw: 2.4 },
+  jewelry_bracelet: { icon: '💛', build: buildBangle, yaw: 0.7 },
+  jewelry_chain: { icon: '⛓️', build: buildChain, yaw: 0.35 },
+  jewelry_gem: { icon: '💎', build: buildGemClips, mount: 'ears', yaw: 0.45 },
 };
 
 export function disposeGroup(group) {
   group.traverse((o) => o.geometry?.dispose());
 }
 
+export const OUTFIT_SLOTS = ['fur', 'hat', 'face', 'neck', 'back', 'feet', 'jewelry'];
+
+export const SLOT_TABS = [
+  { id: 'fur', label: 'Fur', icon: '🎨' },
+  { id: 'hat', label: 'Hats', icon: '🎩' },
+  { id: 'face', label: 'Face', icon: '👓' },
+  { id: 'neck', label: 'Neck', icon: '🎀' },
+  { id: 'back', label: 'Back', icon: '🦸' },
+  { id: 'feet', label: 'Boots', icon: '👢' },
+  { id: 'jewelry', label: 'Jewelry', icon: '💎' },
+];
+
+export function visibleSlotTabs(items) {
+  const have = new Set((items || []).map((i) => i?.slot));
+  return SLOT_TABS.filter((t) => have.has(t.id));
+}
+
+function mountGroups(model, slot, id) {
+  const ui = ITEM_UI[id];
+  if (ui.mount === 'ears') {
+    return model.ratParts.ears.map((e) => {
+      const g = ui.build(e.s);
+      e.ear.add(g);
+      return g;
+    });
+  }
+  const g = ui.build();
+  const parent = ui.mount === 'tail' ? model.ratParts.tail : slot === 'hat' || slot === 'face' ? model.ratParts.head : model.rat;
+  parent.add(g);
+  return [g];
+}
+
 export function applyOutfit(model, outfit = {}) {
   const furId = Object.hasOwn(ALL_FURS, outfit.fur) ? outfit.fur : 'fur_lilac';
   model.fur.color.setHex(ALL_FURS[furId].color);
   model.belly.color.setHex(ALL_FURS[furId].belly);
-  ['hat', 'face', 'neck', 'back'].forEach((slot) => {
+  OUTFIT_SLOTS.filter((slot) => slot !== 'fur').forEach((slot) => {
     const wanted = Object.hasOwn(ITEM_UI, outfit[slot]) && ITEM_UI[outfit[slot]].build && outfit[slot].startsWith(`${slot}_`) ? outfit[slot] : null;
     if ((model.acc[slot]?.id ?? null) === wanted) return;
     if (model.acc[slot]) {
-      model.acc[slot].group.removeFromParent();
-      disposeGroup(model.acc[slot].group);
+      model.acc[slot].groups.forEach((g) => {
+        g.removeFromParent();
+        disposeGroup(g);
+      });
       model.acc[slot] = null;
     }
     if (wanted) {
-      let group = null;
       try {
-        group = ITEM_UI[wanted].build();
+        const groups = mountGroups(model, slot, wanted);
+        model.acc[slot] = { id: wanted, group: groups[0], groups };
       } catch {}
-      if (group) {
-        (slot === 'hat' || slot === 'face' ? model.ratParts.head : model.rat).add(group);
-        model.acc[slot] = { id: wanted, group };
-      }
     }
   });
 }

@@ -23,6 +23,7 @@
   <div id="roomLabel">Room #1</div>
   <div id="timer" aria-live="off">0:00.0</div>
   <div class="hud-btns">
+    <button id="revealBtn" class="icon-btn" aria-label="Show tappable things" title="Show tappable things (T)">👁</button>
     <button id="hintBtn" class="icon-btn" aria-label="Use your daily hint (adds 30 seconds)">💡</button>
     <button id="pauseBtn" class="icon-btn" aria-label="Pause">⏸</button>
     <button id="muteBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
@@ -36,7 +37,6 @@
 <div id="inv" hidden aria-label="Inventory"></div>
 
 <ul id="tapList" class="sr-only" aria-label="Things to tap"></ul>
-<div id="tapLabel" aria-hidden="true" hidden></div>
 <div id="srLive" class="sr-only" role="status" aria-live="polite"></div>
 
 <div id="toast" role="status"></div>
@@ -164,9 +164,10 @@
     <h1>Daily Rat Room</h1>
     <p class="sub" id="startRoom">Room #1</p>
     <p class="flavor" id="startFlavor"></p>
-    <p class="how">You're locked in. Tap the glowing rings to find clues, crack the door code and escape. Your timer starts at your first tap.</p>
+    <p class="how">You're locked in. Tap the things that softly glow and twinkle to find clues, crack the door code and escape. Your timer starts at your first tap.</p>
     <button id="playBtn" class="btn" aria-describedby="startKeys">Play</button>
-    <p class="keys-hint" id="startKeys">Keyboard: Tab to move, Enter to tap.</p>
+    <p class="keys-hint" id="startKeys">Keyboard: Tab to move, Enter to tap, T to show tappable things.</p>
+    <button id="hintsLink" class="link hints-link" type="button">Tappable hints: Subtle</button>
     <p class="meta" id="startStreak"></p>
     <p class="meta tight" id="startUser" hidden></p>
     <div class="row">
@@ -202,6 +203,12 @@
     <h1>Paused</h1>
     <p class="how">The timer is stopped. Take a breath, little rat.</p>
     <button id="resumeBtn" class="btn">Resume</button>
+    <fieldset class="opts" id="markerOpts">
+      <legend>Tappable hints</legend>
+      <label><input type="radio" name="markerMode" value="subtle" checked><span>Subtle</span></label>
+      <label><input type="radio" name="markerMode" value="always"><span>Always show</span></label>
+      <label><input type="radio" name="markerMode" value="contrast"><span>High contrast</span></label>
+    </fieldset>
   </div>
 </section>
 

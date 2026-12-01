@@ -1,7 +1,7 @@
 import { KINDS, kindName } from '../puzzles/kinds/index.js';
 import { notebookRows } from '../puzzles/notebook.js';
 import { hoverRef, interactables } from '../scene/builders.js';
-import { orderTapList, tapLabel } from '../core/markers.js';
+import { orderTapList, tapLabel, fx, fxReveal, loadMarkerMode, saveMarkerMode, nextMode, normalizeMode, MODE_LABELS, REVEAL_KEY } from '../core/markers.js';
 
 let $, room, state, THEME;
 
@@ -96,14 +96,45 @@ export function refreshTapList() {
   });
 }
 
+export function tapsBlockedNow() {
+  return state.phase !== 'playing' || state.paused || TAP_BLOCKERS.some((id) => $(id) && !$(id).hidden);
+}
+
 export function syncTapList() {
   if (!tapListEl) return;
   const a = document.activeElement;
   hoverRef.focusId = a && a.dataset && a.dataset.id && tapListEl.contains(a) ? a.dataset.id : null;
-  const blocked = state.phase !== 'playing' || state.paused || TAP_BLOCKERS.some((id) => $(id) && !$(id).hidden);
+  const blocked = tapsBlockedNow();
   if (blocked === tapBlocked) return;
   tapBlocked = blocked;
   tapListEl.inert = blocked;
+  const eye = $('revealBtn');
+  if (eye) eye.inert = blocked;
+}
+
+export function initMarkerSettings({ storage }) {
+  const radios = [...document.querySelectorAll('input[name="markerMode"]')];
+  const link = $('hintsLink');
+  const apply = (mode, save) => {
+    fx.mode = normalizeMode(mode);
+    if (save) saveMarkerMode(storage, fx.mode);
+    document.body.dataset.markers = fx.mode;
+    radios.forEach((r) => (r.checked = r.value === fx.mode));
+    if (link) link.textContent = `Tappable hints: ${MODE_LABELS[fx.mode]}`;
+  };
+  apply(loadMarkerMode(storage), false);
+  radios.forEach((r) => r.addEventListener('change', () => r.checked && apply(r.value, true)));
+  link?.addEventListener('click', () => apply(nextMode(fx.mode), true));
+  const eye = $('revealBtn');
+  eye?.addEventListener('click', () => {
+    if (!tapsBlockedNow()) fxReveal(fx);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== REVEAL_KEY || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (!tapsBlockedNow()) fxReveal(fx);
+  });
 }
 export const hideClue = () => ($('clueCard').hidden = true);
 

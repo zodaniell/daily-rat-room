@@ -18,6 +18,7 @@ import { THEME_MODULES } from '../themes/index.js';
 import { walkBounds, standPoint, doorStandPoint, startWalk, cancelWalk } from '../rat/walk.js';
 import { emote } from '../rat/emote.js';
 import { refreshTapList } from '../ui/hud.js';
+import { fx, fxPoke } from '../core/markers.js';
 
 let $, room, THEME, keyStep, lanternSeq, lanternReverse, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
 let stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns;
@@ -38,6 +39,7 @@ function lookAt(worldPos) {
 export function onTap(id, point) {
   if (state.phase !== 'playing' || state.paused) return;
   ensureAudio();
+  fxPoke(fx);
   if (!$('patOverlay').hidden) {
     if (id === 'board' && !state.patPlaying) {
       state.patInput = [];

@@ -168,7 +168,7 @@ await db.query(`update public.profiles set coins = 500 where id = '${uid}'`);
 const callAs = async (u, sql, role = 'authenticated') => { await as(u, role); const r = await tryq(() => db.query(sql)); await root(); return r; };
 const fnRow = (r) => r.v?.rows?.[0]?.r;
 const cat = (await db.query(`select count(*)::int n, sum(case when price = 0 then 1 else 0 end)::int free from public.shop_items`)).rows[0];
-check('catalog has 42 items and exactly one free default', cat.n === 42 && cat.free === 1, JSON.stringify(cat));
+check('catalog has 58 items and exactly one free default', cat.n === 58 && cat.free === 1, JSON.stringify(cat));
 let q = await callAs(uid, `select public.buy_item('hat_party') r`);
 check('buying a hat works and charges the price', fnRow(q)?.coins === 420, JSON.stringify(q));
 q = await callAs(uid, `select public.buy_item('hat_party') r`);
@@ -189,7 +189,7 @@ q = await callAs(uid, `select public.equip_item('hat', 'hat_top') r`);
 check('cannot equip an item you do not own', /not owned/.test(q.err), q.err);
 q = await callAs(uid, `select public.equip_item('face', 'hat_party') r`);
 check('cannot put an item in the wrong slot', /wrong slot/.test(q.err), q.err);
-q = await callAs(uid, `select public.equip_item('feet', 'hat_party') r`);
+q = await callAs(uid, `select public.equip_item('ears', 'hat_party') r`);
 check('unknown slot rejected', /unknown slot/.test(q.err), q.err);
 q = await callAs(uid, `select public.equip_item('fur', 'fur_lilac') r`);
 check('free default fur can be equipped without owning', fnRow(q)?.fur === 'fur_lilac' && fnRow(q)?.hat === 'hat_party', JSON.stringify(q));
@@ -200,7 +200,7 @@ check('player sees their own inventory', q.v?.rows.map((r) => r.item_id).join() 
 q = await callAs(b, `select item_id from public.inventory`);
 check("other players cannot see someone else's inventory", q.v?.rows.length === 0, JSON.stringify(q.v?.rows));
 q = await callAs(b, `select count(*)::int n from public.shop_items`);
-check('any signed-in player can read the catalog', q.v?.rows[0].n === 42, JSON.stringify(q));
+check('any signed-in player can read the catalog', q.v?.rows[0].n === 58, JSON.stringify(q));
 q = await callAs(null, `select count(*)::int n from public.shop_items`, 'anon');
 check('signed-out users cannot read the catalog', !!q.err, 'readable');
 q = await callAs(null, `select public.buy_item('hat_party') r`, 'anon');
@@ -220,13 +220,13 @@ const crownPrice = (await db.query(`select price from public.shop_items where id
 check('player cannot change a price', (q.err || q.v?.affectedRows === 0) && crownPrice === 400, crownPrice);
 
 const catRows = (await db.query(`select id, slot, name, price, sort from public.shop_items order by sort`)).rows;
-const slots = ['fur', 'hat', 'face', 'neck', 'back'];
+const slots = ['fur', 'hat', 'face', 'neck', 'back', 'feet', 'jewelry'];
 check('every catalog row has an allowed slot, a name, and an id prefixed by its slot', catRows.every((i) => slots.includes(i.slot) && i.name.trim() && i.id.startsWith(i.slot + '_')), JSON.stringify(catRows.filter((i) => !slots.includes(i.slot))));
 check('every priced item costs more than zero and ids are unique', catRows.filter((i) => i.id !== 'fur_lilac').every((i) => i.price > 0) && new Set(catRows.map((i) => i.id)).size === catRows.length);
 const oldPrices = { fur_snow: 60, fur_cocoa: 60, fur_peach: 90, fur_midnight: 120, hat_party: 80, hat_chef: 120, hat_top: 150, hat_pirate: 200, hat_wizard: 220, hat_crown: 400, face_round: 100, face_sun: 150, face_monocle: 180, neck_bow: 90, neck_scarf: 130, back_cape: 220, back_pack: 160 };
 check('prices of the original items are unchanged', Object.entries(oldPrices).every(([id, p]) => catRows.find((i) => i.id === id)?.price === p));
 const total = catRows.reduce((n, i) => n + i.price, 0);
-check('whole catalog costs between 8000 and 10000 coins', total >= 8000 && total <= 10000, total);
+check('whole catalog costs between 12000 and 13500 coins', total >= 12000 && total <= 13500, total);
 check('cheap items exist for the first escapes', catRows.filter((i) => i.price > 0 && i.price <= 100).length >= 5);
 
 await root();
@@ -259,5 +259,74 @@ for (const [label, role, who] of [['player', 'authenticated', b], ['signed-out u
   q = await callAs(who, `delete from public.shop_items where id = 'hat_beanie'`, role);
   check(`${label} cannot delete catalog rows`, (q.err || q.v?.affectedRows === 0) && (await db.query(`select 1 from public.shop_items where id = 'hat_beanie'`)).rows.length === 1, q.err);
 }
+
+const slotCons = (await db.query(`select pg_get_constraintdef(c.oid) d from pg_constraint c where c.conrelid = 'public.shop_items'::regclass and c.contype = 'c' and pg_get_constraintdef(c.oid) like '%slot%'`)).rows;
+check('slot check exists once and lists exactly the 7 slots', slotCons.length === 1 && ['fur', 'hat', 'face', 'neck', 'back', 'feet', 'jewelry'].every((n) => slotCons[0].d.includes(`'${n}'`)) && (slotCons[0].d.match(/'[a-z]+'::text/g) || []).length === 7, JSON.stringify(slotCons));
+q = await tryq(() => db.query(`insert into public.shop_items (id, slot, name, price) values ('ring_x', 'finger', 'X', 1)`));
+check('catalog rejects an eighth slot', !!q.err, 'inserted');
+const newRows = catRows.filter((i) => i.slot === 'feet' || i.slot === 'jewelry');
+check('8 feet and 8 jewelry items, all valid and priced', newRows.filter((i) => i.slot === 'feet').length === 8 && newRows.filter((i) => i.slot === 'jewelry').length === 8 && newRows.every((i) => i.id.startsWith(i.slot + '_') && i.name.trim() && i.price >= 60 && i.price <= 800 && Number.isInteger(i.sort)), JSON.stringify(newRows.filter((i) => i.price < 60)));
+const newTotal = newRows.reduce((n, i) => n + i.price, 0);
+check('new items add between 2300 and 3800 coins', newTotal >= 2300 && newTotal <= 3800, newTotal);
+const preCount = (await db.query(`select count(*)::int n from public.shop_items`)).rows[0].n;
+const migration011 = migrations.find((m) => m.name === '011');
+if (migration011) {
+  await db.exec(migration011.sql);
+  const postCount = (await db.query(`select count(*)::int n from public.shop_items`)).rows[0].n;
+  check('rerunning 011 is idempotent', postCount === preCount, `${preCount} -> ${postCount}`);
+}
+await root();
+await db.query(`update public.profiles set coins = 2000 where id = '${b}'`);
+await db.query(`delete from public.inventory where user_id = '${b}'`);
+await db.query(`update public.profiles set outfit = '{}'::jsonb where id = '${b}'`);
+q = await callAs(b, `select public.buy_item('feet_moon') r`);
+check('buying boots charges the price', fnRow(q)?.coins === 1400 && fnRow(q)?.item === 'feet_moon', JSON.stringify(q));
+q = await callAs(b, `select public.buy_item('jewelry_gem') r`);
+check('buying jewelry charges the price', fnRow(q)?.coins === 900 && fnRow(q)?.item === 'jewelry_gem', JSON.stringify(q));
+q = await callAs(b, `select public.buy_item('feet_moon') r`);
+check('cannot buy boots twice', /already owned/.test(q.err), q.err);
+q = await callAs(b, `select public.equip_item('feet', 'feet_moon') r`);
+check('equip accepts owned boots', fnRow(q)?.feet === 'feet_moon', JSON.stringify(q));
+q = await callAs(b, `select public.equip_item('jewelry', 'jewelry_gem') r`);
+check('equip accepts owned jewelry and keeps boots', fnRow(q)?.jewelry === 'jewelry_gem' && fnRow(q)?.feet === 'feet_moon', JSON.stringify(q));
+q = await callAs(b, `select public.equip_item('jewelry', 'jewelry_chain') r`);
+check('equip rejects unowned jewelry', /not owned/.test(q.err), q.err);
+q = await callAs(b, `select public.equip_item('feet', 'jewelry_gem') r`);
+check('equip rejects jewelry in the feet slot', /wrong slot/.test(q.err), q.err);
+q = await callAs(b, `select public.equip_item('jewelry', 'feet_moon') r`);
+check('equip rejects boots in the jewelry slot', /wrong slot/.test(q.err), q.err);
+q = await callAs(b, `select public.equip_item('ears', 'jewelry_gem') r`);
+check('equip rejects an unknown slot', /unknown slot/.test(q.err), q.err);
+q = await callAs(b, `select public.equip_item('jewelry', 'jewelry_nope') r`);
+check('equip rejects an unknown jewelry id', /unknown item/.test(q.err), q.err);
+q = await callAs(b, `select public.equip_item('jewelry', null) r`);
+check('taking jewelry off keeps the boots on', fnRow(q)?.jewelry === undefined && fnRow(q)?.feet === 'feet_moon', JSON.stringify(q));
+q = await callAs(b, `select public.equip_item('jewelry', 'jewelry_gem') r`);
+q = await callAs(b, `select public.buy_item('jewelry_hoops') r`);
+q = await callAs(b, `select public.equip_item('jewelry', 'jewelry_hoops') r`);
+check('only one jewelry item at a time', fnRow(q)?.jewelry === 'jewelry_hoops' && Object.values(fnRow(q)).filter((v) => String(v).startsWith('jewelry_')).length === 1, JSON.stringify(q));
+await db.query(`update public.profiles set coins = 5 where id = '${b}'`);
+q = await callAs(b, `select public.buy_item('feet_slippers') r`);
+check('too few coins cannot buy boots and coins stay', /not enough coins/.test(q.err) && (await db.query(`select coins from public.profiles where id = '${b}'`)).rows[0].coins === 5, q.err);
+for (const id of ['feet_moon', 'jewelry_gem']) {
+  q = await callAs(null, `select public.buy_item('${id}') r`, 'anon');
+  check(`signed-out cannot buy ${id}`, !!q.err, 'allowed');
+}
+q = await callAs(null, `select public.equip_item('feet', 'feet_moon') r`, 'anon');
+check('signed-out cannot equip boots', !!q.err, 'allowed');
+q = await callAs(null, `select public.equip_item('jewelry', 'jewelry_gem') r`, 'anon');
+check('signed-out cannot equip jewelry', !!q.err, 'allowed');
+for (const [label, role, who] of [['player', 'authenticated', b], ['signed-out user', 'anon', null]]) {
+  q = await callAs(who, `insert into public.shop_items (id, slot, name, price) values ('feet_free', 'feet', 'Free', 0)`, role);
+  check(`${label} cannot insert boots`, !!q.err, 'inserted');
+  q = await callAs(who, `update public.shop_items set price = 1 where id = 'jewelry_gem'`, role);
+  check(`${label} cannot reprice jewelry`, (q.err || q.v?.affectedRows === 0) && (await db.query(`select price from public.shop_items where id = 'jewelry_gem'`)).rows[0].price === 500, q.err);
+  q = await callAs(who, `update public.shop_items set slot = 'hat' where id = 'feet_moon'`, role);
+  check(`${label} cannot move an item to another slot`, (q.err || q.v?.affectedRows === 0) && (await db.query(`select slot from public.shop_items where id = 'feet_moon'`)).rows[0].slot === 'feet', q.err);
+  q = await callAs(who, `delete from public.shop_items where id = 'feet_moon'`, role);
+  check(`${label} cannot delete boots`, (q.err || q.v?.affectedRows === 0) && (await db.query(`select 1 from public.shop_items where id = 'feet_moon'`)).rows.length === 1, q.err);
+}
+q = await callAs(b, `update public.profiles set outfit = '{"feet":"feet_moon"}'::jsonb where id = '${b}'`);
+check('player cannot write the feet slot directly', (await db.query(`select outfit->>'feet' f from public.profiles where id = '${b}'`)).rows[0].f === 'feet_moon' && (q.err || q.v?.affectedRows === 0), JSON.stringify(q).slice(0, 200));
 return results;
 }
