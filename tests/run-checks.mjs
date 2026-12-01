@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { computeRooms, computeMelodies } from './golden/compute.mjs';
 import { generateRoom, isSolvable } from '../src/core/generation.js';
 import { difficultyFor, mulberry32, xmur3 } from '../src/core/seed.js';
-import { register } from 'node:module';
+import { registerThreeStub } from './golden/stub-three.mjs';
 import { buildMelody } from '../src/audio/music.js';
 import { validateTheme } from '../src/themes/contract.js';
 import { themeForDate, dayNumber } from '../src/themes/pick.js';
@@ -35,22 +35,7 @@ for (const f of files) {
 }
 console.log(`syntax ok: ${files.length} files`);
 
-const threeNames = new Set(['Object3D']);
-for (const f of files.filter((f) => f.includes(`${path.sep}src${path.sep}`))) {
-  for (const m of fs.readFileSync(f, 'utf8').matchAll(/THREE\.([A-Za-z0-9_]+)/g)) threeNames.add(m[1]);
-}
-const stubSource = [...threeNames].map((n) => `export class ${n} { constructor() {} }`).join('\n') + '\nexport class RoundedBoxGeometry { constructor() {} }\n';
-const hooks = `
-export async function resolve(specifier, context, next) {
-  if (specifier === 'three' || specifier.startsWith('three/')) return { url: 'three-stub:' + specifier, shortCircuit: true };
-  return next(specifier, context);
-}
-export async function load(url, context, next) {
-  if (url.startsWith('three-stub:')) return { format: 'module', source: ${JSON.stringify(stubSource)}, shortCircuit: true };
-  return next(url, context);
-}
-`;
-register(`data:text/javascript,${encodeURIComponent(hooks)}`);
+registerThreeStub(files.filter((f) => f.includes(`${path.sep}src${path.sep}`)));
 
 const golden = (name) => JSON.parse(fs.readFileSync(path.join(root, 'tests/golden', name), 'utf8'));
 
