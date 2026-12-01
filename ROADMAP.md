@@ -42,7 +42,7 @@ Every room has three locks (`room.steps`), drawn from seven kinds in `src/puzzle
 How it fits together:
 - Deduction statements are generated so that each has exactly one valid answer set and every statement is necessary. Brute-force uniqueness checks run in `tests/run-checks.mjs` over hundreds of dates.
 - `src/core/generation.js` picks the kinds, builds `room.steps` and `room.clueMap` (which clue prop shows which statement of which step), and retries until the room is valid.
-- Weekday tiers: Monday and Tuesday easy, Wednesday and Thursday medium, Friday to Sunday hard. Easy days have at most 1 clue-fed lock, harder days at most 2.
+- Weekday tiers: Monday to Wednesday easy, Thursday to Saturday medium, Sunday hard (it was Monday and Tuesday easy, Wednesday and Thursday medium, Friday to Sunday hard). Easy days have at most 1 clue-fed lock, harder days at most 2.
 - Per-theme weights: `THEME.puzzle.weights` biases which kinds a theme draws. A novelty rule requires at least one non-classic kind (dial, wire, sort or switch) in each room.
 - Notebook strip (`src/puzzles/notebook.js`): a strip that lists the locks, their colours and which clues you found, and points to the next target.
 - Hints: the hint arrow points at the next thing to tap for whichever lock you are on, whatever its kind (`nextTarget` in `src/puzzles/notebook.js`).
