@@ -89,6 +89,9 @@ html, body {
   transition: transform 0.2s;
 }
 .chip.found { color: var(--bg); background: var(--yellow); transform: scale(1.06); }
+#notes { flex-direction: column; align-items: center; gap: 4px; }
+.chip.stmt { font-size: 12px; line-height: 1.25; padding: 4px 10px; max-width: min(94vw, 440px); text-align: center; }
+.chip.stmt.found { transform: none; }
 .step {
   background: var(--panel);
   font-size: 15px;

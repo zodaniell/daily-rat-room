@@ -1,4 +1,5 @@
-import { state, isSolved, currentStep } from '../game/state.js';
+import { state, isSolved, currentStep, currentStepData } from '../game/state.js';
+import { KINDS } from './kinds/index.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
 
 let $, room, toast, completeStep;
@@ -42,7 +43,7 @@ export function closePad() {
   $('padOverlay').hidden = true;
 }
 export function padKey(k) {
-  if (currentStep() !== 'code' || isSolved()) return;
+  if (currentStep() !== 'deduce' || isSolved()) return;
   ensureAudio();
   if (k === 'del') {
     state.entered.pop();
@@ -61,7 +62,7 @@ function submitCode() {
     toast('Three digits, please!');
     return;
   }
-  if (state.entered.every((d, i) => d === room.code[i])) {
+  if (KINDS.deduce.isAnswer(currentStepData(), state.entered)) {
     closePad();
     completeStep();
   } else {

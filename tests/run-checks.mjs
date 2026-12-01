@@ -10,6 +10,11 @@ import { buildMelody } from '../src/audio/music.js';
 import { validateTheme } from '../src/themes/contract.js';
 import { themeForDate, dayNumber } from '../src/themes/pick.js';
 import { layoutCamera } from '../src/scene/camera.js';
+import { KINDS } from '../src/puzzles/kinds/index.js';
+import { renderStatement, propText } from '../src/puzzles/statements.js';
+import { THEMES } from '../src/themes/data.js';
+import { subRng } from '../src/core/seed.js';
+import { clueCap } from '../src/core/generation.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = (msg) => {
@@ -53,6 +58,109 @@ rooms.forEach((r) => {
   if (!isSolvable(r.room)) fail(`room not solvable for ${r.date}`);
 });
 console.log(`all ${rooms.length} rooms solvable`);
+
+const ALL_THEMES = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy'];
+const DATE_COUNT = 420;
+const dateAt = (i) => {
+  const d = new Date(Date.UTC(2026, 0, 1 + i));
+  return { key: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`, day: d.getUTCDay() };
+};
+const kindCount = {};
+const themeKind = {};
+const weekdayKind = {};
+const fedHist = {};
+const tierHist = {};
+const deduceMix = {};
+let stepTotal = 0;
+let demoted = 0;
+let longestStmt = 0;
+let longestProp = 0;
+let longestKey = 0;
+for (let i = 0; i < DATE_COUNT; i++) {
+  const { key, day } = dateAt(i);
+  const difficulty = difficultyFor(day);
+  const room = generateRoom(key, difficulty, ALL_THEMES);
+  if (JSON.stringify(room) !== JSON.stringify(generateRoom(key, difficulty, ALL_THEMES))) fail(`generateRoom not deterministic for ${key}`);
+  if (!isSolvable(room)) fail(`room not solvable for ${key}`);
+  if (room.v !== 2 || JSON.stringify(room.order) !== JSON.stringify(room.steps.map((s) => s.kind))) fail(`room shape wrong for ${key}`);
+  const theme = THEMES[room.theme];
+  let fed = 0;
+  room.steps.forEach((step, si) => {
+    const kind = KINDS[step.kind];
+    if (!kind.enabled) fail(`disabled kind ${step.kind} drawn on ${key}`);
+    if (kind.solutions(step).length !== 1) fail(`${step.kind} on ${key} has ${kind.solutions(step).length} solutions`);
+    for (let j = 0; j < kind.stmtCount(step); j++) {
+      if (kind.solutions(step, j).length < 2) fail(`statement ${j} of ${step.kind} on ${key} is not necessary`);
+      const text = renderStatement(step, j, room.theme);
+      if (!text || text.length > 90) fail(`statement too long or empty (${text.length}) for ${step.kind} on ${key} in ${room.theme}: ${text}`);
+      if (step.kind === 'key') longestKey = Math.max(longestKey, text.length);
+      else longestStmt = Math.max(longestStmt, text.length);
+    }
+    if (step.kind === 'deduce') {
+      const eqs = step.stmts.filter((t) => t.k === 'eq').length;
+      if (eqs > 1 || (step.tier === 2 && eqs > 0) || (step.tier === 0 && step.stmts.some((t) => ['absd', 'mul', 'prod', 'max', 'min', 'alldiff'].includes(t.k)))) fail(`deduce tier rules broken on ${key}`);
+      for (const t of step.stmts) deduceMix[`${step.tier}:${t.k}`] = (deduceMix[`${step.tier}:${t.k}`] ?? 0) + 1;
+    }
+    if (kind.fed === 'clue') fed++;
+    stepTotal++;
+    if (step.tier < difficulty) demoted++;
+    tierHist[step.tier] = (tierHist[step.tier] ?? 0) + 1;
+    kindCount[step.kind] = (kindCount[step.kind] ?? 0) + 1;
+    (themeKind[room.theme] ??= {})[step.kind] = (themeKind[room.theme][step.kind] ?? 0) + 1;
+    (weekdayKind[day] ??= {})[step.kind] = (weekdayKind[day][step.kind] ?? 0) + 1;
+    void si;
+  });
+  if (fed < 1 || fed > clueCap(difficulty)) fail(`clue-fed count ${fed} out of range on ${key}`);
+  fedHist[fed] = (fedHist[fed] ?? 0) + 1;
+  for (const id of ['clue1', 'clue2', 'clue3']) {
+    const text = propText(room, id, room.theme);
+    longestProp = Math.max(longestProp, text.length);
+    if (text.length > 190) fail(`clue card too long (${text.length}) for ${id} on ${key} in ${room.theme}`);
+  }
+  if (!theme) fail(`unknown theme on ${key}`);
+}
+console.log(`generated ${DATE_COUNT} consecutive dates across ${ALL_THEMES.length} themes: all solvable, unique, every statement necessary, deterministic`);
+console.log(`longest statement ${longestStmt}, longest key note ${longestKey}, longest clue card ${longestProp}`);
+const demotionRate = demoted / stepTotal;
+if (demotionRate >= 0.02) fail(`tier demotion rate ${(demotionRate * 100).toFixed(2)}% is not under 2%`);
+const pct = (n) => `${((n / DATE_COUNT) * 100).toFixed(1)}%`;
+console.log(`kind distribution (share of rooms): ${Object.keys(KINDS).filter((k) => KINDS[k].enabled).map((k) => `${k} ${pct(kindCount[k] ?? 0)}`).join(', ')}`);
+console.log(`tier use: ${JSON.stringify(tierHist)}, demotion rate ${(demotionRate * 100).toFixed(2)}%, clue-fed count histogram ${JSON.stringify(fedHist)}`);
+console.log(`deduce statement mix (tier:kind): ${JSON.stringify(deduceMix)}`);
+for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}`);
+const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
+if (enabledIds.length > 3) {
+  for (const k of enabledIds) {
+    if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
+    if (kindCount[k] / DATE_COUNT > 0.55) fail(`kind ${k} appears in over 55% of rooms`);
+  }
+}
+for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kindCount[k]) fail(`disabled kind ${k} was drawn`);
+
+const filtered = generateRoom('2026-06-02', 0, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] });
+if (!isSolvable(filtered)) fail('generateRoom with a kinds filter is not solvable');
+let threw = false;
+try {
+  generateRoom('2026-06-02', 0, ALL_THEMES, { kinds: ['deduce', 'lantern'] });
+} catch {
+  threw = true;
+}
+if (!threw) fail('generateRoom with fewer than three enabled kinds should throw');
+const a = subRng('k', 0, 'step0')();
+if (a !== subRng('k', 0, 'step0')() || a === subRng('k', 0, 'step1')() || a === subRng('k', 1, 'step0')()) fail('subRng is not deterministic and label-sensitive');
+const base = generateRoom('2026-03-04', 2, ALL_THEMES);
+const mixedOrder = base.steps.findIndex((s) => s.kind === 'lantern');
+const again = generateRoom('2026-03-04', 2, ALL_THEMES);
+if (JSON.stringify(base.steps[mixedOrder]) !== JSON.stringify(again.steps[mixedOrder])) fail('sub-rng streams are not independent');
+const broken = structuredClone(base);
+const deduceStep = broken.steps.find((s) => s.kind === 'deduce');
+deduceStep.stmts.pop();
+if (isSolvable(broken)) fail('isSolvable accepted a deduce step with a missing statement');
+const dup = structuredClone(base);
+const dd = dup.steps.find((s) => s.kind === 'deduce');
+dd.stmts[2] = { ...dd.stmts[0] };
+if (isSolvable(dup)) fail('isSolvable accepted a deduce step with a redundant statement');
+console.log('sub-rng, kind filter and isSolvable negative cases ok');
 
 const addDaysEarly = (n) => {
   const d = new Date(Date.UTC(2026, 0, 1 + n));

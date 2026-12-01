@@ -1,4 +1,5 @@
 import { state, currentStep } from '../game/state.js';
+import { stepOfKind } from '../core/generation.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
 
 export const PATTERN_COLORS = [0xff6b6b, 0x6bb6ff, 0x6be08a, 0xffd75e];
@@ -6,10 +7,11 @@ const PATTERN_CSS = ['#ff6b6b', '#6bb6ff', '#6be08a', '#ffd75e'];
 export const PATTERN_GLYPHS = ['●', '■', '▲', '★'];
 export const LANTERN_IDLE = 0.32;
 
-let $, room, lanterns, hideClue, completeStep, words;
+let $, room, seq, lanterns, hideClue, completeStep, words;
 
 export function initPattern(d) {
   ({ $, room, lanterns, hideClue, completeStep } = d);
+  seq = stepOfKind(room, 'lantern').seq;
   words = d.words || {};
   if (words.patternTitle) $('patOverlay').querySelector('h2').textContent = words.patternTitle;
   if (words.patternWatch) $('patStatus').textContent = words.patternWatch;
@@ -30,7 +32,7 @@ export function buildPatternUi() {
     patButtons.push(b);
   });
   const dots = $('patDots');
-  room.pattern.forEach(() => dots.appendChild(document.createElement('i')));
+  seq.forEach(() => dots.appendChild(document.createElement('i')));
   $('patReplay').addEventListener('click', () => {
     if (!state.patPlaying) {
       ensureAudio();
@@ -62,7 +64,7 @@ export function playSequence(onDone) {
   state.patPlaying = true;
   $('patStatus').textContent = words.patternWatch ?? 'Watch the lantern board...';
   patButtons.forEach((b) => (b.disabled = true));
-  room.pattern.forEach((s, k) => {
+  seq.forEach((s, k) => {
     flashTimers.push(setTimeout(() => flashLantern(s), 600 + k * 680));
   });
   flashTimers.push(
@@ -71,7 +73,7 @@ export function playSequence(onDone) {
       patButtons.forEach((b) => (b.disabled = false));
       $('patStatus').textContent = 'Your turn! Repeat it.';
       onDone?.();
-    }, 600 + room.pattern.length * 680)
+    }, 600 + seq.length * 680)
   );
 }
 export function openPattern() {
@@ -91,14 +93,14 @@ export function closePattern() {
   lanterns.forEach((l) => (l.mat.emissiveIntensity = LANTERN_IDLE));
 }
 export function patPress(i) {
-  if (state.patPlaying || currentStep() !== 'pattern') return;
+  if (state.patPlaying || currentStep() !== 'lantern') return;
   ensureAudio();
   flashLantern(i, 250, true);
-  const expected = room.pattern[state.patInput.length];
+  const expected = seq[state.patInput.length];
   if (i === expected) {
     state.patInput.push(i);
     renderPatDots();
-    if (state.patInput.length === room.pattern.length) {
+    if (state.patInput.length === seq.length) {
       $('patStatus').textContent = words.patternWin ?? 'The lanterns hum happily!';
       clearFlashTimers();
       flashTimers.push(

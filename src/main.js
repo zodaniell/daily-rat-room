@@ -21,7 +21,7 @@ import { initCode, buildPad } from './puzzles/code.js';
 import { initPattern, buildPatternUi } from './puzzles/pattern.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
-import { generateRoom, isSolvable, STEP_META } from './core/generation.js';
+import { generateRoom, isSolvable } from './core/generation.js';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,8 +42,7 @@ const THEME = THEMES[room.theme];
 const THEME_MODULE = THEME_MODULES[room.theme];
 initState(room, THEME_MODULE.layout.ratStart.rotation ?? 0);
 initRegistry(THEME);
-if (THEME.words?.patternName) STEP_META.pattern.name = THEME.words.patternName;
-initHud({ $, room, state });
+initHud({ $, room, state, THEME });
 let lightMats;
 let lanterns;
 let doorPivot;

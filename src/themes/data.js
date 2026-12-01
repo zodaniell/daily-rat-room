@@ -28,10 +28,11 @@ export const THEMES = {
     emoji: '🧀',
     moon: 'A big round moon. Freedom is out there somewhere.',
     flavor: 'The kitchen is quiet. Too quiet.',
+    lex: { digit: 'digit', digits: 'digits' },
     clues: {
-      clue1: { label: 'fridge', text: (w, n, d) => `A sticky note on the fridge says: "The ${w} digit is ${d}."` },
-      clue2: { label: 'cheese wheel', text: (w, n, d) => `Tiny teeth marks in the cheese spell out: "${w} digit = ${d}".` },
-      clue3: { label: 'poster', text: (w, n, d) => `Scribbled behind the poster: "Number ${n} is ${d}. Shh."` },
+      clue1: { label: 'fridge', frame: (l) => `A sticky note on the fridge says: "${l}"` },
+      clue2: { label: 'cheese wheel', frame: (l) => `Tiny teeth marks in the cheese spell out: "${l}"` },
+      clue3: { label: 'poster', frame: (l) => `Scribbled behind the poster: "${l} Shh."` },
     },
     hides: {
       hideA: {
@@ -72,10 +73,11 @@ export const THEMES = {
     emoji: '🧪',
     moon: 'The moon looks like a giant wheel of cheese. Science!',
     flavor: 'Something in here hums. Probably fine.',
+    lex: { digit: 'digit', digits: 'digits' },
     clues: {
-      clue1: { label: 'lab computer', text: (w, n, d) => `The lab computer blinks: "Digit ${n}: ${d}."` },
-      clue2: { label: 'beakers', text: (w, n, d) => `A beaker label reads: "${w} digit - ${d}".` },
-      clue3: { label: 'chalkboard', text: (w, n, d) => `Chalked on the board: "${n}) ${d}".` },
+      clue1: { label: 'lab computer', frame: (l) => `The lab computer blinks: "${l}"` },
+      clue2: { label: 'beakers', frame: (l) => `A beaker label reads: "${l}"` },
+      clue3: { label: 'chalkboard', frame: (l) => `Chalked on the board: "${l}"` },
     },
     hides: {
       hideA: {
@@ -116,10 +118,11 @@ export const THEMES = {
     emoji: '🎃',
     moon: 'A pale moon. Something waves back from the glass.',
     flavor: 'The pantry creaks. Spooky, but cute.',
+    lex: { digit: 'spooky digit', digits: 'spooky digits' },
     clues: {
-      clue1: { label: 'tall shelf', text: (w, n, d) => `A jar label on the shelf says: "The ${w} digit is ${d}."` },
-      clue2: { label: 'ghost jar', text: (w, n, d) => `The candle flickers and spells: "${w} = ${d}".` },
-      clue3: { label: 'portrait', text: (w, n, d) => `The portrait whispers: "Number ${n} is ${d}..."` },
+      clue1: { label: 'tall shelf', frame: (l) => `A jar label on the shelf says: "${l}"` },
+      clue2: { label: 'ghost jar', frame: (l) => `The candle flickers and spells: "${l}"` },
+      clue3: { label: 'portrait', frame: (l) => `The portrait whispers: "${l}"` },
     },
     hides: {
       hideA: {
@@ -160,10 +163,11 @@ export const THEMES = {
     emoji: '🏴‍☠️',
     moon: 'Moonlight on the waves. The sea wants you home by dawn.',
     flavor: 'The cabin sways. Yo ho ho, little rat.',
+    lex: { digit: 'number', digits: 'numbers' },
     clues: {
-      clue1: { label: 'barrels', text: (w, n, d) => `Carved into a barrel: "${w} digit: ${d}".` },
-      clue2: { label: 'treasure chest', text: (w, n, d) => `Scratched on the chest: "Digit ${n} is ${d}".` },
-      clue3: { label: 'treasure map', text: (w, n, d) => `In the map margin: "X marks digit ${n}: ${d}".` },
+      clue1: { label: 'barrels', frame: (l) => `Carved into a barrel: "${l}"` },
+      clue2: { label: 'treasure chest', frame: (l) => `Scratched on the chest: "${l}"` },
+      clue3: { label: 'treasure map', frame: (l) => `In the map margin: "${l}"` },
     },
     hides: {
       hideA: {
@@ -220,10 +224,11 @@ export const THEMES = {
       sofa: 'The break room sofa. Eleven quarterly reviews were cried on this cushion.',
       server: 'The server rack blinks like it knows something. It is mostly cat videos.',
     },
+    lex: { digit: 'digit', digits: 'digits' },
     clues: {
-      clue1: { label: 'hot lead card', text: (w, n, d) => `The hot lead card says: "The ${w} digit is ${d}. Please follow up (again)."` },
-      clue2: { label: 'demo card', text: (w, n, d) => `Scribbled on the demo card: "${w} digit = ${d}. Warm lead! Reply-all!"` },
-      clue3: { label: 'closed won card', text: (w, n, d) => `The shiniest card on the board: "Number ${n} is ${d}. Closed won. Cha-ching time!"` },
+      clue1: { label: 'hot lead card', frame: (l) => `The hot lead card says: "${l} Please follow up (again)."` },
+      clue2: { label: 'demo card', frame: (l) => `Scribbled on the demo card: "${l} Warm lead! Reply-all!"` },
+      clue3: { label: 'closed won card', frame: (l) => `The shiniest card on the board: "${l} Closed won. Cha-ching time!"` },
     },
     hides: {
       hideA: {
@@ -288,10 +293,11 @@ export const THEMES = {
       mug: 'A mug of cold coffee, floating. The coffee has formed a little moon.',
       orb: 'An orange, mid-orbit. It has been circling the cheese for hours.',
     },
+    lex: { digit: 'digit', digits: 'digits' },
     clues: {
-      clue1: { label: 'datapad', text: (w, n, d) => `The datapad drifts by: "The ${w} digit is ${d}. Please do not lick the screen."` },
-      clue2: { label: 'floating cheese', text: (w, n, d) => `The floating cheese tag says: "${w} digit = ${d}. Cheese is not a navigation aid."` },
-      clue3: { label: 'mission patch', text: (w, n, d) => `The mission patch reads: "Number ${n} is ${d}. Ad astra, per rattus."` },
+      clue1: { label: 'datapad', frame: (l) => `The datapad drifts by: "${l} Please do not lick the screen."` },
+      clue2: { label: 'floating cheese', frame: (l) => `The floating cheese tag says: "${l} Cheese is not a navigation aid."` },
+      clue3: { label: 'mission patch', frame: (l) => `The mission patch reads: "${l} Ad astra, per rattus."` },
     },
     hides: {
       hideA: {
@@ -354,10 +360,11 @@ export const THEMES = {
       lamp: 'A reading lamp with a warm amber glow. Bubbles gather around it like moths.',
       window: 'The rose window glows like a dinner plate made of sunken sunshine.',
     },
+    lex: { digit: 'digit', digits: 'digits' },
     clues: {
-      clue1: { label: 'open storybook', text: (w, n, d) => `The open storybook has a page circled: "The ${w} digit is ${d}. Please do not dog-ear."` },
-      clue2: { label: 'sea chart', text: (w, n, d) => `The sea chart says: "X marks the ${w} digit: ${d}. Beware of eels."` },
-      clue3: { label: 'message in a bottle', text: (w, n, d) => `The bottled note reads: "Number ${n} is ${d}. Return by low tide."` },
+      clue1: { label: 'open storybook', frame: (l) => `The open storybook has a page circled: "${l} Please do not dog-ear."` },
+      clue2: { label: 'sea chart', frame: (l) => `The sea chart says: "${l} Beware of eels."` },
+      clue3: { label: 'message in a bottle', frame: (l) => `The bottled note reads: "${l} Return by low tide."` },
     },
     hides: {
       hideA: {
@@ -422,10 +429,11 @@ export const THEMES = {
       lollipop2: 'A striped lollipop, bolted to the wall. The foreman insists it is a "support beam".',
       pipe: 'A candy-cane pipe. It does not carry candy. It is candy. Do not chew the plumbing.',
     },
+    lex: { digit: 'sweet digit', digits: 'sweet digits' },
     clues: {
-      clue1: { label: 'recipe card', text: (w, n, d) => `The recipe card says: "The ${w} digit is ${d}. Add a pinch of sugar. No peeking."` },
-      clue2: { label: 'giant toffee', text: (w, n, d) => `The toffee tag reads: "${w} digit = ${d}. Chew on that, slowly."` },
-      clue3: { label: 'jelly bean jar', text: (w, n, d) => `A bean-shaped note in the jar says: "Number ${n} is ${d}. Do not shake the beans."` },
+      clue1: { label: 'recipe card', frame: (l) => `The recipe card says: "${l} Add a pinch of sugar. No peeking."` },
+      clue2: { label: 'giant toffee', frame: (l) => `The toffee tag reads: "${l} Chew on that, slowly."` },
+      clue3: { label: 'jelly bean jar', frame: (l) => `A bean-shaped note in the jar says: "${l} Do not shake the beans."` },
     },
     hides: {
       hideA: {

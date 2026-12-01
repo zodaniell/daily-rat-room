@@ -39,3 +39,4 @@ export function shuffle(arr, rand) {
   }
   return arr;
 }
+export const subRng = (key, attempt, label) => mulberry32(xmur3(`${key}#${attempt}#${label}`)());

@@ -28,6 +28,7 @@ export const state = {
   hopT: -1,
   entered: [],
   found: new Set(),
+  notes: {},
   patInput: [],
   patPlaying: false,
   keyAnim: -1,
@@ -37,4 +38,5 @@ export const state = {
   syncPending: false,
 };
 export const isSolved = () => state.step >= 3;
-export const currentStep = () => currentRoom.order[state.step];
+export const currentStep = () => currentRoom.steps[state.step]?.kind;
+export const currentStepData = () => currentRoom.steps[state.step];

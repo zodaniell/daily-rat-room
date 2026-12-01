@@ -11,8 +11,7 @@ export function computeRooms(api, count = 400) {
     const date = keyOf(d);
     const difficulty = api.difficultyFor(d.getDay());
     const r = api.generateRoom(date, difficulty);
-    const { theme, order, code, clues, pattern, hide } = r;
-    rooms.push({ date, difficulty, room: { theme, order, code, clues, pattern, hide, difficulty: r.difficulty } });
+    rooms.push({ date, difficulty, room: r });
   }
   return rooms;
 }

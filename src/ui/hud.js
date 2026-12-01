@@ -1,11 +1,10 @@
-import { STEP_META } from '../core/generation.js';
+import { KINDS, kindName } from '../puzzles/kinds/index.js';
+import { renderStatement } from '../puzzles/statements.js';
 
-const ORD_SHORT = ['1st', '2nd', '3rd'];
-
-let $, room, state;
+let $, room, state, THEME;
 
 export function initHud(d) {
-  ({ $, room, state } = d);
+  ({ $, room, state, THEME } = d);
 }
 
 export const fmt = (t) => {
@@ -31,21 +30,35 @@ export function showClue(text) {
 }
 export const hideClue = () => ($('clueCard').hidden = true);
 
-export function markNote(pos, digit) {
-  const chip = document.querySelector(`.chip[data-pos="${pos}"]`);
-  chip.textContent = `${ORD_SHORT[pos]} ${digit}`;
-  chip.classList.add('found');
+export function renderNotebook() {
+  const wrap = $('notes');
+  wrap.setAttribute('aria-label', 'Clues found');
+  wrap.innerHTML = '';
+  room.steps.forEach((step, i) => {
+    if (KINDS[step.kind].fed !== 'clue') return;
+    const found = state.notes[i] ?? [];
+    for (let j = 0; j < step.stmts.length; j++) {
+      const chip = document.createElement('span');
+      const hit = found.includes(j);
+      chip.className = 'chip stmt' + (hit ? ' found' : '');
+      chip.textContent = hit ? `${KINDS[step.kind].icon} ${renderStatement(step, j, THEME)}` : `${KINDS[step.kind].icon} ?`;
+      wrap.appendChild(chip);
+    }
+  });
 }
+export const markNote = renderNotebook;
 
 export function renderSteps() {
   const wrap = $('steps');
   wrap.innerHTML = '';
+  renderNotebook();
   room.order.forEach((type, i) => {
+    const name = kindName(type, THEME);
     const s = document.createElement('span');
     s.className = 'step' + (i < state.step ? ' done' : i === state.step ? ' current' : '');
-    s.textContent = STEP_META[type].icon;
-    s.title = STEP_META[type].name;
-    s.setAttribute('aria-label', `${STEP_META[type].name}: ${i < state.step ? 'open' : i === state.step ? 'current' : 'locked'}`);
+    s.textContent = KINDS[type].icon;
+    s.title = name;
+    s.setAttribute('aria-label', `${name}: ${i < state.step ? 'open' : i === state.step ? 'current' : 'locked'}`);
     wrap.appendChild(s);
   });
 }

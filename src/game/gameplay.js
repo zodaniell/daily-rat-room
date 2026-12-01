@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { CLUE_IDS, STEP_META } from '../core/generation.js';
+import { CLUE_IDS, stepOfKind } from '../core/generation.js';
+import { kindName } from '../puzzles/kinds/index.js';
+import { propText, noteText } from '../puzzles/statements.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
 import { setMusicLevel } from '../audio/music.js';
 import { net, submitRun } from '../net/server.js';
@@ -8,23 +10,19 @@ import { openPad } from '../puzzles/code.js';
 import { LANTERN_IDLE, flashTimers, renderPatDots, clearFlashTimers, playSequence, openPattern } from '../puzzles/pattern.js';
 import { showResult } from '../ui/result.js';
 
-const ORD = ['first', 'second', 'third'];
-
-let $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
+let $, room, THEME, keyStep, lanternSeq, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
 let stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns;
 
 export function initGameplay(d) {
   ({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock } = d);
   ({ stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns } = d);
+  keyStep = stepOfKind(room, 'key');
+  lanternSeq = stepOfKind(room, 'lantern').seq;
 }
 
 function lookAt(worldPos) {
   state.ratYaw = Math.atan2(worldPos.x - rat.position.x, worldPos.z - rat.position.z);
   if (!reduceMotion) state.hopT = 0;
-}
-
-function hintFor(spec) {
-  return room.difficulty === 0 ? spec.hint : spec.riddle;
 }
 
 export function onTap(id, point) {
@@ -62,26 +60,29 @@ export function onTap(id, point) {
   it.seen = true;
 
   if (it.type === 'clue') {
-    const c = room.clues[id];
-    showClue(THEME.clues[id].text(ORD[c.position], c.position + 1, c.digit));
+    showClue(propText(room, id, THEME));
     if (!state.found.has(id)) {
       state.found.add(id);
-      markNote(c.position, c.digit);
+      for (const e of room.clueMap[id]) {
+        const list = (state.notes[e.step] ??= []);
+        if (!list.includes(e.stmt)) list.push(e.stmt);
+      }
+      markNote();
     }
   } else if (it.type === 'note') {
     state.noteSeen = true;
-    showClue(`${THEME.words?.note ?? 'A crumpled note'}: "${hintFor(THEME.hides[room.hide])}"`);
+    showClue(noteText(room, keyStep, THEME));
   } else if (it.type === 'board') {
     state.boardSeen = true;
     flashSequenceOnBoard();
     showClue(
-      currentStep() === 'pattern'
+      currentStep() === 'lantern'
         ? THEME.words?.boardRepeat ?? 'The lantern board glows in a pattern. Tap the door when you can repeat it!'
         : THEME.words?.boardRemember ?? 'The lantern board glows in a pattern. Remember it!'
     );
   } else if (it.type === 'hide') {
     const spec = THEME.hides[id];
-    if (id === room.hide && !state.keyFound) {
+    if (id === keyStep.hide && !state.keyFound) {
       revealKey(it);
       showClue(spec.found);
     } else {
@@ -96,7 +97,7 @@ export function onTap(id, point) {
 
 function flashSequenceOnBoard() {
   clearFlashTimers();
-  room.pattern.forEach((s, k) => {
+  lanternSeq.forEach((s, k) => {
     flashTimers.push(
       setTimeout(() => {
         lanterns[s].mat.emissiveIntensity = 2.4;
@@ -110,9 +111,9 @@ function flashSequenceOnBoard() {
 function onDoorTap() {
   if (isSolved()) return;
   const type = currentStep();
-  if (type === 'code') {
+  if (type === 'deduce') {
     openPad();
-  } else if (type === 'pattern') {
+  } else if (type === 'lantern') {
     openPattern();
   } else if (state.hasKey) {
     state.hasKey = false;
@@ -149,7 +150,7 @@ export function completeStep() {
   if (isSolved()) {
     beginEscape();
   } else {
-    toast(`Lock ${idx + 1} is open! Next: the ${STEP_META[currentStep()].name}.`, 2600);
+    toast(`Lock ${idx + 1} is open! Next: the ${kindName(currentStep(), THEME)}.`, 2600);
   }
 }
 
@@ -213,10 +214,10 @@ export function finish() {
 
 function nextTarget() {
   const type = currentStep();
-  if (type === 'code') return CLUE_IDS.find((id) => !state.found.has(id)) ?? 'door';
-  if (type === 'pattern') return state.boardSeen ? 'door' : 'board';
+  if (type === 'deduce') return CLUE_IDS.find((id) => !state.found.has(id) && room.clueMap[id].some((e) => e.step === state.step)) ?? 'door';
+  if (type === 'lantern') return state.boardSeen ? 'door' : 'board';
   if (state.hasKey) return 'door';
-  return state.noteSeen ? room.hide : 'note';
+  return state.noteSeen ? keyStep.hide : 'note';
 }
 export function askHint() {
   if (state.phase !== 'playing' || state.paused || state.hintUsed) return;
