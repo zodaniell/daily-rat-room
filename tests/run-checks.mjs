@@ -61,7 +61,7 @@ rooms.forEach((r) => {
 });
 console.log(`all ${rooms.length} rooms solvable`);
 
-const ALL_THEMES = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', 'treehouse', 'greenhouse'];
+const ALL_THEMES = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', 'treehouse'];
 const DATE_COUNT = 420;
 const dateAt = (i) => {
   const d = new Date(Date.UTC(2026, 0, 1 + i));
@@ -648,12 +648,7 @@ const treehouseErrors = validateTheme(treehouseMod.treehouseTheme, 'treehouse');
 if (treehouseErrors.length) fail(`theme contract violated\n${treehouseErrors.join('\n')}`);
 if (treehouseMod.treehouseTheme.ready !== true) fail('theme treehouse should be ready');
 if (THEME_MODULES.treehouse !== treehouseMod.treehouseTheme) fail('treehouse theme must be registered in THEME_MODULES');
-const greenhouseMod = await import('../src/themes/greenhouse.js');
-const greenhouseErrors = validateTheme(greenhouseMod.greenhouseTheme, 'greenhouse');
-if (greenhouseErrors.length) fail(`theme contract violated\n${greenhouseErrors.join('\n')}`);
-if (typeof greenhouseMod.greenhouseTheme.ready !== 'boolean') fail('theme greenhouse ready must be a boolean');
-if (THEME_MODULES.greenhouse !== greenhouseMod.greenhouseTheme) fail('greenhouse theme must be registered in THEME_MODULES');
-const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', 'treehouse', ...(greenhouseMod.greenhouseTheme.ready ? ['greenhouse'] : [])];
+const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', 'treehouse'];
 if (JSON.stringify([...READY_THEME_IDS].sort()) !== JSON.stringify([...expectedReady].sort())) fail(`READY_THEME_IDS must be ${expectedReady.join(', ')}, got ${READY_THEME_IDS.join(', ')}`);
 const yearReady = Array.from({ length: 365 }, (_, i) => themeForDate(addDaysEarly(i), READY_THEME_IDS));
 for (const id of READY_THEME_IDS) if (!yearReady.includes(id)) fail(`theme ${id} never appears in a year of the rotation`);
@@ -761,13 +756,6 @@ if (JSON.stringify(treehouseA) !== JSON.stringify(treehouseMel('2026-03-01'))) f
 if (JSON.stringify(treehouseA) === JSON.stringify(treehouseMel('2026-03-02'))) fail('treehouse melody does not vary by date');
 if (treehouseA.length !== treehouseCfg.prog.length * 2 * treehouseCfg.spb || treehouseA.filter((n) => n !== null).length < 8) fail('treehouse melody is malformed');
 console.log('treehouse melody: deterministic, varies by date');
-const greenhouseCfg = greenhouseMod.greenhouseTheme.music;
-const greenhouseMel = (date) => buildMelody(greenhouseCfg, mulberry32(xmur3(`${date}#music`)()));
-const greenhouseA = greenhouseMel('2026-03-01');
-if (JSON.stringify(greenhouseA) !== JSON.stringify(greenhouseMel('2026-03-01'))) fail('greenhouse melody is not deterministic');
-if (JSON.stringify(greenhouseA) === JSON.stringify(greenhouseMel('2026-03-02'))) fail('greenhouse melody does not vary by date');
-if (greenhouseA.length !== greenhouseCfg.prog.length * 2 * greenhouseCfg.spb || greenhouseA.filter((n) => n !== null).length < 8) fail('greenhouse melody is malformed');
-console.log('greenhouse melody: deterministic, varies by date');
 
 const walkMod = await import('../src/rat/walk.js');
 const emoteMod = await import('../src/rat/emote.js');

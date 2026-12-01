@@ -7,7 +7,6 @@ import { spaceTheme } from './space.js';
 import { libraryTheme } from './library.js';
 import { candyTheme } from './candy.js';
 import { treehouseTheme } from './treehouse.js';
-import { greenhouseTheme } from './greenhouse.js';
 
 export const THEME_MODULES = {
   kitchen: kitchenTheme,
@@ -19,7 +18,6 @@ export const THEME_MODULES = {
   library: libraryTheme,
   candy: candyTheme,
   treehouse: treehouseTheme,
-  greenhouse: greenhouseTheme,
 };
 
 export const READY_THEME_IDS = Object.keys(THEME_MODULES).filter((id) => THEME_MODULES[id].ready === true);
