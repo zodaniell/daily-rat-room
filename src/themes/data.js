@@ -284,6 +284,9 @@ export const THEMES = {
     flavour: {
       console: 'The console blinks politely. Every button says "do not press". You press none.',
       window: 'A ringed planet drifts by. The cheese moon is hiding behind it.',
+      wrench: 'A wrench, drifting. Nobody has tightened anything since Tuesday.',
+      mug: 'A mug of cold coffee, floating. The coffee has formed a little moon.',
+      orb: 'An orange, mid-orbit. It has been circling the cheese for hours.',
     },
     clues: {
       clue1: { label: 'datapad', text: (w, n, d) => `The datapad drifts by: "The ${w} digit is ${d}. Please do not lick the screen."` },
