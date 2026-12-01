@@ -1,5 +1,6 @@
 import { state, isSolved, currentStep, currentStepData } from '../game/state.js';
 import { KINDS } from './kinds/index.js';
+import { renderNotes } from '../ui/hud.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
 
 let $, room, toast, completeStep;
@@ -36,6 +37,7 @@ function renderPad() {
 export function openPad() {
   state.entered = [];
   renderPad();
+  renderNotes($('padNotes'));
   $('pad').classList.remove('shake');
   $('padOverlay').hidden = false;
 }

@@ -78,20 +78,31 @@ html, body {
   pointer-events: none;
 }
 #notes, #steps { display: flex; justify-content: center; gap: 8px; }
-.chip {
-  background: var(--panel);
-  color: var(--muted);
-  font-weight: 800;
-  font-size: 14px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 2px solid transparent;
-  transition: transform 0.2s;
+#notes, .notes {
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  width: min(94vw, 440px);
 }
-.chip.found { color: var(--bg); background: var(--yellow); transform: scale(1.06); }
-#notes { flex-direction: column; align-items: center; gap: 4px; }
-.chip.stmt { font-size: 12px; line-height: 1.25; padding: 4px 10px; max-width: min(94vw, 440px); text-align: center; }
-.chip.stmt.found { transform: none; }
+#notes { pointer-events: auto; }
+#notes.collapsible { cursor: pointer; }
+#notes { max-height: 34vh; overflow-y: auto; }
+.nrow {
+  display: flex; align-items: flex-start; gap: 6px;
+  background: var(--panel);
+  border-left: 4px solid var(--lock, var(--yellow));
+  border-radius: 10px;
+  padding: 3px 8px 3px 6px;
+  font-size: 12px; line-height: 1.25; font-weight: 700;
+  color: var(--muted);
+  opacity: 0.8;
+  text-align: left;
+}
+.nrow.current { opacity: 1; box-shadow: 0 0 0 2px var(--lock, var(--yellow)); }
+.nrow.done { opacity: 0.6; }
+.nicon { flex: none; font-size: 14px; line-height: 1.2; }
+.nbody { display: flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; }
+.nslot { overflow-wrap: anywhere; }
+.nslot.found { color: var(--cream); }
+#padNotes { width: 100%; margin: 0 0 12px; font-size: 12px; }
 .step {
   background: var(--panel);
   font-size: 15px;

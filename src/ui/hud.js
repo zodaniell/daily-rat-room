@@ -1,5 +1,5 @@
 import { KINDS, kindName } from '../puzzles/kinds/index.js';
-import { renderStatement } from '../puzzles/statements.js';
+import { notebookRows } from '../puzzles/notebook.js';
 
 let $, room, state, THEME;
 
@@ -30,29 +30,68 @@ export function showClue(text) {
 }
 export const hideClue = () => ($('clueCard').hidden = true);
 
+let notesOpen = false;
+
+export function renderNotes(container, opts = {}) {
+  const rows = notebookRows(room, state, THEME);
+  const long = !!opts.compactable && rows.filter((r) => r.slots.length > 1).length > 1;
+  const collapsed = long && !notesOpen;
+  container.innerHTML = '';
+  container.classList.toggle('collapsible', long);
+  container.classList.toggle('collapsed', collapsed);
+  rows.forEach((row) => {
+    const el = document.createElement('div');
+    el.className = 'nrow' + (row.current ? ' current' : '') + (row.done ? ' done' : '');
+    el.style.setProperty('--lock', row.color);
+    const icon = document.createElement('span');
+    icon.className = 'nicon';
+    icon.textContent = row.icon;
+    icon.title = row.name;
+    el.appendChild(icon);
+    const body = document.createElement('span');
+    body.className = 'nbody';
+    if (collapsed && row.slots.length > 1) {
+      const got = row.slots.filter((sl) => sl.found).length;
+      const s = document.createElement('span');
+      s.className = 'nslot' + (got === row.slots.length ? ' found' : '');
+      s.textContent = `${got}/${row.slots.length} clues found (tap to read)`;
+      body.appendChild(s);
+    } else {
+      row.slots.forEach((slot) => {
+        const s = document.createElement('span');
+        s.className = 'nslot' + (slot.found ? ' found' : '');
+        s.textContent = slot.text;
+        body.appendChild(s);
+      });
+    }
+    el.appendChild(body);
+    container.appendChild(el);
+  });
+  return rows;
+}
+
 export function renderNotebook() {
   const wrap = $('notes');
   wrap.setAttribute('aria-label', 'Clues found');
-  wrap.innerHTML = '';
-  room.steps.forEach((step, i) => {
-    if (KINDS[step.kind].fed !== 'clue') return;
-    const found = state.notes[i] ?? [];
-    for (let j = 0; j < step.stmts.length; j++) {
-      const chip = document.createElement('span');
-      const hit = found.includes(j);
-      chip.className = 'chip stmt' + (hit ? ' found' : '');
-      chip.textContent = hit ? `${KINDS[step.kind].icon} ${renderStatement(step, j, THEME)}` : `${KINDS[step.kind].icon} ?`;
-      wrap.appendChild(chip);
-    }
-  });
+  renderNotes(wrap, { compactable: true });
+  const pad = $('padNotes');
+  if (pad) renderNotes(pad);
 }
 export const markNote = renderNotebook;
+
+export function toggleNotes() {
+  const wrap = $('notes');
+  if (!wrap.classList.contains('collapsible')) return;
+  notesOpen = !notesOpen;
+  renderNotebook();
+}
 
 export function renderSteps() {
   const wrap = $('steps');
   wrap.innerHTML = '';
   renderNotebook();
-  room.order.forEach((type, i) => {
+  room.steps.forEach((step, i) => {
+    const type = step.kind;
     const name = kindName(type, THEME);
     const s = document.createElement('span');
     s.className = 'step' + (i < state.step ? ' done' : i === state.step ? ' current' : '');

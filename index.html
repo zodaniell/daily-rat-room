@@ -30,11 +30,7 @@
 </header>
 
 <div id="strip" hidden>
-  <div id="notes" aria-label="Code digits found">
-    <span class="chip" data-pos="0">1st ?</span>
-    <span class="chip" data-pos="1">2nd ?</span>
-    <span class="chip" data-pos="2">3rd ?</span>
-  </div>
+  <div id="notes" aria-label="Clues found"></div>
   <div id="steps" aria-label="Door locks"></div>
 </div>
 <div id="inv" hidden aria-label="Inventory"></div>
@@ -70,6 +66,7 @@
 <section id="padOverlay" hidden>
   <div id="pad" class="card">
     <h2>Door lock</h2>
+    <div id="padNotes" class="notes"></div>
     <div id="padDisplay" aria-live="polite">
       <span class="slot"></span><span class="slot"></span><span class="slot"></span>
     </div>

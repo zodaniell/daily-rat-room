@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CLUE_IDS, stepOfKind } from '../core/generation.js';
+import { stepOfKind } from '../core/generation.js';
+import { nextTarget as pickTarget } from '../puzzles/notebook.js';
 import { kindName } from '../puzzles/kinds/index.js';
 import { propText, noteText } from '../puzzles/statements.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
@@ -212,13 +213,7 @@ export function finish() {
   setTimeout(() => showResult(t, newBest), 900);
 }
 
-function nextTarget() {
-  const type = currentStep();
-  if (type === 'deduce') return CLUE_IDS.find((id) => !state.found.has(id) && room.clueMap[id].some((e) => e.step === state.step)) ?? 'door';
-  if (type === 'lantern') return state.boardSeen ? 'door' : 'board';
-  if (state.hasKey) return 'door';
-  return state.noteSeen ? keyStep.hide : 'note';
-}
+const nextTarget = () => pickTarget(room, state);
 export function askHint() {
   if (state.phase !== 'playing' || state.paused || state.hintUsed) return;
   hideClue();

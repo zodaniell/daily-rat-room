@@ -16,7 +16,7 @@ import { THEMES } from './themes/data.js';
 import { state, initState } from './game/state.js';
 import { initGameplay, onTap, completeStep, askHint, applyHint, pauseGame, resumeGame } from './game/gameplay.js';
 import { initResult, showResult, share } from './ui/result.js';
-import { initHud, fmt, toast, showClue, hideClue, markNote, renderSteps, setInventory } from './ui/hud.js';
+import { initHud, fmt, toast, showClue, hideClue, markNote, renderSteps, setInventory, toggleNotes } from './ui/hud.js';
 import { initCode, buildPad } from './puzzles/code.js';
 import { initPattern, buildPatternUi } from './puzzles/pattern.js';
 import { initInput } from './game/input.js';
@@ -118,6 +118,7 @@ function init() {
   });
   $('playBtn').addEventListener('click', startPlaying);
   $('clueClose').addEventListener('click', hideClue);
+  $('notes').addEventListener('click', toggleNotes);
   $('shareBtn').addEventListener('click', share);
   $('hintBtn').addEventListener('click', askHint);
   $('confirmYes').addEventListener('click', applyHint);

@@ -15,6 +15,8 @@ import { renderStatement, propText } from '../src/puzzles/statements.js';
 import { THEMES } from '../src/themes/data.js';
 import { subRng } from '../src/core/seed.js';
 import { clueCap } from '../src/core/generation.js';
+import { notebookRows, nextTarget } from '../src/puzzles/notebook.js';
+import { propLines } from '../src/puzzles/statements.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fail = (msg) => {
@@ -161,6 +163,52 @@ const dd = dup.steps.find((s) => s.kind === 'deduce');
 dd.stmts[2] = { ...dd.stmts[0] };
 if (isSolvable(dup)) fail('isSolvable accepted a deduce step with a redundant statement');
 console.log('sub-rng, kind filter and isSolvable negative cases ok');
+
+const nbBase = generateRoom('2026-03-04', 2, ALL_THEMES);
+const nbOther = generateRoom('2026-05-11', 2, ALL_THEMES);
+const nbKey = nbBase.steps.find((s) => s.kind === 'key') ?? nbOther.steps.find((s) => s.kind === 'key');
+const nbLantern = nbBase.steps.find((s) => s.kind === 'lantern') ?? nbOther.steps.find((s) => s.kind === 'lantern');
+const dedA = structuredClone(nbBase.steps.find((s) => s.kind === 'deduce'));
+const dedB = structuredClone(nbOther.steps.find((s) => s.kind === 'deduce'));
+if (!nbKey || !nbLantern || !dedA || !dedB) fail('could not assemble fake two-clue room');
+const fakeTheme = THEMES.kitchen;
+const fake = {
+  v: 2,
+  theme: 'kitchen',
+  difficulty: 2,
+  steps: [dedA, nbKey, dedB],
+  clueMap: { clue1: [{ step: 0, stmt: 2 }, { step: 2, stmt: 0 }], clue2: [{ step: 0, stmt: 0 }, { step: 2, stmt: 1 }], clue3: [{ step: 0, stmt: 1 }, { step: 2, stmt: 2 }] },
+};
+for (const id of ['clue1', 'clue2', 'clue3']) {
+  const lines = propLines(fake, id, fakeTheme);
+  if (lines.length !== 2 || !lines.every((l) => l.startsWith(`${KINDS.deduce.icon} `))) fail(`two-clue prop ${id} lines wrong: ${JSON.stringify(lines)}`);
+  const text = propText(fake, id, fakeTheme);
+  if (!lines.every((l) => text.includes(l))) fail(`two-clue prop ${id} text misses a line`);
+}
+const nbState = (over = {}) => ({ step: 0, found: new Set(), notes: {}, noteSeen: false, boardSeen: false, hasKey: false, ...over });
+let rows = notebookRows(fake, nbState(), fakeTheme);
+if (rows.length !== 3 || rows.map((r) => r.kind).join() !== 'deduce,key,deduce') fail('notebook rows should follow door order');
+if (!rows[0].current || rows[1].current || new Set(rows.map((r) => r.color)).size !== 3) fail('notebook current flag or colours wrong');
+if (!rows.every((r) => r.slots.every((sl) => sl.text === '?' && !sl.found))) fail('notebook should start with ? slots');
+rows = notebookRows(fake, nbState({ notes: { 0: [2], 2: [0, 2] }, noteSeen: true }), fakeTheme);
+if (rows[0].slots[2].text !== renderStatement(dedA, 2, fakeTheme) || rows[0].slots[0].text !== '?') fail('notebook row 0 slots wrong');
+if (rows[2].slots.filter((sl) => sl.found).length !== 2) fail('notebook row 2 found count wrong');
+if (rows[1].slots[0].text === '?' || !rows[1].slots[0].found) fail('key row should show the note once seen');
+const tgt = (over) => nextTarget(fake, nbState(over));
+if (tgt({}) !== 'clue1') fail(`nextTarget deduce should be clue1, got ${tgt({})}`);
+if (tgt({ found: new Set(['clue1']) }) !== 'clue2') fail('nextTarget should move to the next unfound clue');
+if (tgt({ found: new Set(['clue1', 'clue2', 'clue3']) }) !== 'door') fail('nextTarget should be door when all clues found');
+if (tgt({ step: 1 }) !== 'note' || tgt({ step: 1, noteSeen: true }) !== nbKey.hide || tgt({ step: 1, noteSeen: true, hasKey: true }) !== 'door') fail('nextTarget key chain wrong');
+if (tgt({ step: 2 }) !== 'clue1' || tgt({ step: 2, found: new Set(['clue1']) }) !== 'clue2') fail('nextTarget second deduce wrong');
+const lanternRoom = { ...fake, steps: [nbLantern, nbKey, dedA], clueMap: { clue1: [{ step: 2, stmt: 0 }], clue2: [{ step: 2, stmt: 1 }], clue3: [{ step: 2, stmt: 2 }] } };
+if (nextTarget(lanternRoom, nbState()) !== 'board' || nextTarget(lanternRoom, nbState({ boardSeen: true })) !== 'door') fail('nextTarget lantern wrong');
+const lrows = notebookRows(lanternRoom, nbState({ boardSeen: true }), fakeTheme);
+if (lrows[0].slots.length !== 1 || !lrows[0].slots[0].found) fail('lantern notebook row wrong');
+const selfRoom = { ...fake, steps: [{ kind: 'switch' }, dedA, nbKey] };
+KINDS.switch.fed = 'self';
+if (nextTarget(selfRoom, nbState()) !== 'door' || notebookRows(selfRoom, nbState(), fakeTheme).some((r) => r.kind === 'switch')) fail('self-fed step should target the door and have no row');
+console.log('two clue-fed room: prop lines, notebook rows and nextTarget ok');
+
 
 const addDaysEarly = (n) => {
   const d = new Date(Date.UTC(2026, 0, 1 + n));
