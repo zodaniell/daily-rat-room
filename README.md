@@ -4,7 +4,7 @@ A cute 3D escape room with one new room every day. You are a small rat locked in
 Find clues, crack three locks (a code, a lantern pattern and a hidden key) and escape as fast as you can.
 
 - Everyone gets the same room on the same day, generated from the date.
-- Four themes: Cozy Kitchen, Mad Scientist Lab, Haunted Pantry and Pirate Cabin.
+- Eight themes: Cozy Kitchen, Mad Scientist Lab, Haunted Pantry, Pirate Cabin, Pipeline Office, Ring Station (space), Sunken Library and Candy Factory. One shows up each day, and never the same theme two days in a row.
 - Sign in to save your times, build a streak and earn coins.
 - Spend coins in the closet on hats, glasses, scarves, capes and fur colours for your rat.
 - Plain HTML, CSS and JavaScript with [Three.js](https://threejs.org/). No build step.
@@ -27,7 +27,13 @@ node tests/run-checks.mjs
 ```
 
 This checks the syntax of every file and compares the generated rooms and melodies with the saved golden files.
-With the server running, open http://localhost:8765/tests/dev/?date=2026-06-02 for the mock sign-in page.
+With the server running, these test pages work:
+
+- Mock dev page, no login: http://localhost:8765/tests/dev/?date=2026-06-02
+- Audit page (tap size, visibility and cost per theme and viewport): http://localhost:8765/tests/audit/
+- Gallery page (every theme side by side): http://localhost:8765/tests/gallery/
+
+Add `?theme=<id>&date=<date>` to preview one theme, for example `?theme=candy&date=2026-06-02`. The theme id is ignored without `?date=`.
 
 See [ROADMAP.md](ROADMAP.md) for what is done, what is next, known issues and how to run everything.
 
