@@ -61,7 +61,7 @@ rooms.forEach((r) => {
 });
 console.log(`all ${rooms.length} rooms solvable`);
 
-const ALL_THEMES = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy'];
+const ALL_THEMES = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', 'treehouse'];
 const DATE_COUNT = 420;
 const dateAt = (i) => {
   const d = new Date(Date.UTC(2026, 0, 1 + i));
@@ -450,7 +450,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     const errs = validateHideTags(THEMES[t], t);
     if (errs.length) fail(errs.join('; '));
   }
-  console.log('hide tags contract: 8 themes, every pair of hides differs in >= 2 tags, weights 0-4, key voice present');
+  console.log(`hide tags contract: ${ALL_THEMES.length} themes, every pair of hides differs in >= 2 tags, weights 0-4, key voice present`);
   const themeRooms = {};
   const tierSeen = {};
   let keyRooms = 0;
@@ -643,7 +643,12 @@ const candyErrors = validateTheme(candyMod.candyTheme, 'candy');
 if (candyErrors.length) fail(`theme contract violated\n${candyErrors.join('\n')}`);
 if (candyMod.candyTheme.ready !== true) fail('theme candy should be ready');
 if (THEME_MODULES.candy !== candyMod.candyTheme) fail('candy theme must be registered in THEME_MODULES');
-const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy'];
+const treehouseMod = await import('../src/themes/treehouse.js');
+const treehouseErrors = validateTheme(treehouseMod.treehouseTheme, 'treehouse');
+if (treehouseErrors.length) fail(`theme contract violated\n${treehouseErrors.join('\n')}`);
+if (typeof treehouseMod.treehouseTheme.ready !== 'boolean') fail('theme treehouse ready flag must be a boolean');
+if (THEME_MODULES.treehouse !== treehouseMod.treehouseTheme) fail('treehouse theme must be registered in THEME_MODULES');
+const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library', 'candy', ...(treehouseMod.treehouseTheme.ready ? ['treehouse'] : [])];
 if (JSON.stringify([...READY_THEME_IDS].sort()) !== JSON.stringify([...expectedReady].sort())) fail(`READY_THEME_IDS must be ${expectedReady.join(', ')}, got ${READY_THEME_IDS.join(', ')}`);
 const yearReady = Array.from({ length: 365 }, (_, i) => themeForDate(addDaysEarly(i), READY_THEME_IDS));
 for (const id of READY_THEME_IDS) if (!yearReady.includes(id)) fail(`theme ${id} never appears in a year of the rotation`);
@@ -830,6 +835,7 @@ const nearE = (a, b, e = 1e-6) => Math.abs(a - b) < e;
   if (validateTheme(withWalk({ minX: -9, maxX: 9, minZ: -9, maxZ: 9, blocked: [[0, 1, 0, 1]], stand: { clue1: [0, 0] } }), 'ok').length) fail('valid layout.walk rejected');
   const slotIds = ['clue1', 'clue2', 'clue3', 'hideA', 'hideB', 'hideC', 'note', 'board', 'door'];
   let blockedStands = 0;
+  let standChecks = 0;
   for (const id of Object.keys(THEME_MODULES)) {
     const L = THEME_MODULES[id].layout;
     if (!L.walk) fail(`${id} needs layout.walk`);
@@ -840,10 +846,11 @@ const nearE = (a, b, e = 1e-6) => Math.abs(a - b) < e;
       const from = { x: L.ratStart.position[0], z: L.ratStart.position[2] };
       const p = slot === 'door' ? walkMod.doorStandPoint(target, bounds, undefined, L.walk.blocked) : walkMod.standPoint(target, from, undefined, bounds, L.walk.blocked);
       if (p.x < bounds.minX - 1e-9 || p.x > bounds.maxX + 1e-9 || p.z < bounds.minZ - 1e-9 || p.z > bounds.maxZ + 1e-9) fail(`${id} ${slot} stand point outside walk rect`);
+      standChecks++;
       if (walkMod.inBlocked(p, L.walk.blocked)) blockedStands++;
     }
   }
-  console.log(`layout.walk: 8 themes validated, stand points inside the floor rectangle (${blockedStands} of 72 left inside a prop)`);
+  console.log(`layout.walk: ${Object.keys(THEME_MODULES).length} themes validated, stand points inside the floor rectangle (${blockedStands} of ${standChecks} left inside a prop)`);
 }
 {
   const ids = new Set(['clue1', 'clue2', 'clue3', 'note', 'board', 'door', 'hideA', 'hideB', 'hideC']);
