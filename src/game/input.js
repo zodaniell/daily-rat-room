@@ -6,6 +6,8 @@ import { padKey, closePad } from '../puzzles/code.js';
 import { patPress, closePattern } from '../puzzles/pattern.js';
 import { closeDial } from '../puzzles/ui/dial.js';
 import { closeWire } from '../puzzles/ui/wire.js';
+import { closeSort } from '../puzzles/ui/sort.js';
+import { closeSwitch } from '../puzzles/ui/switch.js';
 
 export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
   const raycaster = new THREE.Raycaster();
@@ -75,6 +77,10 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
       if (e.key === 'Escape') closeDial();
     } else if (!$('wireOverlay').hidden) {
       if (e.key === 'Escape') closeWire();
+    } else if (!$('sortOverlay').hidden) {
+      if (e.key === 'Escape') closeSort();
+    } else if (!$('switchOverlay').hidden) {
+      if (e.key === 'Escape') closeSwitch();
     } else if (!$('patOverlay').hidden) {
       if (/^[1-4]$/.test(e.key)) patPress(Number(e.key) - 1);
       else if (e.key === 'Escape') closePattern();

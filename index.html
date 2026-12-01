@@ -104,6 +104,36 @@
   </div>
 </section>
 
+<section id="sortOverlay" hidden>
+  <div id="sort" class="card" role="dialog" aria-label="Order lock">
+    <div id="sortHead"><h2>Order lock</h2><button id="sortClose" class="btn ghost small" type="button" aria-label="Close order lock">✕</button></div>
+    <div id="sortNotes" class="notes"></div>
+    <p id="sortHeading"></p>
+    <p id="sortAxis"></p>
+    <p id="sortStatus" aria-live="polite">Tap a card, then another to swap their places.</p>
+    <div id="sortList" role="group" aria-label="Cards in their current order, top to bottom"></div>
+    <div class="row" id="sortBtns">
+      <button id="sortGo" class="btn small" type="button">Lock it in</button>
+    </div>
+  </div>
+</section>
+
+<section id="switchOverlay" hidden>
+  <div id="switch" class="card" role="dialog" aria-label="Switch lock">
+    <div id="switchHead"><h2>Switch lock</h2><button id="switchClose" class="btn ghost small" type="button" aria-label="Close switch lock">✕</button></div>
+    <div id="switchNotes" class="notes"></div>
+    <p id="switchStatus" aria-live="polite">Flip one switch at a time and watch which lights change.</p>
+    <div class="slabel">Lights</div>
+    <div id="switchLights" class="lightgrid"></div>
+    <div class="slabel">Match this</div>
+    <div id="switchGoal" class="lightgrid"></div>
+    <div id="switchBtnsRow" role="group" aria-label="Switches"></div>
+    <div class="row" id="switchBtns">
+      <button id="switchReset" class="btn ghost small" type="button">Reset</button>
+    </div>
+  </div>
+</section>
+
 <section id="loginScreen" class="screen top" hidden>
   <div class="panel">
     <div class="logo" aria-hidden="true">🐀</div>

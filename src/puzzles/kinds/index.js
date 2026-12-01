@@ -3,24 +3,15 @@ import { lantern } from './lantern.js';
 import { key } from './key.js';
 import { dial } from './dial.js';
 import { wire } from './wire.js';
-
-const pending = (id, fed, icon, name) => ({
-  id,
-  enabled: false,
-  novel: true,
-  fed,
-  icon,
-  name,
-  stmtCount: () => 0,
-  render: () => '',
-});
+import { sort } from './sort.js';
+import { switchKind } from './switch.js';
 
 export const KINDS = {
   deduce,
   dial,
   wire,
-  sort: pending('sort', 'clue', '🔀', 'order lock'),
-  switch: pending('switch', 'self', '💡', 'switch lock'),
+  sort,
+  switch: switchKind,
   lantern,
   key,
 };

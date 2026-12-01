@@ -131,7 +131,7 @@ function render(s, step, theme) {
 export const wire = {
   id: 'wire',
   enabled: true,
-  novel: false,
+  novel: true,
   fed: 'clue',
   icon: '🔌',
   name: 'wire lock',

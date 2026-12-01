@@ -94,7 +94,7 @@ function render(s, step, theme) {
 export const dial = {
   id: 'dial',
   enabled: true,
-  novel: false,
+  novel: true,
   fed: 'clue',
   icon: '🎛️',
   name: 'dial lock',

@@ -41,6 +41,35 @@ export const THEMES = {
           { id: 'salt', emoji: '🧂', name: 'salt' },
         ],
       },
+      sort: {
+        heading: 'Spice rack',
+        start: 'start of the spice rack',
+        end: 'end of the spice rack',
+        items: [
+          { emoji: '🧂', name: 'Salt' },
+          { emoji: '🌶️', name: 'Chili' },
+          { emoji: '🍯', name: 'Honey' },
+          { emoji: '🌿', name: 'Basil' },
+          { emoji: '🧄', name: 'Garlic' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '🔥', name: 'Stove' },
+          { emoji: '🌀', name: 'Fan' },
+          { emoji: '📻', name: 'Radio' },
+          { emoji: '🍞', name: 'Toaster' },
+          { emoji: '🥤', name: 'Blender' },
+        ],
+        lights: [
+          { emoji: '💡', name: 'Pendant' },
+          { emoji: '♨️', name: 'Oven glow' },
+          { emoji: '🧊', name: 'Fridge lamp' },
+          { emoji: '✨', name: 'Window string' },
+          { emoji: '🌟', name: 'Under-cabinet' },
+          { emoji: '🌙', name: 'Night glow' },
+        ],
+      },
       wire: {
         left: [
           { emoji: '🥄', name: 'Whisk' },
@@ -111,6 +140,35 @@ export const THEMES = {
           { id: 'magnet', emoji: '🧲', name: 'magnet' },
           { id: 'atom', emoji: '⚛️', name: 'atom' },
           { id: 'dish', emoji: '🧫', name: 'dish' },
+        ],
+      },
+      sort: {
+        heading: 'Potion shelf',
+        start: 'start of the potion shelf',
+        end: 'end of the potion shelf',
+        items: [
+          { emoji: '🔴', name: 'Red potion' },
+          { emoji: '🟢', name: 'Green potion' },
+          { emoji: '🔵', name: 'Blue potion' },
+          { emoji: '🟡', name: 'Yellow potion' },
+          { emoji: '🟣', name: 'Purple potion' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '⚡', name: 'Tesla coil' },
+          { emoji: '🌀', name: 'Fan' },
+          { emoji: '🔥', name: 'Bunsen' },
+          { emoji: '🖥️', name: 'Monitor' },
+          { emoji: '🔌', name: 'Zapper' },
+        ],
+        lights: [
+          { emoji: '🟢', name: 'Green flask' },
+          { emoji: '🔴', name: 'Red alarm' },
+          { emoji: '🔵', name: 'Blue lamp' },
+          { emoji: '🟣', name: 'Purple tube' },
+          { emoji: '🟡', name: 'Yellow bulb' },
+          { emoji: '🌙', name: 'Night glow' },
         ],
       },
       wire: {
@@ -185,6 +243,35 @@ export const THEMES = {
           { id: 'skull', emoji: '💀', name: 'skull' },
         ],
       },
+      sort: {
+        heading: 'Jar row',
+        start: 'start of the jar row',
+        end: 'end of the jar row',
+        items: [
+          { emoji: '👁️', name: 'Eyeball' },
+          { emoji: '🦴', name: 'Bone' },
+          { emoji: '🕸️', name: 'Cobweb' },
+          { emoji: '🍄', name: 'Toadstool' },
+          { emoji: '🦶', name: 'Pickled toe' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '🕸️', name: 'Cobweb lever' },
+          { emoji: '🦇', name: 'Bat chain' },
+          { emoji: '💀', name: 'Skull knob' },
+          { emoji: '🫕', name: 'Cauldron dial' },
+          { emoji: '🚪', name: 'Creaky hinge' },
+        ],
+        lights: [
+          { emoji: '🏮', name: 'Lantern' },
+          { emoji: '🕯️', name: 'Candle' },
+          { emoji: '👻', name: 'Ghost jar' },
+          { emoji: '🎃', name: 'Pumpkin' },
+          { emoji: '🌕', name: 'Moon window' },
+          { emoji: '🟢', name: 'Eerie glow' },
+        ],
+      },
       wire: {
         left: [
           { emoji: '👻', name: 'Ghost' },
@@ -255,6 +342,35 @@ export const THEMES = {
           { id: 'gem', emoji: '💎', name: 'gem' },
           { id: 'kraken', emoji: '🐙', name: 'kraken' },
           { id: 'moon', emoji: '🌙', name: 'moon' },
+        ],
+      },
+      sort: {
+        heading: 'Treasure shelf',
+        start: 'start of the treasure shelf',
+        end: 'end of the treasure shelf',
+        items: [
+          { emoji: '🪙', name: 'Coin' },
+          { emoji: '🦪', name: 'Pearl' },
+          { emoji: '💎', name: 'Ruby' },
+          { emoji: '💀', name: 'Skull' },
+          { emoji: '🧭', name: 'Compass' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '🔔', name: 'Bell rope' },
+          { emoji: '⛵', name: 'Mast lever' },
+          { emoji: '⚙️', name: 'Lantern crank' },
+          { emoji: '⚓', name: 'Anchor chain' },
+          { emoji: '💣', name: 'Cannon fuse' },
+        ],
+        lights: [
+          { emoji: '🏮', name: 'Stern lantern' },
+          { emoji: '🪟', name: 'Porthole' },
+          { emoji: '🧭', name: 'Compass lamp' },
+          { emoji: '💰', name: 'Chest glow' },
+          { emoji: '🌟', name: 'Mast light' },
+          { emoji: '🌙', name: 'Moon glow' },
         ],
       },
       wire: {
@@ -344,6 +460,35 @@ export const THEMES = {
           { id: 'chart', emoji: '📊', name: 'chart' },
           { id: 'printer', emoji: '🖨️', name: 'printer' },
           { id: 'folder', emoji: '🗂️', name: 'folder' },
+        ],
+      },
+      sort: {
+        heading: 'Deal pipeline',
+        start: 'first stage of the pipeline',
+        end: 'closing stage of the pipeline',
+        items: [
+          { emoji: '🧀', name: 'Cheddar & Co' },
+          { emoji: '🥒', name: 'Pickle Partners' },
+          { emoji: '🌙', name: 'Moonbeam Mills' },
+          { emoji: '🌷', name: 'Tulip Tools' },
+          { emoji: '🥜', name: 'Nimbus Nuts' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '🏢', name: 'Lobby breaker' },
+          { emoji: '☕', name: 'Kitchen breaker' },
+          { emoji: '🖥️', name: 'Server breaker' },
+          { emoji: '📈', name: 'Sales floor breaker' },
+          { emoji: '🗄️', name: 'Supply closet breaker' },
+        ],
+        lights: [
+          { emoji: '📊', name: 'Deal board' },
+          { emoji: '☕', name: 'Coffee lamp' },
+          { emoji: '🔥', name: 'Hot lead lamp' },
+          { emoji: '🟢', name: 'Server LED' },
+          { emoji: '🚪', name: 'Exit sign' },
+          { emoji: '🌙', name: 'After-hours glow' },
         ],
       },
       wire: {
@@ -442,6 +587,35 @@ export const THEMES = {
           { id: 'satellite', emoji: '🛰️', name: 'satellite' },
         ],
       },
+      sort: {
+        heading: 'Docking queue',
+        start: 'front of the queue',
+        end: 'back of the queue',
+        items: [
+          { emoji: '☄️', name: 'Comet' },
+          { emoji: '🌙', name: 'Moon' },
+          { emoji: '⭐', name: 'Star' },
+          { emoji: '🪐', name: 'Planet' },
+          { emoji: '🛰️', name: 'Satellite' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '⚛️', name: 'Reactor' },
+          { emoji: '🚪', name: 'Airlock' },
+          { emoji: '🧭', name: 'Nav console' },
+          { emoji: '💨', name: 'Life support' },
+          { emoji: '🚀', name: 'Aux thruster' },
+        ],
+        lights: [
+          { emoji: '📡', name: 'Beacon' },
+          { emoji: '🔥', name: 'Thruster glow' },
+          { emoji: '🪟', name: 'Window lamp' },
+          { emoji: '🎛️', name: 'Console' },
+          { emoji: '🟦', name: 'Hull strip' },
+          { emoji: '🌌', name: 'Nebula glow' },
+        ],
+      },
       wire: {
         left: [
           { emoji: '🧑‍🚀', name: 'Pilot' },
@@ -534,6 +708,35 @@ export const THEMES = {
           { id: 'fish', emoji: '🐠', name: 'fish' },
           { id: 'crab', emoji: '🦀', name: 'crab' },
           { id: 'coral', emoji: '🪸', name: 'coral' },
+        ],
+      },
+      sort: {
+        heading: 'Reading shelf',
+        start: 'start of the shelf',
+        end: 'end of the shelf',
+        items: [
+          { emoji: '🌿', name: 'Kelp Tales' },
+          { emoji: '🦪', name: 'Pearl Verse' },
+          { emoji: '🗺️', name: 'Tide Atlas' },
+          { emoji: '🦑', name: 'Squid Ink' },
+          { emoji: '🪸', name: 'Reef Rhymes' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '🫧', name: 'Bubble pump' },
+          { emoji: '🐡', name: 'Lamp-fish tap' },
+          { emoji: '🌊', name: 'Current lever' },
+          { emoji: '⚓', name: 'Anchor winch' },
+          { emoji: '🦪', name: 'Clam latch' },
+        ],
+        lights: [
+          { emoji: '🐠', name: 'Lantern fish' },
+          { emoji: '🪸', name: 'Glow coral' },
+          { emoji: '⚪', name: 'Pearl lamp' },
+          { emoji: '🐚', name: 'Clam glow' },
+          { emoji: '🔵', name: 'Porthole' },
+          { emoji: '🌙', name: 'Deep glow' },
         ],
       },
       wire: {
@@ -630,6 +833,35 @@ export const THEMES = {
           { id: 'donut', emoji: '🍩', name: 'donut' },
           { id: 'cupcake', emoji: '🧁', name: 'cupcake' },
           { id: 'cherry', emoji: '🍒', name: 'cherry' },
+        ],
+      },
+      sort: {
+        heading: 'Candy belt',
+        start: 'start of the belt',
+        end: 'end of the belt',
+        items: [
+          { emoji: '🍬', name: 'Gumdrop' },
+          { emoji: '🍭', name: 'Lollipop' },
+          { emoji: '🍫', name: 'Toffee' },
+          { emoji: '🫘', name: 'Jelly bean' },
+          { emoji: '🖤', name: 'Licorice' },
+        ],
+      },
+      switch: {
+        switches: [
+          { emoji: '🏭', name: 'Conveyor' },
+          { emoji: '🌀', name: 'Mixer' },
+          { emoji: '🎊', name: 'Sprinkler' },
+          { emoji: '🔥', name: 'Oven' },
+          { emoji: '🔴', name: 'Gumball chute' },
+        ],
+        lights: [
+          { emoji: '🍭', name: 'Sugar sign' },
+          { emoji: '🔴', name: 'Gumball glow' },
+          { emoji: '🧁', name: 'Cupcake neon' },
+          { emoji: '🍯', name: 'Vat light' },
+          { emoji: '🚪', name: 'Exit lamp' },
+          { emoji: '🌙', name: 'Sweet glow' },
         ],
       },
       wire: {

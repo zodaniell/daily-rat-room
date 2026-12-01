@@ -133,7 +133,7 @@ for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}
 const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
 for (const k of enabledIds) {
   if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
-  if (kindCount[k] / DATE_COUNT > 0.85) fail(`kind ${k} appears in over 85% of rooms`);
+  if (kindCount[k] / DATE_COUNT > 0.7) fail(`kind ${k} appears in over 70% of rooms`);
 }
 for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kindCount[k]) fail(`disabled kind ${k} was drawn`);
 
@@ -231,6 +231,103 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
 }
 
 {
+  let sortRooms = 0;
+  let sortSteps = 0;
+  let sortDemoted = 0;
+  let sortLongest = 0;
+  const tierSeen = {};
+  const stmtKinds = {};
+  const sortPools = [['before', 'right', 'first', 'last', 'at', 'notlast'], ['before', 'right', 'at', 'first', 'last', 'notfirst', 'notlast', 'mid', 'gap'], ['before', 'right', 'notfirst', 'notlast', 'mid', 'gap', 'between']];
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const difficulty = difficultyFor(day);
+    const room = generateRoom(key, difficulty, ALL_THEMES, { kinds: ['sort', 'lantern', 'key'] });
+    const step = room.steps.find((s) => s.kind === 'sort');
+    if (!step) fail(`forced sort draw has no sort on ${key}`);
+    sortRooms++;
+    const th = THEMES[room.theme];
+    const sp = th.puzzle.sort;
+    if (!sp || sp.items.length !== 5 || !sp.items.every((x) => x.emoji && x.name) || !sp.heading || !sp.start || !sp.end) fail(`theme ${room.theme} sort data wrong`);
+    if (/hubspot|sprocket/i.test(JSON.stringify(sp))) fail(`theme ${room.theme} sort data has a brand name`);
+    if (KINDS.sort.solutions(step).length !== 1) fail(`sort on ${key} not unique`);
+    if (!KINDS.sort.isAnswer(step, step.order) || KINDS.sort.isAnswer(step, step.start)) fail(`sort isAnswer wrong on ${key}`);
+    if (step.n !== (step.tier === 2 ? 5 : 4) || step.order.length !== step.n || step.start.length !== step.n || step.items.length !== step.n) fail(`sort size wrong on ${key}`);
+    if (new Set(step.items).size !== step.n || step.items.some((v) => v < 0 || v > 4)) fail(`sort items wrong on ${key}`);
+    if (step.start.filter((v, j) => v !== step.order[j]).length < 3) fail(`sort start too close to the answer on ${key}`);
+    if (step.stmts.length !== 3) fail(`sort statement count wrong on ${key}`);
+    const directs = step.stmts.filter((x) => ['at', 'first', 'last'].includes(x.k)).length;
+    if ((step.tier === 1 && directs > 1) || (step.tier === 2 && directs > 0)) fail(`sort tier ${step.tier} direct statements ${directs} on ${key}`);
+    for (let j = 0; j < step.stmts.length; j++) {
+      if (KINDS.sort.solutions(step, j).length < 2) fail(`sort statement ${j} not necessary on ${key}`);
+      const text = renderStatement(step, j, room.theme);
+      sortLongest = Math.max(sortLongest, text.length);
+      if (!text || text.length > 90) fail(`sort statement length ${text.length} on ${key}: ${text}`);
+      const st = step.stmts[j];
+      if (!sortPools[step.tier].includes(st.k)) fail(`sort tier ${step.tier} has statement ${st.k} on ${key}`);
+      stmtKinds[st.k] = (stmtKinds[st.k] ?? 0) + 1;
+    }
+    sortSteps++;
+    if (step.tier < difficulty) sortDemoted++;
+    tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
+  }
+  if (sortDemoted / sortSteps >= 0.02) fail(`sort demotion rate ${sortDemoted}/${sortSteps} is not under 2%`);
+  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('sort tiers 0, 1 and 2 should all occur');
+  const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['sort', 'lantern', 'key'] }).steps.find((s) => s.kind === 'sort');
+  const wrong = structuredClone(sample);
+  wrong.stmts.pop();
+  if (KINDS.sort.solutions(wrong).length < 2) fail('sort with a missing statement should be ambiguous');
+  console.log(`sort: ${sortRooms} forced rooms x ${ALL_THEMES.length} themes unique and necessary, tiers ${JSON.stringify(tierSeen)}, demoted ${sortDemoted}, longest statement ${sortLongest}, statement mix ${JSON.stringify(stmtKinds)}`);
+}
+
+{
+  let switchRooms = 0;
+  let switchDemoted = 0;
+  const tierSeen = {};
+  const sizes = [[3, 4, 2, 3], [4, 5, 2, 3], [5, 6, 3, 4]];
+  const popc = (m) => m.toString(2).replace(/0/g, '').length;
+  const rankOk = (masks) => {
+    const rows = masks.slice();
+    let rank = 0;
+    for (let bit = 0; bit < 8; bit++) {
+      const idx = rows.findIndex((r, j) => j >= rank && (r >> bit) & 1);
+      if (idx < 0) continue;
+      [rows[rank], rows[idx]] = [rows[idx], rows[rank]];
+      for (let j = 0; j < rows.length; j++) if (j !== rank && (rows[j] >> bit) & 1) rows[j] ^= rows[rank];
+      rank++;
+    }
+    return rank === masks.length;
+  };
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const difficulty = difficultyFor(day);
+    const room = generateRoom(key, difficulty, ALL_THEMES, { kinds: ['switch', 'deduce', 'key'] });
+    const step = room.steps.find((s) => s.kind === 'switch');
+    if (!step) fail(`forced switch draw has no switch on ${key}`);
+    switchRooms++;
+    const th = THEMES[room.theme];
+    const sw = th.puzzle.switch;
+    if (!sw || sw.switches.length < 5 || sw.lights.length < 6 || ![...sw.switches, ...sw.lights].every((x) => x.emoji && x.name)) fail(`theme ${room.theme} switch data wrong`);
+    if (/hubspot|sprocket/i.test(JSON.stringify(sw))) fail(`theme ${room.theme} switch data has a brand name`);
+    const [n, L, perLo, perHi] = sizes[step.tier];
+    if (step.n !== n || step.L !== L || step.wiring.length !== n) fail(`switch size wrong for tier ${step.tier} on ${key}`);
+    if (!rankOk(step.wiring)) fail(`switch wiring not full rank on ${key}`);
+    if (step.wiring.some((m) => popc(m) < perLo || popc(m) > perHi || m >= 1 << L)) fail(`switch wiring density wrong on ${key}`);
+    const sols = KINDS.switch.solutions(step);
+    if (sols.length !== 1 || sols[0].join() !== step.press.join()) fail(`switch on ${key} has ${sols.length} solutions`);
+    if (step.goal === step.start || step.press.length < 2 || step.press.length > perHi) fail(`switch press or goal wrong on ${key}`);
+    if (KINDS.switch.isAnswer(step, [])) fail(`switch start already solved on ${key}`);
+    for (let a = 0; a < n; a++) if (KINDS.switch.isAnswer(step, [a])) fail(`single switch ${a} solves the puzzle on ${key}`);
+    if (!KINDS.switch.isAnswer(step, step.press) || !KINDS.switch.isAnswer(step, step.press.slice().reverse())) fail(`switch isAnswer wrong on ${key}`);
+    if (step.stmts.length !== 0 || KINDS.switch.stmtCount(step) !== 0 || KINDS.switch.fed !== 'self') fail('switch should be self-fed with no statements');
+    if (step.tier < difficulty) switchDemoted++;
+    tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
+  }
+  if (switchDemoted / switchRooms >= 0.02) fail(`switch demotion rate ${switchDemoted}/${switchRooms} is not under 2%`);
+  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('switch tiers 0, 1 and 2 should all occur');
+  console.log(`switch: ${switchRooms} forced rooms x ${ALL_THEMES.length} themes unique, full rank, tiers ${JSON.stringify(tierSeen)}, demoted ${switchDemoted}`);
+}
+
+{
   const allEnabled = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
   const nbs = (over = {}) => ({ step: 0, found: new Set(), notes: {}, noteSeen: false, boardSeen: false, hasKey: false, ...over });
   const clueFedIds = allEnabled.filter((k) => KINDS[k].fed === 'clue');
@@ -242,6 +339,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     for (const id of ['clue1', 'clue2', 'clue3']) {
       const text = propText(room, id, theme);
       if (!text) fail(`empty prop text ${id} on ${room.theme}`);
+      if (!propLines(room, id, theme).length) fail(`clue prop ${id} carries no statement on ${room.theme}`);
     }
     for (let stepIdx = 0; stepIdx <= 3; stepIdx++) {
       const found = new Set(['clue1', 'clue2', 'clue3'].slice(0, stepIdx));
@@ -304,8 +402,15 @@ dd.stmts[2] = { ...dd.stmts[0] };
 if (isSolvable(dup)) fail('isSolvable accepted a deduce step with a redundant statement');
 console.log('sub-rng, kind filter and isSolvable negative cases ok');
 
-const nbBase = generateRoom('2026-03-04', 2, ALL_THEMES);
-const nbOther = generateRoom('2026-05-11', 2, ALL_THEMES);
+const withKinds = (from, kinds) => {
+  for (let i = from; i < from + 200; i++) {
+    const room = generateRoom(dateAt(i % DATE_COUNT).key, 2, ALL_THEMES, { kinds });
+    if (kinds.every((k) => room.steps.some((s) => s.kind === k))) return room;
+  }
+  return null;
+};
+const nbBase = withKinds(0, ['deduce', 'lantern', 'key']);
+const nbOther = withKinds(300, ['deduce', 'lantern', 'key']);
 const nbKey = nbBase.steps.find((s) => s.kind === 'key') ?? nbOther.steps.find((s) => s.kind === 'key');
 const nbLantern = nbBase.steps.find((s) => s.kind === 'lantern') ?? nbOther.steps.find((s) => s.kind === 'lantern');
 const dedA = structuredClone(nbBase.steps.find((s) => s.kind === 'deduce'));

@@ -80,6 +80,8 @@ export function renderNotebook() {
   if (dialNotes) renderNotes(dialNotes);
   const wireNotes = $('wireNotes');
   if (wireNotes) renderNotes(wireNotes);
+  const sortNotes = $('sortNotes');
+  if (sortNotes) renderNotes(sortNotes);
 }
 export const markNote = renderNotebook;
 

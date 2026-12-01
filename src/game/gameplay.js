@@ -11,6 +11,8 @@ import { openPad } from '../puzzles/code.js';
 import { LANTERN_IDLE, flashTimers, renderPatDots, clearFlashTimers, playSequence, openPattern } from '../puzzles/pattern.js';
 import { openDial } from '../puzzles/ui/dial.js';
 import { openWire } from '../puzzles/ui/wire.js';
+import { openSort } from '../puzzles/ui/sort.js';
+import { openSwitch } from '../puzzles/ui/switch.js';
 import { showResult } from '../ui/result.js';
 
 let $, room, THEME, keyStep, lanternSeq, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
@@ -39,7 +41,7 @@ export function onTap(id, point) {
     }
     return;
   }
-  if (!$('padOverlay').hidden || !$('dialOverlay').hidden || !$('wireOverlay').hidden) return;
+  if (!$('padOverlay').hidden || !$('dialOverlay').hidden || !$('wireOverlay').hidden || !$('sortOverlay').hidden || !$('switchOverlay').hidden) return;
   if (!$('confirmCard').hidden) $('confirmCard').hidden = true;
   state.started = true;
   const it = interactables.get(id);
@@ -130,6 +132,10 @@ function onDoorTap() {
     openDial();
   } else if (type === 'wire') {
     openWire();
+  } else if (type === 'sort') {
+    openSort();
+  } else if (type === 'switch') {
+    openSwitch();
   } else if (state.hasKey) {
     state.hasKey = false;
     setInventory(false);

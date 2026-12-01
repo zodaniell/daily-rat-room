@@ -21,6 +21,8 @@ import { initCode, buildPad } from './puzzles/code.js';
 import { initPattern, buildPatternUi } from './puzzles/pattern.js';
 import { initDial, buildDialUi } from './puzzles/ui/dial.js';
 import { initWire, buildWireUi } from './puzzles/ui/wire.js';
+import { initSort, buildSortUi } from './puzzles/ui/sort.js';
+import { initSwitch, buildSwitchUi } from './puzzles/ui/switch.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
 import { generateRoom, isSolvable } from './core/generation.js';
@@ -99,6 +101,8 @@ function init() {
   initCode({ $, room, toast, completeStep });
   initDial({ $, THEME, toast, completeStep });
   initWire({ $, THEME, toast, completeStep });
+  initSort({ $, THEME, toast, completeStep });
+  initSwitch({ $, THEME, toast, completeStep });
   initPattern({ $, room, lanterns, hideClue, completeStep, words: THEME.words });
   initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
   initGameplay({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock, stats, saveStats, todayKey, yesterdayKey, syncRuns, dust: particles.dust, burst: particles.burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns });
@@ -107,6 +111,8 @@ function init() {
   buildPatternUi();
   buildDialUi();
   buildWireUi();
+  buildSortUi();
+  buildSwitchUi();
   $('roomLabel').innerHTML = `<span class="long">Room </span>#${roomNumber}`;
   $('startRoom').textContent = `Room #${roomNumber} · ${THEME.name}`;
   $('startFlavor').textContent = THEME.flavor;
