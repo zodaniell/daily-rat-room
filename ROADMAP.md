@@ -77,7 +77,7 @@ Standing rules: cozy cartoon look, no HubSpot logo, sprocket, artwork or fonts, 
 
 ## 7. SQL files to run
 
-None new from this work (001 to 006 as before). Run `supabase/001_init.sql` to `supabase/006_shop.sql` in order in the Supabase SQL Editor. `006_shop.sql` is needed for the closet and shop. The other chat's 007 and 008 files are theirs, not part of this branch. Full steps are in [SETUP.md](SETUP.md).
+Run `supabase/001_init.sql` to `supabase/006_shop.sql` in order in the Supabase SQL Editor (`006_shop.sql` is needed for the closet and shop), then `supabase/009_open_signup.sql` to let anyone with a valid email address sign up. The allowlist tables stay in place, so re-running `supabase/004_email_only.sql` turns invite-only back on. Full steps are in [SETUP.md](SETUP.md), whose invite-list steps no longer apply once 009 is run.
 
 ## 8. How to run
 
