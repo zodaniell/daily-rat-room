@@ -73,3 +73,28 @@ export function validateTheme(theme, key = 'theme') {
   }
   return errors;
 }
+
+export function validateHideTags(theme, key = 'theme') {
+  const errors = [];
+  const tags = theme?.hideTags;
+  const ids = ['hideA', 'hideB', 'hideC'];
+  const chars = ['SH', 'DU', 'RB', 'NY'];
+  if (!tags || typeof tags !== 'object') return [`${key}: hideTags missing`];
+  for (const id of ids) {
+    const t = tags[id];
+    if (typeof t !== 'string' || t.length !== 4 || ![...t].every((c, i) => chars[i].includes(c))) errors.push(`${key}: hideTags.${id} must be 4 letters (texture S/H, height D/U, shape R/B, sheen N/Y)`);
+  }
+  if (errors.length) return errors;
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) {
+      const diff = [...tags[ids[i]]].filter((c, k) => c !== tags[ids[j]][k]).length;
+      if (diff < 2) errors.push(`${key}: ${ids[i]} and ${ids[j]} differ in only ${diff} tag(s)`);
+    }
+  }
+  if (typeof theme.keyVoice !== 'string' || !theme.keyVoice.includes('{s}')) errors.push(`${key}: keyVoice must contain {s}`);
+  for (const k of ['deduce', 'dial', 'wire', 'sort', 'switch', 'lantern', 'key']) {
+    const w = theme.puzzle?.weights?.[k];
+    if (!Number.isInteger(w) || w < 0 || w > 4) errors.push(`${key}: puzzle.weights.${k} must be an integer 0-4`);
+  }
+  return errors;
+}

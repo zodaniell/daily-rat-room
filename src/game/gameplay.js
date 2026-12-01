@@ -15,7 +15,7 @@ import { openSort } from '../puzzles/ui/sort.js';
 import { openSwitch } from '../puzzles/ui/switch.js';
 import { showResult } from '../ui/result.js';
 
-let $, room, THEME, keyStep, lanternSeq, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
+let $, room, THEME, keyStep, lanternSeq, lanternReverse, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
 let stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns;
 
 export function initGameplay(d) {
@@ -23,6 +23,7 @@ export function initGameplay(d) {
   ({ stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns } = d);
   keyStep = stepOfKind(room, 'key');
   lanternSeq = stepOfKind(room, 'lantern')?.seq ?? [];
+  lanternReverse = !!stepOfKind(room, 'lantern')?.reverse;
 }
 
 function lookAt(worldPos) {
@@ -88,11 +89,11 @@ export function onTap(id, point) {
     }
     state.boardSeen = true;
     flashSequenceOnBoard();
-    showClue(
+    const boardText =
       currentStep() === 'lantern'
         ? THEME.words?.boardRepeat ?? 'The lantern board glows in a pattern. Tap the door when you can repeat it!'
-        : THEME.words?.boardRemember ?? 'The lantern board glows in a pattern. Remember it!'
-    );
+        : THEME.words?.boardRemember ?? 'The lantern board glows in a pattern. Remember it!';
+    showClue(lanternReverse ? `${boardText} Play it back to front!` : boardText);
   } else if (it.type === 'hide') {
     const spec = THEME.hides[id];
     if (keyStep && id === keyStep.hide && !state.keyFound) {

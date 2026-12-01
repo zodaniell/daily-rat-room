@@ -1,21 +1,27 @@
 import { state, currentStep } from '../game/state.js';
 import { stepOfKind } from '../core/generation.js';
+import { KINDS } from './kinds/index.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
 
 export const PATTERN_COLORS = [0xff6b6b, 0x6bb6ff, 0x6be08a, 0xffd75e];
 const PATTERN_CSS = ['#ff6b6b', '#6bb6ff', '#6be08a', '#ffd75e'];
 export const PATTERN_GLYPHS = ['●', '■', '▲', '★'];
 export const LANTERN_IDLE = 0.32;
+export const REVERSE_TITLE = 'Play it back to front!';
 
-let $, room, seq, lanterns, hideClue, completeStep, words;
+let $, room, seq, answer, reverse, lanterns, hideClue, completeStep, words;
 
 export function initPattern(d) {
   ({ $, room, lanterns, hideClue, completeStep } = d);
-  seq = stepOfKind(room, 'lantern')?.seq ?? [];
+  const step = stepOfKind(room, 'lantern');
+  seq = step?.seq ?? [];
+  reverse = !!step?.reverse;
+  answer = step ? KINDS.lantern.answer(step) : [];
   lanterns = lanterns ?? [];
   words = d.words || {};
   if (!seq.length) return;
   if (words.patternTitle) $('patOverlay').querySelector('h2').textContent = words.patternTitle;
+  if (reverse) $('patOverlay').querySelector('h2').textContent = REVERSE_TITLE;
   if (words.patternWatch) $('patStatus').textContent = words.patternWatch;
 }
 
@@ -76,7 +82,7 @@ export function playSequence(onDone) {
     setTimeout(() => {
       state.patPlaying = false;
       patButtons.forEach((b) => (b.disabled = false));
-      $('patStatus').textContent = 'Your turn! Repeat it.';
+      $('patStatus').textContent = reverse ? 'Your turn! Play it back to front.' : 'Your turn! Repeat it.';
       onDone?.();
     }, 600 + seq.length * 680)
   );
@@ -102,11 +108,11 @@ export function patPress(i) {
   if (!seq?.length || state.patPlaying || currentStep() !== 'lantern') return;
   ensureAudio();
   flashLantern(i, 250, true);
-  const expected = seq[state.patInput.length];
+  const expected = answer[state.patInput.length];
   if (i === expected) {
     state.patInput.push(i);
     renderPatDots();
-    if (state.patInput.length === seq.length) {
+    if (state.patInput.length === answer.length) {
       $('patStatus').textContent = words.patternWin ?? 'The lanterns hum happily!';
       clearFlashTimers();
       flashTimers.push(

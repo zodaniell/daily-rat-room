@@ -30,6 +30,7 @@ export const THEMES = {
     flavor: 'The kitchen is quiet. Too quiet.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
+      weights: { deduce: 3, dial: 2, wire: 4, sort: 4, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -90,6 +91,8 @@ export const THEMES = {
       clue2: { label: 'cheese wheel', frame: (l) => `Tiny teeth marks in the cheese spell out: "${l}"` },
       clue3: { label: 'poster', frame: (l) => `Scribbled behind the poster: "${l} Shh."` },
     },
+    hideTags: { hideA: 'HDRY', hideB: 'SDBN', hideC: 'SURN' },
+    keyVoice: 'Pantry gossip: {s}.',
     hides: {
       hideA: {
         label: 'soup pot',
@@ -131,6 +134,7 @@ export const THEMES = {
     flavor: 'Something in here hums. Probably fine.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, switch: 3, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -191,6 +195,8 @@ export const THEMES = {
       clue2: { label: 'beakers', frame: (l) => `A beaker label reads: "${l}"` },
       clue3: { label: 'chalkboard', frame: (l) => `Chalked on the board: "${l}"` },
     },
+    hideTags: { hideA: 'HURY', hideB: 'SDBN', hideC: 'HDBY' },
+    keyVoice: 'Lab log: {s}.',
     hides: {
       hideA: {
         label: 'bubbling flask',
@@ -232,6 +238,7 @@ export const THEMES = {
     flavor: 'The pantry creaks. Spooky, but cute.',
     lex: { digit: 'spooky digit', digits: 'spooky digits' },
     puzzle: {
+      weights: { deduce: 2, dial: 3, wire: 3, sort: 2, switch: 1, lantern: 2, key: 4 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -292,6 +299,8 @@ export const THEMES = {
       clue2: { label: 'ghost jar', frame: (l) => `The candle flickers and spells: "${l}"` },
       clue3: { label: 'portrait', frame: (l) => `The portrait whispers: "${l}"` },
     },
+    hideTags: { hideA: 'HDRN', hideB: 'SDBN', hideC: 'HURY' },
+    keyVoice: 'Cauldron cackles: {s}.',
     hides: {
       hideA: {
         label: 'cauldron',
@@ -333,6 +342,7 @@ export const THEMES = {
     flavor: 'The cabin sways. Yo ho ho, little rat.',
     lex: { digit: 'number', digits: 'numbers' },
     puzzle: {
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, switch: 1, lantern: 2, key: 4 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -393,6 +403,8 @@ export const THEMES = {
       clue2: { label: 'treasure chest', frame: (l) => `Scratched on the chest: "${l}"` },
       clue3: { label: 'treasure map', frame: (l) => `In the map margin: "${l}"` },
     },
+    hideTags: { hideA: 'HURY', hideB: 'SDBN', hideC: 'HUBN' },
+    keyVoice: 'Arr, mark me: {s}.',
     hides: {
       hideA: {
         label: 'rum bottle',
@@ -451,6 +463,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
+      weights: { deduce: 2, dial: 1, wire: 4, sort: 4, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -511,6 +524,8 @@ export const THEMES = {
       clue2: { label: 'demo card', frame: (l) => `Scribbled on the demo card: "${l} Warm lead! Reply-all!"` },
       clue3: { label: 'closed won card', frame: (l) => `The shiniest card on the board: "${l} Closed won. Cha-ching time!"` },
     },
+    hideTags: { hideA: 'HUBN', hideB: 'HURY', hideC: 'HDBY' },
+    keyVoice: 'Per my memo: {s}.',
     hides: {
       hideA: {
         label: 'filing cabinet',
@@ -576,6 +591,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, switch: 3, lantern: 1, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -636,6 +652,8 @@ export const THEMES = {
       clue2: { label: 'floating cheese', frame: (l) => `The floating cheese tag says: "${l} Cheese is not a navigation aid."` },
       clue3: { label: 'mission patch', frame: (l) => `The mission patch reads: "${l} Ad astra, per rattus."` },
     },
+    hideTags: { hideA: 'HDBN', hideB: 'HDRY', hideC: 'HURN' },
+    keyVoice: 'Mission log: {s}.',
     hides: {
       hideA: {
         label: 'cargo crate',
@@ -699,6 +717,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
+      weights: { deduce: 4, dial: 2, wire: 2, sort: 4, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -759,6 +778,8 @@ export const THEMES = {
       clue2: { label: 'sea chart', frame: (l) => `The sea chart says: "${l} Beware of eels."` },
       clue3: { label: 'message in a bottle', frame: (l) => `The bottled note reads: "${l} Return by low tide."` },
     },
+    hideTags: { hideA: 'HURN', hideB: 'SDRN', hideC: 'HDRY' },
+    keyVoice: 'Index card: {s}.',
     hides: {
       hideA: {
         label: 'big globe',
@@ -824,6 +845,7 @@ export const THEMES = {
     },
     lex: { digit: 'sweet digit', digits: 'sweet digits' },
     puzzle: {
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 4, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -884,6 +906,8 @@ export const THEMES = {
       clue2: { label: 'giant toffee', frame: (l) => `The toffee tag reads: "${l} Chew on that, slowly."` },
       clue3: { label: 'jelly bean jar', frame: (l) => `A bean-shaped note in the jar says: "${l} Do not shake the beans."` },
     },
+    hideTags: { hideA: 'HURY', hideB: 'HDRN', hideC: 'SDRY' },
+    keyVoice: 'Sweet tip: {s}.',
     hides: {
       hideA: {
         label: 'gumball machine',

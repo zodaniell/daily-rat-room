@@ -25,6 +25,8 @@ export function propText(room, id, theme) {
 
 export function noteText(room, step, theme) {
   const t = themeOf(theme);
-  const lines = step.stmts.map((_, i) => renderStatement(step, i, t)).join(' ');
-  return `${t.words?.note ?? 'A crumpled note'}: "${lines}"`;
+  const lines = step.stmts.map((_, i) => renderStatement(step, i, t));
+  const head = t.words?.note ?? 'A crumpled note';
+  if (step.stmts[0]?.k === 'hint') return `${head}: "${lines.join(' ')}"`;
+  return `${head}:\n${lines.join('\n')}`;
 }

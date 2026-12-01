@@ -2,7 +2,7 @@ import { shuffle, subRng } from './seed.js';
 import { THEMES, THEME_KEYS } from '../themes/data.js';
 import { themeForDate } from '../themes/pick.js';
 import { KINDS, enabledKinds } from '../puzzles/kinds/index.js';
-import { HIDE_IDS } from '../puzzles/kinds/key.js';
+import { HIDE_IDS, KEY_STMT_MAX } from '../puzzles/kinds/key.js';
 import { renderStatement, propText } from '../puzzles/statements.js';
 
 export const CLUE_IDS = ['clue1', 'clue2', 'clue3'];
@@ -36,8 +36,17 @@ export function isSolvable(room) {
       const text = renderStatement(step, i, theme);
       if (!text || text.length > STMT_MAX) return false;
     }
-    if (step.kind === 'lantern' && (step.seq.length < 4 || new Set(step.seq).size < 3 || !step.seq.every((s) => Number.isInteger(s) && s >= 0 && s <= 3))) return false;
-    if (step.kind === 'key' && (!HIDE_IDS.includes(step.hide) || !theme.hides[step.hide])) return false;
+    if (step.kind === 'lantern') {
+      if (step.seq.length < 4 || new Set(step.seq).size < 3 || !step.seq.every((s) => Number.isInteger(s) && s >= 0 && s <= 3)) return false;
+      if (step.reverse && (room.difficulty !== 2 || step.seq.length !== 4)) return false;
+    }
+    if (step.kind === 'key') {
+      if (!HIDE_IDS.includes(step.hide) || !theme.hides[step.hide]) return false;
+      if (step.stmts[0]?.k !== 'hint') {
+        if (!sameJson(step.tags, theme.hideTags)) return false;
+        if (step.stmts.some((s) => renderStatement(step, step.stmts.indexOf(s), theme).length > KEY_STMT_MAX)) return false;
+      }
+    }
   }
   const seen = new Set();
   for (const id of CLUE_IDS) {

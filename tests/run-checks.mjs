@@ -7,11 +7,11 @@ import { generateRoom, isSolvable } from '../src/core/generation.js';
 import { difficultyFor, mulberry32, xmur3 } from '../src/core/seed.js';
 import { registerThreeStub } from './golden/stub-three.mjs';
 import { buildMelody } from '../src/audio/music.js';
-import { validateTheme } from '../src/themes/contract.js';
+import { validateTheme, validateHideTags } from '../src/themes/contract.js';
 import { themeForDate, dayNumber } from '../src/themes/pick.js';
 import { layoutCamera } from '../src/scene/camera.js';
 import { KINDS } from '../src/puzzles/kinds/index.js';
-import { renderStatement, propText } from '../src/puzzles/statements.js';
+import { renderStatement, propText, noteText } from '../src/puzzles/statements.js';
 import { THEMES } from '../src/themes/data.js';
 import { subRng } from '../src/core/seed.js';
 import { clueCap } from '../src/core/generation.js';
@@ -133,8 +133,26 @@ for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}
 const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
 for (const k of enabledIds) {
   if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
-  if (kindCount[k] / DATE_COUNT > 0.7) fail(`kind ${k} appears in over 70% of rooms`);
+  if (kindCount[k] / DATE_COUNT > 0.55) fail(`kind ${k} appears in over 55% of rooms`);
 }
+for (const t of ALL_THEMES) {
+  const roomsOfTheme = Object.values(themeKind[t]).reduce((a, b) => a + b, 0) / 3;
+  for (const k of enabledIds) {
+    const w = THEMES[t].puzzle.weights[k];
+    const n = themeKind[t][k] ?? 0;
+    if (w > 0 && n === 0) fail(`theme ${t} never draws ${k} (weight ${w})`);
+    if (w >= 3 && n / roomsOfTheme < 0.15) fail(`theme ${t} draws high-weight ${k} in only ${((n / roomsOfTheme) * 100).toFixed(0)}% of its rooms`);
+  }
+}
+const weekdayTier = {};
+for (let i = 0; i < 14; i++) {
+  const { key, day } = dateAt(i);
+  const r = generateRoom(key, difficultyFor(day), ALL_THEMES);
+  const fedCount = r.steps.filter((s) => KINDS[s.kind].fed === 'clue').length;
+  if (fedCount > clueCap(difficultyFor(day)) || r.difficulty !== difficultyFor(day)) fail(`weekday tier broken on ${key}`);
+  weekdayTier[day] = r.difficulty;
+}
+console.log(`per-theme weights: high-weight kinds reach >= 15% of each theme's rooms, weekday tiers ${JSON.stringify(weekdayTier)}`);
 for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kindCount[k]) fail(`disabled kind ${k} was drawn`);
 
 {
@@ -375,6 +393,88 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     }
   }
   console.log(`robustness: ${checked} rooms (including all-clue-fed synthetic rooms) pass notebook, nextTarget and prop text; ${noKey} real rooms without a key step, ${noLantern} without a lantern step`);
+}
+
+{
+  for (const t of ALL_THEMES) {
+    const errs = validateHideTags(THEMES[t], t);
+    if (errs.length) fail(errs.join('; '));
+  }
+  console.log('hide tags contract: 8 themes, every pair of hides differs in >= 2 tags, weights 0-4, key voice present');
+  const themeRooms = {};
+  const tierSeen = {};
+  let keyRooms = 0;
+  let keyDemoted = 0;
+  let longestKeyStmt = 0;
+  let revCount = 0;
+  let hardLantern = 0;
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const difficulty = difficultyFor(day);
+    const room = generateRoom(key, difficulty, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] });
+    (themeRooms[room.theme] ??= new Set()).add(key);
+    const step = room.steps.find((s) => s.kind === 'key');
+    if (step) {
+      keyRooms++;
+      tierSeen[`${difficulty}:${step.tier}`] = (tierSeen[`${difficulty}:${step.tier}`] ?? 0) + 1;
+      if (step.tier < difficulty) keyDemoted++;
+      if (step.tier === 0 && step.stmts.length !== 1) fail(`key tier 0 on ${key} must have one direct line`);
+      if (step.tier > 0) {
+        const th = THEMES[room.theme];
+        if (step.stmts.length !== 2 && step.stmts.length !== 3) fail(`key tier ${step.tier} on ${key} has ${step.stmts.length} statements`);
+        if (JSON.stringify(step.tags) !== JSON.stringify(th.hideTags)) fail(`key tags on ${key} do not match the theme`);
+        if (KINDS.key.solutions(step).length !== 1 || KINDS.key.solutions(step)[0] !== step.hide) fail(`key deduction on ${key} (${room.theme}) is not unique`);
+        step.stmts.forEach((_, j) => {
+          if (KINDS.key.solutions(step, j).length < 2) fail(`key statement ${j} on ${key} (${room.theme}) is not necessary`);
+          const text = renderStatement(step, j, room.theme);
+          if (!text || text.length > 60) fail(`key statement too long (${text.length}) on ${key} in ${room.theme}`);
+          longestKeyStmt = Math.max(longestKeyStmt, text.length);
+        });
+        const note = noteText(room, step, th);
+        if (note.split('\n').length > 3) fail(`key note on ${key} has more than 3 lines`);
+      }
+    }
+    const lan = room.steps.find((s) => s.kind === 'lantern');
+    if (lan) {
+      if (lan.reverse) {
+        revCount++;
+        if (difficulty !== 2 || lan.seq.length !== 4) fail(`reverse lantern only on difficulty 2 with length 4 (${key})`);
+        const ans = KINDS.lantern.answer(lan);
+        if (JSON.stringify(ans) !== JSON.stringify(lan.seq.slice().reverse())) fail(`reverse lantern answer wrong on ${key}`);
+        if (KINDS.lantern.isAnswer(lan, lan.seq) && new Set(lan.seq).size > 0 && JSON.stringify(lan.seq) !== JSON.stringify(ans)) fail(`forward input accepted for reverse lantern on ${key}`);
+        if (!KINDS.lantern.isAnswer(lan, ans)) fail(`reversed input rejected on ${key}`);
+      } else if (!KINDS.lantern.isAnswer(lan, lan.seq)) fail(`forward lantern rejected on ${key}`);
+      if (difficulty === 2) hardLantern++;
+    }
+  }
+  for (const t of ALL_THEMES) if (!themeRooms[t]) fail(`theme ${t} never drawn in the forced key checks`);
+  if (keyDemoted / keyRooms >= 0.02) fail(`key tier demotion rate ${((keyDemoted / keyRooms) * 100).toFixed(2)}% is not under 2%`);
+  if (!tierSeen['1:1'] || !tierSeen['2:2'] || !tierSeen['0:0']) fail(`key tiers not all exercised: ${JSON.stringify(tierSeen)}`);
+  if (!revCount || revCount === hardLantern) fail(`reverse lantern share on hard days is off: ${revCount}/${hardLantern}`);
+  console.log(`key deduction: ${keyRooms} forced rooms unique, every statement necessary, longest ${longestKeyStmt} chars, tiers ${JSON.stringify(tierSeen)}, demotions ${keyDemoted}`);
+  console.log(`reverse lantern: ${revCount}/${hardLantern} hard-day lanterns reversed, answers backwards`);
+
+  const flipped = structuredClone(generateRoom('2026-03-04', 2, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] }));
+  const kStep = flipped.steps.find((s) => s.kind === 'key');
+  if (kStep && kStep.tier > 0) {
+    kStep.hide = ['hideA', 'hideB', 'hideC'].find((h) => h !== kStep.hide);
+    if (isSolvable(flipped)) fail('isSolvable accepted a key step whose hide is not the unique deduction');
+    kStep.stmts = [kStep.stmts[0]];
+    if (isSolvable(flipped)) fail('isSolvable accepted an under-determined key step');
+  }
+  const revRoom = (() => {
+    for (let i = 0; i < DATE_COUNT; i++) {
+      const { key, day } = dateAt(i);
+      if (difficultyFor(day) !== 2) continue;
+      const r = generateRoom(key, 2, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] });
+      if (r.steps.some((s) => s.kind === 'lantern' && s.reverse)) return structuredClone(r);
+    }
+    return null;
+  })();
+  if (!revRoom) fail('no reverse lantern room found');
+  revRoom.steps.find((s) => s.kind === 'lantern').seq.push(0);
+  if (isSolvable(revRoom)) fail('isSolvable accepted a reverse lantern of length 5');
+  console.log('isSolvable rejects wrong key hides, thin key notes and long reverse lanterns');
 }
 
 const filtered = generateRoom('2026-06-02', 0, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] });
