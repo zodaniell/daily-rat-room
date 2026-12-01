@@ -95,9 +95,10 @@ if (officeMod.officeTheme.ready !== true) fail('theme office should be ready');
 const spaceMod = await import('../src/themes/space.js');
 const spaceErrors = validateTheme(spaceMod.spaceTheme, 'space');
 if (spaceErrors.length) fail(`theme contract violated\n${spaceErrors.join('\n')}`);
-if (typeof spaceMod.spaceTheme.ready !== 'boolean') fail('theme space ready flag must be a boolean');
+if (spaceMod.spaceTheme.ready !== true) fail('theme space should be ready');
 if (THEME_MODULES.space !== spaceMod.spaceTheme) fail('space theme must be registered in THEME_MODULES');
-if (!READY_THEME_IDS.includes('office') || (spaceMod.spaceTheme.ready !== READY_THEME_IDS.includes('space')) || READY_THEME_IDS.length !== THEME_FILES.length + 1 + (spaceMod.spaceTheme.ready ? 1 : 0)) fail('READY_THEME_IDS must list the four original themes and office');
+const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space'];
+if (JSON.stringify([...READY_THEME_IDS].sort()) !== JSON.stringify([...expectedReady].sort())) fail(`READY_THEME_IDS must be ${expectedReady.join(', ')}, got ${READY_THEME_IDS.join(', ')}`);
 const yearReady = Array.from({ length: 365 }, (_, i) => themeForDate(addDaysEarly(i), READY_THEME_IDS));
 for (const id of READY_THEME_IDS) if (!yearReady.includes(id)) fail(`theme ${id} never appears in a year of the rotation`);
 for (let i = 1; i < yearReady.length; i++) if (yearReady[i] === yearReady[i - 1]) fail(`ready rotation repeats a theme on day ${i}`);
@@ -176,5 +177,12 @@ if (JSON.stringify(officeA) !== JSON.stringify(officeMel('2026-03-01'))) fail('o
 if (JSON.stringify(officeA) === JSON.stringify(officeMel('2026-03-02'))) fail('office melody does not vary by date');
 if (officeA.length !== officeCfg.prog.length * 2 * officeCfg.spb || officeA.filter((n) => n !== null).length < 8) fail('office melody is malformed');
 console.log('office melody: deterministic, varies by date');
+const spaceCfg = spaceMod.spaceTheme.music;
+const spaceMel = (date) => buildMelody(spaceCfg, mulberry32(xmur3(`${date}#music`)()));
+const spaceA = spaceMel('2026-03-01');
+if (JSON.stringify(spaceA) !== JSON.stringify(spaceMel('2026-03-01'))) fail('space melody is not deterministic');
+if (JSON.stringify(spaceA) === JSON.stringify(spaceMel('2026-03-02'))) fail('space melody does not vary by date');
+if (spaceA.length !== spaceCfg.prog.length * 2 * spaceCfg.spb || spaceA.filter((n) => n !== null).length < 8) fail('space melody is malformed');
+console.log('space melody: deterministic, varies by date');
 
 console.log('all checks passed');

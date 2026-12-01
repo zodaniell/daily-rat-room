@@ -41,7 +41,7 @@ const layout = {
   note: { position: [-0.4, 0.75, -4.22] },
   board: { position: [CONSOLE_X, 2.72, CONSOLE_Z - 0.05], rotation: -Math.PI / 2 },
   door: { position: [DX, DY, DZ] },
-  ratStart: { position: [0.2, 0.05, 0.9], rotation: 0 },
+  ratStart: { position: [0.5, 0.05, 1.7], rotation: 0 },
 };
 
 const camera = {
@@ -58,12 +58,12 @@ const lighting = {
 };
 
 const music = {
-  bpm: 84, spb: 16, root: 60, reg: 12, third: 4, swing: 0.1,
+  bpm: 72, spb: 16, root: 60, reg: 12, third: 4, swing: 0.05,
   scale: [0, 2, 4, 7, 9],
   prog: [[0, 7, 11], [5, 9, 12], [2, 7, 11], [4, 7, 14]],
   bass: { 0: 'r', 8: 'f' },
-  lead: { type: 'sine', cut: 3200, attack: 0.02, len: 1.8, vol: 0.04, partial: 3 },
-  density: 0.5, kick: [0], hat: [12], arp: [3, 7, 11, 14], pad: 0.05,
+  lead: { type: 'sine', cut: 5200, attack: 0.004, len: 6, vol: 0.05, partial: 2.76 },
+  density: 0.4, kick: [], hat: [], arp: [3, 11], pad: 0.05,
 };
 
 const ambient = { stars: null, planet: null, ring: null, floaters: [], blinkers: [], motes: null, glints: [] };
@@ -831,7 +831,7 @@ function animateSpace(time) {
 }
 
 export const spaceTheme = {
-  ready: false,
+  ready: true,
   layout,
   camera,
   lighting,
