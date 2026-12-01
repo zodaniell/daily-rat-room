@@ -100,9 +100,9 @@ if (THEME_MODULES.space !== spaceMod.spaceTheme) fail('space theme must be regis
 const libraryMod = await import('../src/themes/library.js');
 const libraryErrors = validateTheme(libraryMod.libraryTheme, 'library');
 if (libraryErrors.length) fail(`theme contract violated\n${libraryErrors.join('\n')}`);
-if (typeof libraryMod.libraryTheme.ready !== 'boolean') fail('theme library ready flag must be a boolean');
+if (libraryMod.libraryTheme.ready !== true) fail('theme library should be ready');
 if (THEME_MODULES.library !== libraryMod.libraryTheme) fail('library theme must be registered in THEME_MODULES');
-const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', ...(libraryMod.libraryTheme.ready ? ['library'] : [])];
+const expectedReady = ['kitchen', 'lab', 'pantry', 'pirate', 'office', 'space', 'library'];
 if (JSON.stringify([...READY_THEME_IDS].sort()) !== JSON.stringify([...expectedReady].sort())) fail(`READY_THEME_IDS must be ${expectedReady.join(', ')}, got ${READY_THEME_IDS.join(', ')}`);
 const yearReady = Array.from({ length: 365 }, (_, i) => themeForDate(addDaysEarly(i), READY_THEME_IDS));
 for (const id of READY_THEME_IDS) if (!yearReady.includes(id)) fail(`theme ${id} never appears in a year of the rotation`);
@@ -189,5 +189,12 @@ if (JSON.stringify(spaceA) !== JSON.stringify(spaceMel('2026-03-01'))) fail('spa
 if (JSON.stringify(spaceA) === JSON.stringify(spaceMel('2026-03-02'))) fail('space melody does not vary by date');
 if (spaceA.length !== spaceCfg.prog.length * 2 * spaceCfg.spb || spaceA.filter((n) => n !== null).length < 8) fail('space melody is malformed');
 console.log('space melody: deterministic, varies by date');
+const libraryCfg = libraryMod.libraryTheme.music;
+const libraryMel = (date) => buildMelody(libraryCfg, mulberry32(xmur3(`${date}#music`)()));
+const libraryA = libraryMel('2026-03-01');
+if (JSON.stringify(libraryA) !== JSON.stringify(libraryMel('2026-03-01'))) fail('library melody is not deterministic');
+if (JSON.stringify(libraryA) === JSON.stringify(libraryMel('2026-03-02'))) fail('library melody does not vary by date');
+if (libraryA.length !== libraryCfg.prog.length * 2 * libraryCfg.spb || libraryA.filter((n) => n !== null).length < 8) fail('library melody is malformed');
+console.log('library melody: deterministic, varies by date');
 
 console.log('all checks passed');

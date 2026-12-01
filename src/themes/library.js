@@ -36,7 +36,7 @@ const layout = {
   clue2: { position: [0.45, Y1, -2.5], rotation: 0 },
   clue3: { position: [1.95, 5.3, -3.62], rotation: 0 },
   hideA: { position: [2.0, Y1, -2.7], rotation: 0.3 },
-  hideB: { position: [-1.0, 0, 1.0], rotation: 0.25 },
+  hideB: { position: [-1.0, 0, -0.7], rotation: 0.25 },
   hideC: { position: [-1.5, Y1, -2.9], rotation: 0.3 },
   note: { position: [-0.1, 0.95, -0.7] },
   board: { position: [-1.2, 5.0, -3.4], rotation: -Math.PI / 2 },
@@ -45,7 +45,7 @@ const layout = {
 };
 
 const camera = {
-  landscape: { position: [0, 5.6, 12.2], target: [0, 4.2, -3.5], fov: 44 },
+  landscape: { position: [0, 6.6, 14.0], target: [0, 6.0, -3.5], fov: 44 },
   portrait: { position: [0, 5.4, 16.4], target: [0, 4.9, -3.5], fov: 42 },
   fit: { ref: 0.46, min: 1, max: 1.5 },
   orbit: { azLimit: 0.2, dragSpeed: 0.004, sway: 0.018 },
@@ -874,7 +874,7 @@ function buildChart(L) {
 
 function buildBottle(L) {
   const g = placeSlot(grp(), L.clue3);
-  g.scale.setScalar(1.25);
+  g.scale.set(1.8, 1.35, 1.8);
   const pts = [[0.0, 0], [0.36, 0.02], [0.43, 0.16], [0.43, 0.52], [0.3, 0.7], [0.14, 0.82], [0.14, 1.0], [0.0, 1.0]].map(([x, y]) => new THREE.Vector2(x, y));
   const glass = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), new THREE.MeshStandardMaterial({ color: 0x7fe0c0, emissive: 0x2a9d80, emissiveIntensity: 0.5, transparent: true, opacity: 0.62, roughness: 0.15, side: THREE.DoubleSide }));
   g.add(glass);
@@ -1045,15 +1045,16 @@ function standNote() {
   const note = interactables.get('note').root;
   note.rotation.x = 1.2;
   note.scale.setScalar(1.7);
-  interactables.get('board').root.scale.setScalar(1.18);
+  interactables.get('board').root.scale.setScalar(1.5);
 }
 
 function buildBoardFrame(L) {
   const [bx, by, bz] = L.board.position;
-  [-1.0, 1.0].forEach((o) => {
+  [-1.5, 1.5].forEach((o) => {
     mesh(cyl(0.02, 0.02, 0.9, 6), mat(BRASS, { metalness: 0.5 }), bx + o, by + 0.85, bz - 0.02, scene()).castShadow = false;
   });
-  B(scene(), 2.6, 0.1, 0.12, WOOD_DK, bx, by + 0.5, bz - 0.04, 0.04);
+  B(scene(), 3.8, 0.1, 0.12, WOOD_DK, bx, by + 0.75, bz - 0.04, 0.04);
+  B(scene(), 4.0, 1.6, 0.06, DEEP, bx, by, bz - 0.14, 0.05);
 }
 
 export function buildLibrary({ layout: L }) {
@@ -1100,7 +1101,7 @@ function animateLibrary(time, dt) {
 }
 
 export const libraryTheme = {
-  ready: false,
+  ready: true,
   layout,
   camera,
   lighting,
