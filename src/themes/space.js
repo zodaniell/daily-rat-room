@@ -15,38 +15,38 @@ const CREAM = 0xfff1d6;
 const CHEESE = 0xffd24d;
 const PINK = 0xff7eb6;
 
-const R = 3.4;
+const R = 4.0;
 const FZ0 = -4.3;
 const FZ1 = 2.4;
 const XW = 8.4;
 const TOP = R * 2;
 
-const DX = 3.1;
+const DX = 3.9;
 const DY = -0.55;
 const DZ = -3.9;
 
-const CONSOLE_X = -1.2;
+const CONSOLE_X = -0.9;
 const CONSOLE_Z = -4.9;
-const WINDOW_X = -1.2;
-const WINDOW_Y = 4.5;
+const WINDOW_X = -0.8;
+const WINDOW_Y = 6.5;
 const WINDOW_Z = -6.0;
 
 const layout = {
-  clue1: { position: [-3.2, 3.5, -2.2], rotation: 0.35 },
-  clue2: { position: [1.7, 3.3, -2.0], rotation: -0.3 },
-  clue3: { position: [-2.4, 0.55, -4.32] },
-  hideA: { position: [-3.4, 0, -1.4], rotation: 0.25 },
-  hideB: { position: [0.9, 1.9, -0.5] },
-  hideC: { position: [0.6, 0, -2.4] },
-  note: { position: [-0.4, 0.75, -4.22] },
+  clue1: { position: [-3.5, 4.2, -2.2], rotation: 0.35 },
+  clue2: { position: [3.3, 4.2, -2.0], rotation: -0.3 },
+  clue3: { position: [-3.7, 2.2, -5.6] },
+  hideA: { position: [-3.3, 0, -1.2], rotation: 0.25 },
+  hideB: { position: [1.1, 3.9, -0.5] },
+  hideC: { position: [1.4, 0, -2.4] },
+  note: { position: [-1.0, 3.6, -3.2] },
   board: { position: [CONSOLE_X, 2.72, CONSOLE_Z - 0.05], rotation: -Math.PI / 2 },
   door: { position: [DX, DY, DZ] },
-  ratStart: { position: [0.5, 0.05, 1.7], rotation: 0 },
+  ratStart: { position: [-0.1, 0.05, 1.7], rotation: 0 },
 };
 
 const camera = {
-  landscape: { position: [0, 1.6, 11.0], target: [0, 3.9, -4.5], fov: 45 },
-  portrait: { position: [0, 1.8, 15.6], target: [0, 3.6, -4.5], fov: 58 },
+  landscape: { position: [0, 1.8, 11.0], target: [0, 4.3, -4.5], fov: 45 },
+  portrait: { position: [0, 1.8, 15.6], target: [0, 4.0, -4.5], fov: 58 },
   fit: { ref: 0.5, min: 1, max: 1.4 },
   orbit: { azLimit: 0.22, dragSpeed: 0.004, sway: 0.02 },
 };
@@ -464,7 +464,7 @@ function buildShell({ scene }) {
   box(XW * 2 + 0.6, 0.5, FZ1 - FZ0 + 0.4, DEEP, 0, TOP + 0.3, (FZ1 + FZ0) / 2, scene, 0.12);
 
   const ribMat = mat(INDIGO_LT, { roughness: 0.6 });
-  [-6.4, -4.2, 1.7, 4.4, 6.5].forEach((rx) => {
+  [-6.6, -3.3, 0, 3.3, 6.6].forEach((rx) => {
     const rib = new THREE.Mesh(stripGeo(ringPts(0.14), rx - 0.26, rx + 0.26, 0.4), ribMat);
     rib.material = twoSided(INDIGO_LT, { roughness: 0.6 });
     rib.castShadow = true;
@@ -489,7 +489,7 @@ function buildShell({ scene }) {
   scene.add(emblem);
 
   const lampMat = glowMat(0xffe9c0);
-  [-6.2, -4.4, -0.8, 2.8, 6.0].forEach((lx) => {
+  [-6.6, -3.3, 0, 3.3, 6.6].forEach((lx) => {
     mesh(rbox(0.7, 0.08, 5.2, 0.04), lampMat, lx, TOP - 0.06, -1.0, scene).castShadow = false;
   });
   const warm = new THREE.PointLight(0xffb35a, 9, 10, 1.6);
@@ -506,6 +506,7 @@ function buildShell({ scene }) {
 
 function buildWindow(scene) {
   const win = grp(WINDOW_X, WINDOW_Y, WINDOW_Z, scene);
+  win.scale.setScalar(0.8);
   const collarGeo = new THREE.CylinderGeometry(1.42, 1.42, 1.9, 40, 1, true);
   const collar = mesh(collarGeo, twoSided(0x3a4aa0, { roughness: 0.6 }), 0, 0, -0.95, win);
   collar.rotation.x = Math.PI / 2;
@@ -550,7 +551,7 @@ function buildWindow(scene) {
 
 function buildSidePorts(scene) {
   const tex = starTexture();
-  [[-7.0, 3.7], [7.1, 3.9]].forEach(([px, py]) => {
+  [[-7.7, 4.3], [7.7, 4.5]].forEach(([px, py]) => {
     const w = grp(px, py, -6.6, scene);
     const collar = mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.3, 28, 1, true), twoSided(0x3a4aa0, { roughness: 0.6 }), 0, 0, -0.65, w);
     collar.rotation.x = Math.PI / 2;
@@ -672,7 +673,7 @@ function buildConsole() {
 function buildDatapad(L) {
   const g = placeSlot(grp(), L.clue1);
   g.rotation.x = -0.15;
-  g.scale.setScalar(1.65);
+  g.scale.setScalar(1.8);
   box(1.15, 0.9, 0.1, TEAL_DK, 0, 0, 0, g, 0.06);
   planeWithTexture(1.0, 0.75, padTexture(), g, 0, 0, 0.056);
   mesh(sphere(0.06, 8, 6), mat(ORANGE, { emissive: ORANGE, emissiveIntensity: 0.8 }), 0.48, -0.38, 0.07, g);
@@ -718,7 +719,7 @@ function buildCheese(L) {
 function buildPatch(L) {
   const g = placeSlot(grp(), L.clue3);
   const disc = mesh(cyl(0.5, 0.5, 0.06, 36), mat(DEEP), 0, 0, 0, g);
-  g.scale.setScalar(1.4);
+  g.scale.setScalar(1.6);
   disc.rotation.x = Math.PI / 2;
   const face = new THREE.Mesh(new THREE.CircleGeometry(0.46, 36), new THREE.MeshBasicMaterial({ map: patchTexture() }));
   face.position.z = 0.035;
@@ -742,7 +743,7 @@ function buildCrate(L) {
 function buildHelmet(L) {
   const g = placeSlot(grp(), L.hideB);
   g.rotation.y = 0.35;
-  g.scale.setScalar(1.3);
+  g.scale.setScalar(1.42);
   mesh(sphere(0.55, 24, 18), mat(0xf4f6ff, { roughness: 0.35 }), 0, 0, 0, g);
   const visor = mesh(sphere(0.44, 20, 14), mat(0x2b2f8a, { roughness: 0.15, metalness: 0.5, emissive: 0x3a3fc0, emissiveIntensity: 0.4 }), 0, 0.02, 0.2, g);
   visor.scale.set(1, 0.78, 0.7);
@@ -756,7 +757,7 @@ function buildHelmet(L) {
 
 function buildTank(L) {
   const g = placeSlot(grp(), L.hideC);
-  g.scale.setScalar(1.45);
+  g.scale.setScalar(1.55);
   mesh(cyl(0.42, 0.46, 0.12, 20), mat(DEEP), 0, 0.06, 0, g);
   mesh(cyl(0.38, 0.38, 1.35, 20), mat(CREAM, { roughness: 0.4 }), 0, 0.8, 0, g);
   mesh(sphere(0.38, 20, 12), mat(CREAM, { roughness: 0.4 }), 0, 1.47, 0, g).scale.y = 0.7;
@@ -769,25 +770,25 @@ function buildTank(L) {
 }
 
 function buildProps() {
-  const wrench = grp(3.9, 3.9, -1.6);
+  const wrench = grp(2.6, 6.5, -1.6);
   box(0.14, 0.9, 0.1, TEAL, 0, 0, 0, wrench, 0.05, { metalness: 0.3 });
   box(0.32, 0.2, 0.1, TEAL, 0, 0.5, 0, wrench, 0.05, { metalness: 0.3 });
   box(0.18, 0.2, 0.1, DEEP, 0, 0.55, 0, wrench, 0.03);
   wrench.rotation.z = 0.7;
   register('wrench', wrench, { type: 'flavour' });
-  ambient.floaters.push({ node: wrench, y: 3.9, phase: 3.1, amp: 0.2, spin: 0.6, rz: 0.7 });
-  const mug = grp(-4.4, 4.4, -1.4);
+  ambient.floaters.push({ node: wrench, y: 6.5, phase: 3.1, amp: 0.2, spin: 0.6, rz: 0.7 });
+  const mug = grp(-4.2, 6.3, -1.4);
   mesh(cyl(0.2, 0.17, 0.3, 14), mat(PINK), 0, 0, 0, mug);
   mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 12), mat(PINK), 0.24, 0, 0, mug);
   const blob = mesh(sphere(0.12, 10, 8), mat(0x7a4a2a, { roughness: 0.3 }), 0.02, 0.32, 0, mug);
   blob.castShadow = false;
   register('mug', mug, { type: 'flavour' });
-  ambient.floaters.push({ node: mug, y: 4.4, phase: 4.2, amp: 0.18, spin: 0.5, rz: 0.2 });
-  const orb = grp(4.4, 5.0, -2.8);
+  ambient.floaters.push({ node: mug, y: 6.3, phase: 4.2, amp: 0.18, spin: 0.5, rz: 0.2 });
+  const orb = grp(4.4, 5.9, -2.8);
   mesh(sphere(0.2, 12, 10), mat(ORANGE, { roughness: 0.4 }), 0, 0, 0, orb);
   mesh(cyl(0.02, 0.02, 0.1, 6), mat(0x4fae7b), 0, 0.22, 0, orb);
   register('orb', orb, { type: 'flavour' });
-  ambient.floaters.push({ node: orb, y: 5.0, phase: 5.5, amp: 0.15, spin: 0.4, rz: 0 });
+  ambient.floaters.push({ node: orb, y: 5.9, phase: 5.5, amp: 0.15, spin: 0.4, rz: 0 });
 }
 
 function standNote() {
