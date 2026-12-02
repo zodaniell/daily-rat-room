@@ -68,8 +68,9 @@ function cueTexture(kind) {
     g.translate(64, 64);
     if (kind === 'glow') {
       const gr = g.createRadialGradient(0, 0, 0, 0, 0, 62);
-      gr.addColorStop(0, 'rgba(255, 214, 110, 1)');
-      gr.addColorStop(0.4, 'rgba(255, 190, 78, 0.6)');
+      gr.addColorStop(0, 'rgba(255, 214, 110, 0.75)');
+      gr.addColorStop(0.4, 'rgba(255, 190, 78, 0.34)');
+      gr.addColorStop(0.75, 'rgba(255, 176, 60, 0.1)');
       gr.addColorStop(1, 'rgba(255, 176, 60, 0)');
       g.fillStyle = gr;
       g.beginPath();
