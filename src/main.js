@@ -9,7 +9,7 @@ import { THEME_MODULES, READY_THEME_IDS } from './themes/index.js';
 import { applyOutfit } from './rat/outfits.js';
 import { ensureAudio, sfx, isMuted, setMuted } from './audio/sfx.js';
 import { initMusic, startMusic, applyMute } from './audio/music.js';
-import { net, initServer, connectServer } from './net/server.js';
+import { net, initServer, connectServer, recordStart } from './net/server.js';
 import { authState, initAuth, readAuthError, setMode, showLoginMessage, friendlyAuthError, enterAfterAuth, onAuthSubmit, signOut, onPasswordRecovery, toggleMode } from './net/auth.js';
 import { closet, initCloset, loadClosetData, layoutPreviewCamera, refreshUserLine, openCloset, closeCloset, buyTryOn } from './ui/closet.js';
 import { THEMES } from './themes/data.js';
@@ -89,6 +89,7 @@ function startPlaying() {
   renderSteps();
   state.phase = 'playing';
   clock.getDelta();
+  if (syncRuns && net.session) recordStart();
 }
 
 function init() {

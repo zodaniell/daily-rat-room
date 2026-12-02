@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buildProperties, PROPERTIES } from '../supabase/functions/hubspot-sync/mapping.js';
+import { buildProperties, PROPERTIES, DEAL_PROPERTIES, buildProduct, buildDeal, buildLineItem, purchaseKey } from '../supabase/functions/hubspot-sync/mapping.js';
 
 const props = buildProperties({
   user: { id: 'u1', email: 'Ann@Example.com', created_at: '2026-11-01T10:00:00Z', email_confirmed_at: '2026-11-01T10:05:00Z', last_sign_in_at: '2026-12-01T08:00:00Z' },
@@ -36,4 +36,23 @@ for (const key of Object.keys(props)) {
   if (key.startsWith('rat_')) assert.ok(defined.has(key), `${key} has no property definition`);
 }
 assert.equal(defined.size, PROPERTIES.length, 'duplicate property names');
+const item = { id: 'hat_party', slot: 'hat', name: 'Party hat', price: 80, hubspot_product_id: '555' };
+const purchase = { user_id: 'u1', item_id: 'hat_party', price_paid: 60, bought_at: '2026-12-01T10:00:00Z' };
+const product = buildProduct(item);
+assert.deepEqual([product.name, product.hs_sku, product.price], ['Party hat', 'hat_party', '80']);
+const deal = buildDeal({ profile: { display_name: 'Ann' }, item, purchase, pipelineId: 'p1', stageId: 's1' });
+assert.equal(deal.amount, '60');
+assert.equal(deal.dealname, 'Ann bought Party hat');
+assert.equal(deal.rat_purchase_key, purchaseKey('u1', 'hat_party'));
+assert.equal(deal.closedate, '2026-12-01T10:00:00.000Z');
+const dealOldRow = buildDeal({ profile: null, item, purchase: { ...purchase, price_paid: null }, pipelineId: 'p1', stageId: 's1' });
+assert.equal(dealOldRow.amount, '80');
+assert.equal(dealOldRow.dealname, 'A rat bought Party hat');
+const line = buildLineItem({ item, purchase, dealId: 'd9' });
+assert.equal(line.properties.hs_product_id, '555');
+assert.equal(line.properties.price, '60');
+assert.equal(line.associations[0].to.id, 'd9');
+assert.ok(!('hs_product_id' in buildLineItem({ item: { ...item, hubspot_product_id: null }, purchase, dealId: 'd9' }).properties));
+const dealProps = new Set(DEAL_PROPERTIES.map((p) => p.name));
+for (const key of Object.keys(deal)) if (key.startsWith('rat_')) assert.ok(dealProps.has(key), `${key} has no deal property definition`);
 console.log('hubspot mapping ok');

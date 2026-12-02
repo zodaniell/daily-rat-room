@@ -46,6 +46,12 @@ export async function submitRun(time, hint) {
   }
 }
 
+export async function recordStart() {
+  try {
+    await net.sb.rpc('record_start', { p_date: deps.todayKey });
+  } catch {}
+}
+
 export async function loadServerData() {
   const { sb, session } = net;
   await flushPending();

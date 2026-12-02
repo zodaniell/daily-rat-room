@@ -72,3 +72,56 @@ export function buildProperties({ user, profile, runs = [], items = [], starts =
   };
   return Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined && v !== null));
 }
+
+export const SHOP_PIPELINE = {
+  label: 'Rat Shop',
+  displayOrder: 0,
+  stages: [{ label: 'Purchased', displayOrder: 0, metadata: { isClosed: 'true', probability: '1.0' } }],
+};
+
+export const DEAL_PROPERTY_GROUP = { name: 'daily_rat_room', label: 'Daily Rat Room' };
+
+export const DEAL_PROPERTIES = [
+  { name: 'rat_purchase_key', label: 'Rat purchase key', description: 'Player id and item id, so a purchase is only recorded once.', type: 'string', fieldType: 'text', hasUniqueValue: true },
+  { name: 'rat_item_id', label: 'Rat item ID', description: 'Closet item id.', type: 'string', fieldType: 'text' },
+  { name: 'rat_item_slot', label: 'Rat item slot', description: 'Where the item is worn.', type: 'string', fieldType: 'text' },
+];
+
+const SLOT_LABELS = { fur: 'fur colour', hat: 'hat', face: 'glasses', neck: 'neck', back: 'back' };
+
+export function buildProduct(item) {
+  return {
+    name: item.name,
+    hs_sku: item.id,
+    price: String(item.price),
+    description: `Daily Rat Room closet item (${SLOT_LABELS[item.slot] || item.slot}). Priced in coins, 1 coin = 1 USD.`,
+  };
+}
+
+export function purchaseKey(userId, itemId) {
+  return `${userId}:${itemId}`;
+}
+
+export function buildDeal({ profile, item, purchase, pipelineId, stageId }) {
+  const price = purchase.price_paid ?? item.price;
+  return {
+    dealname: `${(profile && profile.display_name) || 'A rat'} bought ${item.name}`,
+    amount: String(price),
+    pipeline: pipelineId,
+    dealstage: stageId,
+    closedate: new Date(purchase.bought_at).toISOString(),
+    rat_purchase_key: purchaseKey(purchase.user_id, purchase.item_id),
+    rat_item_id: item.id,
+    rat_item_slot: item.slot,
+  };
+}
+
+export function buildLineItem({ item, purchase, dealId }) {
+  const price = purchase.price_paid ?? item.price;
+  const properties = { name: item.name, quantity: '1', price: String(price) };
+  if (item.hubspot_product_id) properties.hs_product_id = item.hubspot_product_id;
+  return {
+    properties,
+    associations: [{ to: { id: dealId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 20 }] }],
+  };
+}
