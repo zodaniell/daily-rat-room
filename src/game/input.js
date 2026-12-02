@@ -8,6 +8,7 @@ import { patPress, closePattern } from '../puzzles/pattern.js';
 import { closeDial } from '../puzzles/ui/dial.js';
 import { closeWire } from '../puzzles/ui/wire.js';
 import { closeSort } from '../puzzles/ui/sort.js';
+import { closeMath } from '../puzzles/ui/math.js';
 import { closeSwitch } from '../puzzles/ui/switch.js';
 
 export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
@@ -99,6 +100,8 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
       if (e.key === 'Escape') closeWire();
     } else if (!$('sortOverlay').hidden) {
       if (e.key === 'Escape') closeSort();
+    } else if (!$('mathOverlay').hidden) {
+      if (e.key === 'Escape') closeMath();
     } else if (!$('switchOverlay').hidden) {
       if (e.key === 'Escape') closeSwitch();
     } else if (!$('patOverlay').hidden) {

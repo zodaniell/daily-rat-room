@@ -121,7 +121,7 @@ export function validateHideTags(theme, key = 'theme') {
     }
   }
   if (typeof theme.keyVoice !== 'string' || !theme.keyVoice.includes('{s}')) errors.push(`${key}: keyVoice must contain {s}`);
-  for (const k of ['deduce', 'dial', 'wire', 'sort', 'switch', 'lantern', 'key']) {
+  for (const k of ['deduce', 'dial', 'wire', 'sort', 'math', 'switch', 'lantern', 'key']) {
     const w = theme.puzzle?.weights?.[k];
     if (!Number.isInteger(w) || w < 0 || w > 4) errors.push(`${key}: puzzle.weights.${k} must be an integer 0-4`);
   }

@@ -22,6 +22,7 @@ import { initPattern, buildPatternUi } from './puzzles/pattern.js';
 import { initDial, buildDialUi } from './puzzles/ui/dial.js';
 import { initWire, buildWireUi } from './puzzles/ui/wire.js';
 import { initSort, buildSortUi } from './puzzles/ui/sort.js';
+import { initMath, buildMathUi } from './puzzles/ui/math.js';
 import { initSwitch, buildSwitchUi } from './puzzles/ui/switch.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
@@ -102,6 +103,7 @@ function init() {
   initDial({ $, THEME, toast, completeStep });
   initWire({ $, THEME, toast, completeStep });
   initSort({ $, THEME, toast, completeStep });
+  initMath({ $, THEME, toast, completeStep });
   initSwitch({ $, THEME, toast, completeStep });
   initPattern({ $, room, lanterns, hideClue, completeStep, words: THEME.words });
   initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
@@ -114,6 +116,7 @@ function init() {
   buildDialUi();
   buildWireUi();
   buildSortUi();
+  buildMathUi();
   buildSwitchUi();
   $('roomLabel').innerHTML = `<span class="long">Room </span>#${roomNumber}`;
   $('startRoom').textContent = `Room #${roomNumber} · ${THEME.name}`;
