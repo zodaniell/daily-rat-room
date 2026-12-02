@@ -130,7 +130,7 @@ function render(s, step, theme) {
 
 export const wire = {
   id: 'wire',
-  enabled: true,
+  enabled: false,
   novel: true,
   fed: 'clue',
   icon: '🔌',

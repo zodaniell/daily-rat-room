@@ -30,7 +30,7 @@ export const THEMES = {
     flavor: 'The kitchen is quiet. Too quiet.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 3, dial: 2, wire: 4, sort: 4, switch: 1, lantern: 2, key: 2 },
+      weights: { deduce: 3, dial: 2, wire: 4, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -134,7 +134,7 @@ export const THEMES = {
     flavor: 'Something in here hums. Probably fine.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, switch: 3, lantern: 2, key: 2 },
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 3, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -238,7 +238,7 @@ export const THEMES = {
     flavor: 'The pantry creaks. Spooky, but cute.',
     lex: { digit: 'spooky digit', digits: 'spooky digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 3, wire: 3, sort: 2, switch: 1, lantern: 2, key: 4 },
+      weights: { deduce: 2, dial: 3, wire: 3, sort: 2, math: 2, switch: 1, lantern: 2, key: 4 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -342,7 +342,7 @@ export const THEMES = {
     flavor: 'The cabin sways. Yo ho ho, little rat.',
     lex: { digit: 'number', digits: 'numbers' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, switch: 1, lantern: 2, key: 4 },
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 1, lantern: 2, key: 4 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -463,7 +463,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 1, wire: 4, sort: 4, switch: 1, lantern: 2, key: 2 },
+      weights: { deduce: 2, dial: 1, wire: 4, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -591,7 +591,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, switch: 3, lantern: 1, key: 2 },
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 3, lantern: 1, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -717,7 +717,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 4, dial: 2, wire: 2, sort: 4, switch: 1, lantern: 2, key: 2 },
+      weights: { deduce: 4, dial: 2, wire: 2, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -845,7 +845,7 @@ export const THEMES = {
     },
     lex: { digit: 'sweet digit', digits: 'sweet digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 4, switch: 1, lantern: 2, key: 2 },
+      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [
@@ -975,7 +975,7 @@ export const THEMES = {
     },
     lex: { digit: 'acorn digit', digits: 'acorn digits' },
     puzzle: {
-      weights: { deduce: 3, dial: 2, wire: 3, sort: 2, switch: 3, lantern: 3, key: 3 },
+      weights: { deduce: 3, dial: 2, wire: 3, sort: 2, math: 2, switch: 3, lantern: 3, key: 3 },
       dial: {
         rings: ['outer', 'middle', 'inner'],
         symbols: [

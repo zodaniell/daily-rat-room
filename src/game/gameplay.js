@@ -12,6 +12,7 @@ import { LANTERN_IDLE, flashTimers, renderPatDots, clearFlashTimers, playSequenc
 import { openDial } from '../puzzles/ui/dial.js';
 import { openWire } from '../puzzles/ui/wire.js';
 import { openSort } from '../puzzles/ui/sort.js';
+import { openMath } from '../puzzles/ui/math.js';
 import { openSwitch } from '../puzzles/ui/switch.js';
 import { showResult } from '../ui/result.js';
 import { THEME_MODULES } from '../themes/index.js';
@@ -48,7 +49,7 @@ export function onTap(id, point) {
     }
     return;
   }
-  if (!$('padOverlay').hidden || !$('dialOverlay').hidden || !$('wireOverlay').hidden || !$('sortOverlay').hidden || !$('switchOverlay').hidden) return;
+  if (!$('padOverlay').hidden || !$('dialOverlay').hidden || !$('wireOverlay').hidden || !$('sortOverlay').hidden || !$('mathOverlay').hidden || !$('switchOverlay').hidden) return;
   if (!$('confirmCard').hidden) $('confirmCard').hidden = true;
   state.started = true;
   const it = interactables.get(id);
@@ -185,6 +186,8 @@ function onDoorTap() {
     openWire();
   } else if (type === 'sort') {
     openSort();
+  } else if (type === 'math') {
+    openMath();
   } else if (type === 'switch') {
     openSwitch();
   } else if (state.hasKey) {

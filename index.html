@@ -123,6 +123,19 @@
   </div>
 </section>
 
+<section id="mathOverlay" hidden>
+  <div id="math" class="card" role="dialog" aria-label="Number lock">
+    <div id="mathHead"><h2>Number lock</h2><button id="mathClose" class="btn ghost small" type="button" aria-label="Close number lock">✕</button></div>
+    <div id="mathNotes" class="notes"></div>
+    <p id="mathStatus" aria-live="polite">Each picture hides a number from 1 to 9.</p>
+    <div id="mathList" role="group" aria-label="Numbers to set"></div>
+    <p id="mathNow" aria-hidden="true"></p>
+    <div class="row" id="mathBtns">
+      <button id="mathGo" class="btn small" type="button">Check</button>
+    </div>
+  </div>
+</section>
+
 <section id="switchOverlay" hidden>
   <div id="switch" class="card" role="dialog" aria-label="Switch lock">
     <div id="switchHead"><h2>Switch lock</h2><button id="switchClose" class="btn ghost small" type="button" aria-label="Close switch lock">✕</button></div>
