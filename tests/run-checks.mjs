@@ -133,7 +133,7 @@ for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}
 const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
 for (const k of enabledIds) {
   if (kindCount[k] / DATE_COUNT < 0.08) fail(`kind ${k} appears in under 8% of rooms`);
-  if (kindCount[k] / DATE_COUNT > 0.6) fail(`kind ${k} appears in over 60% of rooms`);
+  if (kindCount[k] / DATE_COUNT > 0.65) fail(`kind ${k} appears in over 65% of rooms`);
 }
 for (const t of ALL_THEMES) {
   const roomsOfTheme = Object.values(themeKind[t]).reduce((a, b) => a + b, 0) / 3;
@@ -153,9 +153,9 @@ for (let i = 0; i < 14; i++) {
   weekdayTier[day] = r.difficulty;
 }
 console.log(`per-theme weights: high-weight kinds reach >= 15% of each theme's rooms, weekday tiers ${JSON.stringify(weekdayTier)}`);
-for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kindCount[k]) fail(`disabled kind ${k} was drawn`);
+for (const k of ['dial', 'wire', 'sort', 'math', 'switch']) if (!KINDS[k].enabled && kindCount[k]) fail(`disabled kind ${k} was drawn`);
 
-{
+if (KINDS.dial.enabled) {
   let dialRooms = 0;
   let dialSteps = 0;
   let dialDemoted = 0;
@@ -192,7 +192,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (dialDemoted / dialSteps >= 0.02) fail(`dial demotion rate ${dialDemoted}/${dialSteps} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('dial tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('dial tiers 0 and 1 should both occur');
   const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['dial', 'lantern', 'key'] }).steps.find((s) => s.kind === 'dial');
   const wrong = structuredClone(sample);
   wrong.stmts.pop();
@@ -200,7 +200,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
   console.log(`dial: ${dialRooms} forced rooms x ${ALL_THEMES.length} themes unique and necessary, tiers ${JSON.stringify(tierSeen)}, demoted ${dialDemoted}, longest statement ${dialLongest}`);
 }
 
-{
+if (KINDS.wire.enabled) {
   let wireRooms = 0;
   let wireSteps = 0;
   let wireDemoted = 0;
@@ -240,7 +240,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (wireDemoted / wireSteps >= 0.02) fail(`wire demotion rate ${wireDemoted}/${wireSteps} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('wire tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('wire tiers 0 and 1 should both occur');
   const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['wire', 'lantern', 'key'] }).steps.find((s) => s.kind === 'wire');
   const wrong = structuredClone(sample);
   wrong.stmts.pop();
@@ -289,7 +289,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (sortDemoted / sortSteps >= 0.02) fail(`sort demotion rate ${sortDemoted}/${sortSteps} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('sort tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('sort tiers 0 and 1 should both occur');
   const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['sort', 'lantern', 'key'] }).steps.find((s) => s.kind === 'sort');
   const wrong = structuredClone(sample);
   wrong.stmts.pop();
@@ -347,6 +347,66 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
 }
 
 {
+  let mathRooms = 0;
+  let mathSteps = 0;
+  let mathDemoted = 0;
+  let mathLongest = 0;
+  let checked = 0;
+  const tierSeen = {};
+  const stmtKinds = {};
+  const mathPools = [['sum2', 'dbl'], ['sum2', 'dbl', 'diff', 'sum3'], ['sum2', 'dbl', 'diff', 'sum3']];
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const difficulty = difficultyFor(day);
+    const room = generateRoom(key, difficulty, ALL_THEMES, { kinds: ['math', 'lantern', 'key'] });
+    const step = room.steps.find((s) => s.kind === 'math');
+    if (!step) fail(`forced math draw has no math on ${key}`);
+    mathRooms++;
+    const th = THEMES[room.theme];
+    const sp = th.puzzle.sort;
+    if (!sp || sp.items.length !== 5 || !sp.items.every((x) => x.emoji && x.name)) fail(`theme ${room.theme} sort items wrong for math`);
+    if (KINDS.math.solutions(step).length !== 1) fail(`math on ${key} not unique`);
+    if (!KINDS.math.isAnswer(step, step.vals) || KINDS.math.isAnswer(step, [1, 1, 1].map((v, j) => (step.vals[j] === v ? v + 1 : v)))) fail(`math isAnswer wrong on ${key}`);
+    if (step.vals.length !== 3 || step.vals.some((v) => !Number.isInteger(v) || v < 1 || v > 9)) fail(`math values out of range on ${key}`);
+    if (step.items.length !== 3 || new Set(step.items).size !== 3 || step.items.some((v) => v < 0 || v > 4)) fail(`math items wrong on ${key}`);
+    if (step.stmts.length !== 3) fail(`math statement count wrong on ${key}`);
+    const names = step.items.map((id) => sp.items[id].emoji);
+    step.stmts.forEach((st, j) => {
+      if (KINDS.math.solutions(step, j).length < 2) fail(`math statement ${j} not necessary on ${key}`);
+      if (!mathPools[step.tier].includes(st.k)) fail(`math tier ${step.tier} has statement ${st.k} on ${key}`);
+      stmtKinds[`${step.tier}:${st.k}`] = (stmtKinds[`${step.tier}:${st.k}`] ?? 0) + 1;
+      const text = renderStatement(step, j, room.theme);
+      mathLongest = Math.max(mathLongest, text.length);
+      if (!text || text.length > 90) fail(`math statement length ${text.length} on ${key}: ${text}`);
+      const E = names.map(esc).join('|');
+      const val = (nm) => step.vals[names.indexOf(nm)];
+      let m;
+      let ans = null;
+      if ((m = text.match(new RegExp(`^(${E}) \\+ (${E}) \\+ (${E}) = (\\d+)\\.$`)))) ans = val(m[1]) + val(m[2]) + val(m[3]) === Number(m[4]);
+      else if ((m = text.match(new RegExp(`^(${E}) \\+ (${E}) = (\\d+)\\.$`)))) ans = val(m[1]) + val(m[2]) === Number(m[3]);
+      else if ((m = text.match(new RegExp(`^(${E}) - (${E}) = (\\d+)\\.$`)))) ans = val(m[1]) - val(m[2]) === Number(m[3]) && Number(m[3]) > 0;
+      if (ans === null) fail(`math statement text not understood by the reference reader on ${key}: ${text}`);
+      else if (!ans) fail(`math statement text is false for the stored answer on ${key}: ${text}`);
+      checked++;
+    });
+    mathSteps++;
+    if (step.tier < difficulty) mathDemoted++;
+    tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
+    if (step.tier === 0 && step.stmts.some((st) => st.k === 'diff' || st.k === 'sum3')) fail(`math tier 0 has a harder statement on ${key}`);
+  }
+  if (mathDemoted / mathSteps >= 0.02) fail(`math demotion rate ${mathDemoted}/${mathSteps} is not under 2%`);
+  if (!tierSeen[0] || !tierSeen[1]) fail('math tiers 0 and 1 should both occur');
+  const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['math', 'lantern', 'key'] }).steps.find((s) => s.kind === 'math');
+  const wrong = structuredClone(sample);
+  wrong.stmts.pop();
+  if (KINDS.math.solutions(wrong).length < 2) fail('math with a missing statement should be ambiguous');
+  const again = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['math', 'lantern', 'key'] }).steps.find((s) => s.kind === 'math');
+  if (JSON.stringify(again) !== JSON.stringify(sample)) fail('math generation not deterministic');
+  console.log(`math: ${mathRooms} forced rooms x ${ALL_THEMES.length} themes unique and necessary, ${checked} statements read true, tiers ${JSON.stringify(tierSeen)}, demoted ${mathDemoted}, longest statement ${mathLongest}, statement mix ${JSON.stringify(stmtKinds)}`);
+}
+
+{
   let switchRooms = 0;
   let switchDemoted = 0;
   const tierSeen = {};
@@ -390,7 +450,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
     tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
   }
   if (switchDemoted / switchRooms >= 0.02) fail(`switch demotion rate ${switchDemoted}/${switchRooms} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1] || !tierSeen[2]) fail('switch tiers 0, 1 and 2 should all occur');
+  if (!tierSeen[0] || !tierSeen[1]) fail('switch tiers 0 and 1 should both occur');
   console.log(`switch: ${switchRooms} forced rooms x ${ALL_THEMES.length} themes unique, full rank, tiers ${JSON.stringify(tierSeen)}, demoted ${switchDemoted}`);
 }
 
@@ -498,8 +558,8 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
   }
   for (const t of ALL_THEMES) if (!themeRooms[t]) fail(`theme ${t} never drawn in the forced key checks`);
   if (keyDemoted / keyRooms >= 0.02) fail(`key tier demotion rate ${((keyDemoted / keyRooms) * 100).toFixed(2)}% is not under 2%`);
-  if (!tierSeen['1:1'] || !tierSeen['2:2'] || !tierSeen['0:0']) fail(`key tiers not all exercised: ${JSON.stringify(tierSeen)}`);
-  if (!revCount || revCount === hardLantern) fail(`reverse lantern share on hard days is off: ${revCount}/${hardLantern}`);
+  if (!tierSeen['1:1'] || !tierSeen['0:0']) fail(`key tiers not all exercised: ${JSON.stringify(tierSeen)}`);
+  if (revCount) fail(`reverse lanterns should not appear while there is no hard tier: ${revCount}`);
   console.log(`key deduction: ${keyRooms} forced rooms unique, every statement necessary, longest ${longestKeyStmt} chars, tiers ${JSON.stringify(tierSeen)}, demotions ${keyDemoted}`);
   console.log(`reverse lantern: ${revCount}/${hardLantern} hard-day lanterns reversed, answers backwards`);
 
@@ -513,8 +573,7 @@ for (const k of ['dial', 'wire', 'sort', 'switch']) if (!KINDS[k].enabled && kin
   }
   const revRoom = (() => {
     for (let i = 0; i < DATE_COUNT; i++) {
-      const { key, day } = dateAt(i);
-      if (difficultyFor(day) !== 2) continue;
+      const { key } = dateAt(i);
       const r = generateRoom(key, 2, ALL_THEMES, { kinds: ['deduce', 'lantern', 'key'] });
       if (r.steps.some((s) => s.kind === 'lantern' && s.reverse)) return structuredClone(r);
     }

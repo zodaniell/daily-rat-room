@@ -4,6 +4,7 @@ import { key } from './key.js';
 import { dial } from './dial.js';
 import { wire } from './wire.js';
 import { sort } from './sort.js';
+import { math } from './math.js';
 import { switchKind } from './switch.js';
 
 export const KINDS = {
@@ -11,6 +12,7 @@ export const KINDS = {
   dial,
   wire,
   sort,
+  math,
   switch: switchKind,
   lantern,
   key,

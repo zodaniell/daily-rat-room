@@ -93,7 +93,7 @@ function render(s, step, theme) {
 
 export const dial = {
   id: 'dial',
-  enabled: true,
+  enabled: false,
   novel: true,
   fed: 'clue',
   icon: '🎛️',

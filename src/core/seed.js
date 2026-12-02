@@ -9,7 +9,7 @@ export function parseKey(k) {
   return dateKey(d) === k ? d : null;
 }
 
-export const difficultyFor = (day) => (day >= 1 && day <= 3 ? 0 : day === 0 ? 2 : 1);
+export const difficultyFor = (day) => (day >= 1 && day <= 3 ? 0 : 1);
 
 export function xmur3(str) {
   let h = 1779033703 ^ str.length;

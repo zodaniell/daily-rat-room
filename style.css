@@ -359,7 +359,7 @@ html, body {
 #wire.shake { animation: shake 0.4s; }
 #wire.shake .wnode.linked { border-color: #ff5b5b; }
 
-#sortOverlay, #switchOverlay {
+#sortOverlay, #mathOverlay, #switchOverlay {
   position: fixed;
   inset: 0;
   display: flex;
@@ -368,7 +368,7 @@ html, body {
   background: rgba(20, 15, 35, 0.55);
   z-index: 20;
 }
-#sort, #switch {
+#sort, #math, #switch {
   width: min(96vw, 376px);
   max-height: 98vh;
   overflow-y: auto;
@@ -376,13 +376,13 @@ html, body {
   text-align: center;
   animation: rise 0.25s ease-out;
 }
-#sortHead, #switchHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-#sortHead h2, #switchHead h2 { margin: 0; font-size: 20px; }
-#sortClose, #switchClose { min-width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
-#sortNotes, #switchNotes { width: 100%; margin: 0 0 8px; font-size: 12px; max-height: none; }
+#sortHead, #mathHead, #switchHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+#sortHead h2, #mathHead h2, #switchHead h2 { margin: 0; font-size: 20px; }
+#sortClose, #mathClose, #switchClose { min-width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
+#sortNotes, #mathNotes, #switchNotes { width: 100%; margin: 0 0 8px; font-size: 12px; max-height: none; }
 #sortHeading { margin: 0; font-size: 15px; font-weight: 900; }
 #sortAxis { margin: 0 0 4px; font-size: 12px; font-weight: 700; opacity: 0.75; }
-#sortStatus, #switchStatus { margin: 0 0 8px; font-size: 13px; min-height: 18px; }
+#sortStatus, #mathStatus, #switchStatus { margin: 0 0 8px; font-size: 13px; min-height: 18px; }
 #sortList { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; }
 .scard {
   display: flex;
@@ -407,9 +407,20 @@ html, body {
 .scard .sname { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
 .scard.sel { border-color: #ffd166; box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.7), 0 6px 0 rgba(0, 0, 0, 0.25); transform: translateY(-3px) scale(1.02); }
 .scard:focus-visible { outline: 3px solid #5b8cff; outline-offset: 2px; }
-#sortBtns .btn, #switchBtns .btn { min-width: 130px; min-height: 48px; }
+#sortBtns .btn, #mathBtns .btn, #switchBtns .btn { min-width: 130px; min-height: 48px; }
 #sort.shake { animation: shake 0.4s; }
 #sort.shake .scard { border-color: #ff5b5b; }
+
+#mathList { display: flex; flex-direction: column; gap: 8px; margin: 0 0 8px; }
+.mrow { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 4px 8px; border: 3px solid #3d3560; border-radius: 14px; background: #fff7ea; color: #2b2540; }
+.mrow .msym { flex: none; width: 44px; font-size: 32px; line-height: 1; }
+.mrow .mval { flex: none; min-width: 56px; font-size: 32px; font-weight: 900; text-align: center; }
+.mbtn { flex: none; width: 56px; height: 56px; border: 3px solid #3d3560; border-radius: 14px; background: #ffd166; color: #2b2540; font: inherit; font-size: 30px; font-weight: 900; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.mbtn:disabled { opacity: 0.4; cursor: default; }
+.mbtn:focus-visible { outline: 3px solid #5b8cff; outline-offset: 2px; }
+#mathNow { margin: 0 0 10px; font-size: 16px; font-weight: 900; }
+#math.shake { animation: shake 0.4s; }
+#math.shake .mrow { border-color: #ff5b5b; }
 
 .slabel { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.7; margin: 4px 0; }
 .lightgrid { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 6px; margin: 0 0 8px; }
@@ -513,8 +524,8 @@ h1 { margin: 8px 0 4px; font-size: 32px; letter-spacing: 0.3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo, .panel, #pad, #dial, #wire, #sort, #switch, #clueCard, #confirmCard, #patSheet, #inv { animation: none; }
-  #pad.shake, #patSheet.shake, #dial.shake, #wire.shake, #sort.shake { animation: none; }
+  .logo, .panel, #pad, #dial, #wire, #sort, #math, #switch, #clueCard, #confirmCard, #patSheet, #inv { animation: none; }
+  #pad.shake, #patSheet.shake, #dial.shake, #wire.shake, #sort.shake, #math.shake { animation: none; }
   .scard { transition: none; }
   .bulb.pulse { animation: none; }
   .bulb .lemoji { transition: none; }

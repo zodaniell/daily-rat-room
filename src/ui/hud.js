@@ -63,7 +63,7 @@ export function showClue(text) {
   announce(text);
 }
 
-const TAP_BLOCKERS = ['startScreen', 'pauseScreen', 'resultScreen', 'loginScreen', 'padOverlay', 'dialOverlay', 'wireOverlay', 'sortOverlay', 'switchOverlay', 'patOverlay', 'closetScreen', 'confirmCard'];
+const TAP_BLOCKERS = ['startScreen', 'pauseScreen', 'resultScreen', 'loginScreen', 'padOverlay', 'dialOverlay', 'wireOverlay', 'sortOverlay', 'mathOverlay', 'switchOverlay', 'patOverlay', 'closetScreen', 'confirmCard'];
 const tapButtons = new Map();
 let tapListEl = null;
 let tapBlocked = null;
@@ -215,6 +215,8 @@ export function renderNotebook() {
   if (wireNotes) renderNotes(wireNotes);
   const sortNotes = $('sortNotes');
   if (sortNotes) renderNotes(sortNotes);
+  const mathNotes = $('mathNotes');
+  if (mathNotes) renderNotes(mathNotes);
 }
 export const markNote = renderNotebook;
 
