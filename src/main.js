@@ -24,6 +24,7 @@ import { initScramble, buildScrambleUi } from './puzzles/ui/scramble.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
 import { generateRoom, isSolvable } from './core/generation.js';
+import { nextTarget } from './puzzles/notebook.js';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,6 +41,11 @@ const weekday = today.getDay();
 const room = generateRoom(todayKey, difficultyFor(weekday), READY_THEME_IDS);
 const previewTheme = override ? new URLSearchParams(location.search).get('theme') : null;
 if (previewTheme && THEMES[previewTheme] && THEME_MODULES[previewTheme]) room.theme = previewTheme;
+const FIRST_TOAST = {
+  door: 'Tap the door to see your first lock.',
+  note: 'Tap the note to find your first clue.',
+  clue: 'Tap the glowing things to find clues.',
+};
 const THEME = THEMES[room.theme];
 const THEME_MODULE = THEME_MODULES[room.theme];
 initState(room, THEME_MODULE.layout.ratStart.rotation ?? 0);
@@ -86,7 +92,7 @@ function startPlaying() {
   renderSteps();
   state.phase = 'playing';
   clock.getDelta();
-  if (stats.total === 0) toast('Tap the door to see your first lock.', 4000);
+  if (stats.total === 0) toast(FIRST_TOAST[nextTarget(room, state)] ?? FIRST_TOAST.clue, 4000);
   if (syncRuns && net.session) recordStart();
 }
 
