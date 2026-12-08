@@ -1,14 +1,21 @@
 import { pad2 } from '../core/seed.js';
 import { net } from '../net/server.js';
 import { closet, renderCoinsLine } from './closet.js';
-import { state, HINT_PENALTY } from '../game/state.js';
+import { state } from '../game/state.js';
 import { closePad } from '../puzzles/code.js';
 
-let $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue;
+let $, override, todayKey, roomNumber, stats, fmt, toast, hideClue;
 
 export function initResult(d) {
-  ({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue } = d);
+  ({ $, override, todayKey, roomNumber, stats, fmt, toast, hideClue } = d);
 }
+
+export const starsFor = (time, hint) => (!hint && time <= 90 ? 3 : time <= 180 ? 2 : 1);
+
+const shortTime = (t) => {
+  const s = Math.floor(t);
+  return `${Math.floor(s / 60)}:${pad2(s % 60)}`;
+};
 
 let countdownTimer = 0;
 function tickCountdown() {
@@ -32,8 +39,18 @@ export function showResult(time, newBest) {
   $('confirmCard').hidden = true;
   hideClue();
   const hint = stats.days[todayKey]?.hint ?? state.hintUsed;
+  const stars = starsFor(time, hint);
+  const starsEl = $('resultStars');
+  starsEl.innerHTML = '';
+  [1, 2, 3].forEach((n) => {
+    const s = document.createElement('span');
+    s.textContent = '⭐';
+    if (n > stars) s.className = 'off';
+    starsEl.appendChild(s);
+  });
+  starsEl.setAttribute('aria-label', `${stars} of 3 stars`);
   $('resultTime').textContent = fmt(time);
-  $('resultHint').textContent = hint ? `Hint used (+${HINT_PENALTY}s)` : 'No hint. Nicely done!';
+  $('resultHint').textContent = stars === 3 ? 'No hint, under 1:30. Perfect!' : 'For 3 stars: no hint, under 1:30.';
   $('resultFlag').hidden = !newBest;
   renderCoinsLine();
   $('closetBtn2').hidden = !(closet.available && net.profile);
@@ -50,7 +67,7 @@ function shareText() {
   const day = stats.days[todayKey];
   const t = day?.time ?? state.finalTime;
   const hint = day?.hint ?? state.hintUsed;
-  return `🐀 Daily Rat Room #${roomNumber} ${THEME.emoji}\n⏱ ${fmt(t)} (${hint ? `hint +${HINT_PENALTY}s` : 'no hint'})\n🔥 Streak: ${stats.streak}`;
+  return `🐀 Daily Rat Room #${roomNumber}\n${'⭐'.repeat(starsFor(t, hint))} ${shortTime(t)}\n🔓🔓🔓`;
 }
 export async function share() {
   const text = shareText();

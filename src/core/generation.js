@@ -2,7 +2,7 @@ import { shuffle, subRng } from './seed.js';
 import { THEMES, THEME_KEYS } from '../themes/data.js';
 import { themeForDate } from '../themes/pick.js';
 import { KINDS, enabledKinds } from '../puzzles/kinds/index.js';
-import { HIDE_IDS, KEY_STMT_MAX } from '../puzzles/kinds/key.js';
+import { HIDE_IDS } from '../puzzles/kinds/key.js';
 import { CHOICE_KINDS } from '../puzzles/kinds/choice-kinds.js';
 import * as PIPES from '../puzzles/pipes-logic.js';
 import { renderStatement, propText } from '../puzzles/statements.js';
@@ -10,7 +10,7 @@ import { renderStatement, propText } from '../puzzles/statements.js';
 export const CLUE_IDS = ['clue1', 'clue2', 'clue3'];
 export { HIDE_IDS };
 
-export const clueCap = (difficulty) => (difficulty === 0 ? 1 : 2);
+export const CLUE_CAP = 1;
 export const kindsOf = (room) => room.steps.map((s) => s.kind);
 export const stepOfKind = (room, kind) => room.steps.find((s) => s.kind === kind);
 export const stepIndexOfKind = (room, kind) => room.steps.findIndex((s) => s.kind === kind);
@@ -29,7 +29,7 @@ export function isSolvable(room) {
   if (!sameJson(room.order, kinds)) return false;
   if (sharedPropClash(kinds)) return false;
   const fedSteps = room.steps.map((s, i) => [s, i]).filter(([s]) => KINDS[s.kind].fed === 'clue');
-  if (fedSteps.length > clueCap(room.difficulty)) return false;
+  if (fedSteps.length > CLUE_CAP) return false;
   if (!room.steps.some((s) => KINDS[s.kind].fed !== 'self')) return false;
   for (const step of room.steps) {
     const kind = KINDS[step.kind];
@@ -56,17 +56,15 @@ export function isSolvable(room) {
     }
     if (step.kind === 'key') {
       if (!HIDE_IDS.includes(step.hide) || !theme.hides[step.hide]) return false;
-      if (step.stmts[0]?.k !== 'hint') {
-        if (!sameJson(step.tags, theme.hideTags)) return false;
-        if (step.stmts.some((s) => renderStatement(step, step.stmts.indexOf(s), theme).length > KEY_STMT_MAX)) return false;
-      }
     }
   }
   const seen = new Set();
+  let placed = 0;
   for (const id of CLUE_IDS) {
     const entries = room.clueMap?.[id];
-    if (!entries || entries.length !== fedSteps.length) return false;
-    if (new Set(entries.map((e) => e.step)).size !== fedSteps.length) return false;
+    if (!entries || entries.length > fedSteps.length) return false;
+    placed += entries.length;
+    if (new Set(entries.map((e) => e.step)).size !== entries.length) return false;
     for (const e of entries) {
       const step = room.steps[e.step];
       if (!step || KINDS[step.kind].fed !== 'clue' || !Number.isInteger(e.stmt) || e.stmt < 0 || e.stmt >= step.stmts.length) return false;
@@ -76,7 +74,7 @@ export function isSolvable(room) {
     if (!text || text.length > PROP_MAX) return false;
   }
   const expected = fedSteps.reduce((n, [s]) => n + s.stmts.length, 0);
-  return seen.size === expected;
+  return seen.size === expected && placed === expected;
 }
 
 function weightedDraw(pool, weightOf, rand, n) {
@@ -92,7 +90,7 @@ function weightedDraw(pool, weightOf, rand, n) {
   return out;
 }
 
-function drawKinds(key, attempt, difficulty, theme, enabled) {
+function drawKinds(key, attempt, theme, enabled) {
   const weightOf = (k) => THEMES[theme].puzzle?.weights?.[k] ?? 2;
   const pool = enabled.filter((k) => weightOf(k) > 0);
   if (pool.length < 3) throw new Error('Need at least three enabled kinds');
@@ -100,7 +98,7 @@ function drawKinds(key, attempt, difficulty, theme, enabled) {
   for (let t = 0; t < 50; t++) {
     const draw = weightedDraw(pool, weightOf, rand, 3);
     const fed = draw.filter((k) => KINDS[k].fed === 'clue').length;
-    if (fed > clueCap(difficulty)) continue;
+    if (fed > CLUE_CAP) continue;
     if (draw.every((k) => KINDS[k].fed === 'self')) continue;
     if (sharedPropClash(draw)) continue;
     return draw;
@@ -112,7 +110,7 @@ export function generateRoom(key, difficulty, readyIds = THEME_KEYS, opts = {}) 
   const enabled = enabledKinds(opts.kinds);
   for (let attempt = 0; attempt < 40; attempt++) {
     const theme = themeForDate(key, readyIds);
-    const drawn = drawKinds(key, attempt, difficulty, theme, enabled);
+    const drawn = drawKinds(key, attempt, theme, enabled);
     if (!drawn) continue;
     const kinds = shuffle(drawn.slice(), subRng(key, attempt, 'order'));
     const steps = kinds.map((k, i) => KINDS[k].gen(subRng(key, attempt, `step${i}`), difficulty, THEMES[theme]));
@@ -120,8 +118,8 @@ export function generateRoom(key, difficulty, readyIds = THEME_KEYS, opts = {}) 
     const clueMap = { clue1: [], clue2: [], clue3: [] };
     steps.forEach((step, i) => {
       if (KINDS[step.kind].fed !== 'clue') return;
-      const perm = shuffle(CLUE_IDS.map((_, j) => j), subRng(key, attempt, `clues${i}`));
-      CLUE_IDS.forEach((id, j) => clueMap[id].push({ step: i, stmt: perm[j] }));
+      const props = shuffle(CLUE_IDS.slice(), subRng(key, attempt, `clues${i}`));
+      step.stmts.forEach((_, j) => clueMap[props[j]].push({ step: i, stmt: j }));
     });
     const room = { v: 2, theme, difficulty, special: opts.special ?? null, steps, clueMap, order: kinds };
     if (isSolvable(room)) return room;

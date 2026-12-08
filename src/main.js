@@ -21,10 +21,10 @@ import { initCode, buildPad } from './puzzles/code.js';
 import { initChoice, buildChoiceUi } from './puzzles/ui/choice.js';
 import { initPipes, buildPipesUi } from './puzzles/ui/pipes.js';
 import { initScramble, buildScrambleUi } from './puzzles/ui/scramble.js';
-import { initMath, buildMathUi } from './puzzles/ui/math.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
 import { generateRoom, isSolvable } from './core/generation.js';
+import { nextTarget } from './puzzles/notebook.js';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,6 +41,11 @@ const weekday = today.getDay();
 const room = generateRoom(todayKey, difficultyFor(weekday), READY_THEME_IDS);
 const previewTheme = override ? new URLSearchParams(location.search).get('theme') : null;
 if (previewTheme && THEMES[previewTheme] && THEME_MODULES[previewTheme]) room.theme = previewTheme;
+const FIRST_TOAST = {
+  door: 'Tap the door to see your first lock.',
+  note: 'Tap the note to find your first clue.',
+  clue: 'Tap the glowing things to find clues.',
+};
 const THEME = THEMES[room.theme];
 const THEME_MODULE = THEME_MODULES[room.theme];
 initState(room, THEME_MODULE.layout.ratStart.rotation ?? 0);
@@ -87,6 +92,7 @@ function startPlaying() {
   renderSteps();
   state.phase = 'playing';
   clock.getDelta();
+  if (stats.total === 0) toast(FIRST_TOAST[nextTarget(room, state)] ?? FIRST_TOAST.clue, 4000);
   if (syncRuns && net.session) recordStart();
 }
 
@@ -102,8 +108,7 @@ function init() {
   initChoice({ $, THEME, toast, completeStep });
   initPipes({ $, THEME, toast, completeStep });
   initScramble({ $, THEME, toast, completeStep });
-  initMath({ $, THEME, toast, completeStep });
-  initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
+  initResult({ $, override, todayKey, roomNumber, stats, fmt, toast, hideClue });
   initGameplay({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock, stats, saveStats, todayKey, yesterdayKey, syncRuns, dust: particles.dust, burst: particles.burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns });
   initInput({ $, canvas, camera, orbit, hideClue, onTap });
   initTapList(onTap);
@@ -112,7 +117,6 @@ function init() {
   buildChoiceUi();
   buildPipesUi();
   buildScrambleUi();
-  buildMathUi();
   $('roomLabel').innerHTML = `<span class="long">Room </span>#${roomNumber}`;
   $('startRoom').textContent = `Room #${roomNumber} · ${THEME.name}`;
   $('startFlavor').textContent = THEME.flavor;

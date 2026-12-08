@@ -14,8 +14,8 @@ import { KINDS } from '../src/puzzles/kinds/index.js';
 import { renderStatement, propText, noteText } from '../src/puzzles/statements.js';
 import { THEMES } from '../src/themes/data.js';
 import { subRng } from '../src/core/seed.js';
-import { clueCap } from '../src/core/generation.js';
-import { notebookRows, nextTarget } from '../src/puzzles/notebook.js';
+import { CLUE_CAP } from '../src/core/generation.js';
+import { notebookRows, nextTarget, nextLine } from '../src/puzzles/notebook.js';
 import { propLines } from '../src/puzzles/statements.js';
 import { TRIVIA_BANK } from '../src/puzzles/trivia-bank.js';
 import { ODDONE_SETS, ODDONE_NEAR, ODDONE_PROMPT } from '../src/puzzles/oddone-bank.js';
@@ -76,9 +76,6 @@ const themeKind = {};
 const weekdayKind = {};
 const fedHist = {};
 const tierHist = {};
-const deduceMix = {};
-let stepTotal = 0;
-let demoted = 0;
 let longestStmt = 0;
 let longestProp = 0;
 let longestKey = 0;
@@ -91,9 +88,9 @@ for (let i = 0; i < DATE_COUNT; i++) {
   if (room.v !== 2 || JSON.stringify(room.order) !== JSON.stringify(room.steps.map((s) => s.kind))) fail(`room shape wrong for ${key}`);
   const theme = THEMES[room.theme];
   let fed = 0;
-  room.steps.forEach((step, si) => {
+  room.steps.forEach((step) => {
     const kind = KINDS[step.kind];
-    if (!kind.enabled) fail(`disabled kind ${step.kind} drawn on ${key}`);
+    if (!kind || !kind.enabled) fail(`unknown or disabled kind ${step.kind} drawn on ${key}`);
     if (kind.solutions(step).length !== 1) fail(`${step.kind} on ${key} has ${kind.solutions(step).length} solutions`);
     for (let j = 0; j < kind.stmtCount(step); j++) {
       if (kind.solutions(step, j).length < 2) fail(`statement ${j} of ${step.kind} on ${key} is not necessary`);
@@ -103,23 +100,25 @@ for (let i = 0; i < DATE_COUNT; i++) {
       else longestStmt = Math.max(longestStmt, text.length);
     }
     if (step.kind === 'deduce') {
-      const eqs = step.stmts.filter((t) => t.k === 'eq').length;
-      if (eqs > 1 || (step.tier === 2 && eqs > 0) || (step.tier === 0 && step.stmts.some((t) => ['absd', 'mul', 'prod', 'max', 'min', 'alldiff'].includes(t.k)))) fail(`deduce tier rules broken on ${key}`);
-      for (const t of step.stmts) deduceMix[`${step.tier}:${t.k}`] = (deduceMix[`${step.tier}:${t.k}`] ?? 0) + 1;
+      if (step.stmts.length !== 1 || step.code.length !== 1) fail(`code lock on ${key} is not one hint for one digit`);
     }
+    if (step.kind === 'deduce' || step.kind === 'key') {
+      if ('tier' in step) fail(`${step.kind} on ${key} still carries a logic tier`);
+    } else if (step.tier !== difficulty) fail(`${step.kind} on ${key} has tier ${step.tier} on a difficulty ${difficulty} day`);
     if (kind.fed === 'clue') fed++;
-    stepTotal++;
-    if (step.tier < difficulty) demoted++;
-    tierHist[step.tier] = (tierHist[step.tier] ?? 0) + 1;
+    if ('tier' in step) tierHist[`${step.kind}:${step.tier}`] = (tierHist[`${step.kind}:${step.tier}`] ?? 0) + 1;
     kindCount[step.kind] = (kindCount[step.kind] ?? 0) + 1;
     (themeKind[room.theme] ??= {})[step.kind] = (themeKind[room.theme][step.kind] ?? 0) + 1;
     (weekdayKind[day] ??= {})[step.kind] = (weekdayKind[day][step.kind] ?? 0) + 1;
-    void si;
   });
-  if (fed > clueCap(difficulty)) fail(`clue-fed count ${fed} out of range on ${key}`);
+  if (fed > CLUE_CAP) fail(`clue-fed count ${fed} over the cap on ${key}`);
   if (room.steps.every((st) => KINDS[st.kind].fed === 'self')) fail(`room on ${key} has no lock that needs exploring`);
   fedHist[fed] = (fedHist[fed] ?? 0) + 1;
+  const fedLines = room.steps.filter((st) => KINDS[st.kind].fed === 'clue').reduce((n, st) => n + st.stmts.length, 0);
+  const shownLines = ['clue1', 'clue2', 'clue3'].reduce((n, id) => n + propLines(room, id, theme).length, 0);
+  if (shownLines !== fedLines) fail(`clue props on ${key} show ${shownLines} lines for ${fedLines} clue-fed statements`);
   for (const id of ['clue1', 'clue2', 'clue3']) {
+    if (propLines(room, id, theme).length > fed) fail(`clue prop ${id} on ${key} shows more lines than clue-fed locks`);
     const text = propText(room, id, room.theme);
     longestProp = Math.max(longestProp, text.length);
     if (text.length > 190) fail(`clue card too long (${text.length}) for ${id} on ${key} in ${room.theme}`);
@@ -128,12 +127,9 @@ for (let i = 0; i < DATE_COUNT; i++) {
 }
 console.log(`generated ${DATE_COUNT} consecutive dates across ${ALL_THEMES.length} themes: all solvable, unique, every statement necessary, deterministic`);
 console.log(`longest statement ${longestStmt}, longest key note ${longestKey}, longest clue card ${longestProp}`);
-const demotionRate = demoted / stepTotal;
-if (demotionRate >= 0.02) fail(`tier demotion rate ${(demotionRate * 100).toFixed(2)}% is not under 2%`);
 const pct = (n) => `${((n / DATE_COUNT) * 100).toFixed(1)}%`;
 console.log(`kind distribution (share of rooms): ${Object.keys(KINDS).filter((k) => KINDS[k].enabled).map((k) => `${k} ${pct(kindCount[k] ?? 0)}`).join(', ')}`);
-console.log(`tier use: ${JSON.stringify(tierHist)}, demotion rate ${(demotionRate * 100).toFixed(2)}%, clue-fed count histogram ${JSON.stringify(fedHist)}`);
-console.log(`deduce statement mix (tier:kind): ${JSON.stringify(deduceMix)}`);
+console.log(`tier use (kind:tier): ${JSON.stringify(tierHist)}, clue-fed count histogram ${JSON.stringify(fedHist)}`);
 for (const t of ALL_THEMES) console.log(`  ${t}: ${JSON.stringify(themeKind[t])}`);
 const enabledIds = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
 for (const k of enabledIds) {
@@ -154,86 +150,100 @@ for (let i = 0; i < 14; i++) {
   const { key, day } = dateAt(i);
   const r = generateRoom(key, difficultyFor(day), ALL_THEMES);
   const fedCount = r.steps.filter((s) => KINDS[s.kind].fed === 'clue').length;
-  if (fedCount > clueCap(difficultyFor(day)) || r.difficulty !== difficultyFor(day)) fail(`weekday tier broken on ${key}`);
+  if (fedCount > CLUE_CAP || r.difficulty !== difficultyFor(day)) fail(`weekday tier broken on ${key}`);
   weekdayTier[day] = r.difficulty;
 }
 console.log(`per-theme weights: high-weight kinds reach >= 15% of each theme's rooms, weekday tiers ${JSON.stringify(weekdayTier)}`);
 {
-  let mathRooms = 0;
-  let mathSteps = 0;
-  let mathDemoted = 0;
-  let mathLongest = 0;
-  let checked = 0;
-  const tierSeen = {};
-  const stmtKinds = {};
-  const mathPools = [['sum2', 'dbl'], ['sum2', 'dbl', 'diff', 'sum3'], ['sum2', 'dbl', 'diff', 'sum3']];
-  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  for (let i = 0; i < DATE_COUNT; i++) {
-    const { key, day } = dateAt(i);
-    const difficulty = difficultyFor(day);
-    const room = generateRoom(key, difficulty, ALL_THEMES, { kinds: ['math', 'scramble', 'key'] });
-    const step = room.steps.find((s) => s.kind === 'math');
-    if (!step) fail(`forced math draw has no math on ${key}`);
-    mathRooms++;
-    const th = THEMES[room.theme];
-    const sp = th.puzzle.sort;
-    if (!sp || sp.items.length !== 5 || !sp.items.every((x) => x.emoji && x.name)) fail(`theme ${room.theme} sort items wrong for math`);
-    if (KINDS.math.solutions(step).length !== 1) fail(`math on ${key} not unique`);
-    if (!KINDS.math.isAnswer(step, step.vals) || KINDS.math.isAnswer(step, [1, 1, 1].map((v, j) => (step.vals[j] === v ? v + 1 : v)))) fail(`math isAnswer wrong on ${key}`);
-    if (step.vals.length !== 3 || step.vals.some((v) => !Number.isInteger(v) || v < 1 || v > 9)) fail(`math values out of range on ${key}`);
-    if (step.items.length !== 3 || new Set(step.items).size !== 3 || step.items.some((v) => v < 0 || v > 4)) fail(`math items wrong on ${key}`);
-    if (step.stmts.length !== 3) fail(`math statement count wrong on ${key}`);
-    const names = step.items.map((id) => sp.items[id].emoji);
-    step.stmts.forEach((st, j) => {
-      if (KINDS.math.solutions(step, j).length < 2) fail(`math statement ${j} not necessary on ${key}`);
-      if (!mathPools[step.tier].includes(st.k)) fail(`math tier ${step.tier} has statement ${st.k} on ${key}`);
-      stmtKinds[`${step.tier}:${st.k}`] = (stmtKinds[`${step.tier}:${st.k}`] ?? 0) + 1;
-      const text = renderStatement(step, j, room.theme);
-      mathLongest = Math.max(mathLongest, text.length);
-      if (!text || text.length > 90) fail(`math statement length ${text.length} on ${key}: ${text}`);
-      const E = names.map(esc).join('|');
-      const val = (nm) => step.vals[names.indexOf(nm)];
-      let m;
-      let ans = null;
-      if ((m = text.match(new RegExp(`^(${E}) \\+ (${E}) \\+ (${E}) = (\\d+)\\.$`)))) ans = val(m[1]) + val(m[2]) + val(m[3]) === Number(m[4]);
-      else if ((m = text.match(new RegExp(`^(${E}) \\+ (${E}) = (\\d+)\\.$`)))) ans = val(m[1]) + val(m[2]) === Number(m[3]);
-      else if ((m = text.match(new RegExp(`^(${E}) - (${E}) = (\\d+)\\.$`)))) ans = val(m[1]) - val(m[2]) === Number(m[3]) && Number(m[3]) > 0;
-      if (ans === null) fail(`math statement text not understood by the reference reader on ${key}: ${text}`);
-      else if (!ans) fail(`math statement text is false for the stored answer on ${key}: ${text}`);
-      checked++;
-    });
-    mathSteps++;
-    if (step.tier < difficulty) mathDemoted++;
-    tierSeen[step.tier] = (tierSeen[step.tier] ?? 0) + 1;
-    if (step.tier === 0 && step.stmts.some((st) => st.k === 'diff' || st.k === 'sum3')) fail(`math tier 0 has a harder statement on ${key}`);
+  if ('math' in KINDS || fs.existsSync(path.join(root, 'src/puzzles/kinds/math.js'))) fail('the number lock should be gone');
+  for (const t of ALL_THEMES) if ('math' in THEMES[t].puzzle.weights) fail(`theme ${t} still weights the number lock`);
+  const clueFed = Object.keys(KINDS).filter((k) => KINDS[k].fed === 'clue');
+  if (clueFed.join() !== 'deduce') fail(`only the code lock should read the clue props, got ${clueFed.join()}`);
+  if (JSON.stringify(Object.keys(KINDS)) !== JSON.stringify(['deduce', 'key', 'trivia', 'oddone', 'scramble', 'pipes'])) fail(`kind pool is ${Object.keys(KINDS).join()}`);
+  let yearRooms = 0;
+  for (const t of ALL_THEMES) {
+    for (let i = 0; i < 365; i++) {
+      const { key, day } = dateAt(i);
+      let room;
+      try {
+        room = generateRoom(key, difficultyFor(day), [t]);
+      } catch (e) {
+        fail(`generation failed for ${t} on ${key}: ${e.message}`);
+      }
+      if (room.theme !== t || !isSolvable(room)) fail(`room for ${t} on ${key} is not a solvable ${t} room`);
+      yearRooms++;
+    }
   }
-  if (mathDemoted / mathSteps >= 0.02) fail(`math demotion rate ${mathDemoted}/${mathSteps} is not under 2%`);
-  if (!tierSeen[0] || !tierSeen[1]) fail('math tiers 0 and 1 should both occur');
-  const sample = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['math', 'scramble', 'key'] }).steps.find((s) => s.kind === 'math');
-  const wrong = structuredClone(sample);
-  wrong.stmts.pop();
-  if (KINDS.math.solutions(wrong).length < 2) fail('math with a missing statement should be ambiguous');
-  const again = generateRoom('2026-06-02', 2, ALL_THEMES, { kinds: ['math', 'scramble', 'key'] }).steps.find((s) => s.kind === 'math');
-  if (JSON.stringify(again) !== JSON.stringify(sample)) fail('math generation not deterministic');
-  console.log(`math: ${mathRooms} forced rooms x ${ALL_THEMES.length} themes unique and necessary, ${checked} statements read true, tiers ${JSON.stringify(tierSeen)}, demoted ${mathDemoted}, longest statement ${mathLongest}, statement mix ${JSON.stringify(stmtKinds)}`);
+  console.log(`no number lock anywhere; generation succeeds for 365 dates x ${ALL_THEMES.length} themes (${yearRooms} rooms)`);
+}
+{
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const SUMS = [
+    ['dbl', /^double (\d+)$/, (a) => a * 2],
+    ['half', /^half of (\d+)$/, (a) => a / 2],
+    ['add', /^(\d+) plus (\d+)$/, (a, b) => a + b],
+    ['sub', /^(\d+) minus (\d+)$/, (a, b) => (a > b ? a - b : NaN)],
+    ['mul', /^(\d+) times (\d+)$/, (a, b) => a * b],
+  ];
+  const forms = {};
+  const digits = {};
+  const props = {};
+  let rooms = 0;
+  for (const t of ALL_THEMES) {
+    const th = THEMES[t];
+    for (let i = 0; i < 365; i++) {
+      const { key, day } = dateAt(i);
+      const room = generateRoom(key, difficultyFor(day), [t], { kinds: ['deduce', 'scramble', 'pipes'] });
+      const step = room.steps.find((s) => s.kind === 'deduce');
+      if (!step) fail(`forced code lock draw has no code lock on ${key} in ${t}`);
+      const d = step.code[0];
+      const sols = KINDS.deduce.solutions(step);
+      if (sols.length !== 1 || sols[0].join() !== String(d)) fail(`code lock on ${key} in ${t} is not unique`);
+      if (KINDS.deduce.stmtCount(step) !== 1 || KINDS.deduce.solutions(step, 0).length !== 10) fail(`code lock on ${key} in ${t} should rest on one necessary hint`);
+      if (!KINDS.deduce.isAnswer(step, [d])) fail(`code lock isAnswer rejects the digit on ${key}`);
+      for (let x = 0; x < 10; x++) if (x !== d && KINDS.deduce.isAnswer(step, [x])) fail(`code lock isAnswer accepts ${x} for ${d} on ${key}`);
+      if (KINDS.deduce.isAnswer(step, [d, d]) || KINDS.deduce.isAnswer(step, [])) fail(`code lock isAnswer accepts the wrong length on ${key}`);
+      const shown = ['clue1', 'clue2', 'clue3'].filter((id) => propLines(room, id, th).length);
+      if (shown.length !== 1) fail(`code lock on ${key} in ${t} shows its hint on ${shown.length} props`);
+      for (const id of ['clue1', 'clue2', 'clue3']) {
+        if (shown.includes(id)) continue;
+        if (!/nothing useful/.test(propText(room, id, th))) fail(`blank clue prop ${id} on ${key} in ${t} is not blank`);
+      }
+      const lines = propLines(room, shown[0], th);
+      if (lines.length !== 1) fail(`hint prop on ${key} shows ${lines.length} lines`);
+      const m = lines[0].match(new RegExp(`^The ${esc(th.lex.digit)} is (.+)\\.$`));
+      if (!m) fail(`code lock hint on ${key} in ${t} reads oddly: ${lines[0]}`);
+      const form = SUMS.find(([, re]) => re.test(m[1]));
+      if (!form) fail(`code lock hint on ${key} in ${t} is not a tiny sum: ${lines[0]}`);
+      const nums = m[1].match(form[1]).slice(1).map(Number);
+      if (nums.some((n) => n === 0) || form[2](...nums) !== d) fail(`code lock hint "${lines[0]}" on ${key} does not make ${d}`);
+      forms[form[0]] = (forms[form[0]] ?? 0) + 1;
+      digits[d] = (digits[d] ?? 0) + 1;
+      props[shown[0]] = (props[shown[0]] ?? 0) + 1;
+      rooms++;
+    }
+  }
+  for (const [k] of SUMS) if (!forms[k]) fail(`code lock form ${k} never appears in a year`);
+  if (Object.keys(props).length !== 3) fail(`code lock hint never lands on some clue props: ${JSON.stringify(props)}`);
+  console.log(`code lock: ${rooms} forced rooms (365 dates x ${ALL_THEMES.length} themes), one hint on one prop, sum checked, unique; forms ${JSON.stringify(forms)}, digits ${JSON.stringify(digits)}, props ${JSON.stringify(props)}`);
 }
 
 
 {
-  const allEnabled = Object.keys(KINDS).filter((k) => KINDS[k].enabled);
   const nbs = (over = {}) => ({ step: 0, found: new Set(), notes: {}, noteSeen: false, boardSeen: false, hasKey: false, ...over });
-  const clueFedIds = allEnabled.filter((k) => KINDS[k].fed === 'clue');
   let checked = 0;
   let noKey = 0;
   let noScramble = 0;
-  const exercise = (room) => {
+  for (let i = 0; i < DATE_COUNT; i++) {
+    const { key, day } = dateAt(i);
+    const room = generateRoom(key, difficultyFor(day), ALL_THEMES);
     const theme = THEMES[room.theme];
+    const hasClueSteps = room.steps.some((st) => KINDS[st.kind].fed === 'clue');
     for (const id of ['clue1', 'clue2', 'clue3']) {
-      const text = propText(room, id, theme);
-      if (!text) fail(`empty prop text ${id} on ${room.theme}`);
-      const hasClueSteps = room.steps.some((st) => KINDS[st.kind].fed === 'clue');
-      if (hasClueSteps !== propLines(room, id, theme).length > 0) fail(`clue prop ${id} lines do not match the room's clue-fed steps on ${room.theme}`);
+      if (!propText(room, id, theme)) fail(`empty prop text ${id} on ${room.theme}`);
+      if (!hasClueSteps && propLines(room, id, theme).length) fail(`clue prop ${id} has lines in a room with no clue-fed step on ${room.theme}`);
     }
+    if (hasClueSteps !== ['clue1', 'clue2', 'clue3'].some((id) => propLines(room, id, theme).length > 0)) fail(`clue prop lines do not match the room's clue-fed steps on ${room.theme}`);
     for (let stepIdx = 0; stepIdx <= 3; stepIdx++) {
       const found = new Set(['clue1', 'clue2', 'clue3'].slice(0, stepIdx));
       const notes = {};
@@ -245,29 +255,14 @@ console.log(`per-theme weights: high-weight kinds reach >= 15% of each theme's r
       if (!Array.isArray(rows) || rows.some((r) => !r.slots.length)) fail('notebook rows malformed');
       const target = nextTarget(room, st);
       if (typeof target !== 'string' || !target) fail('nextTarget returned nothing');
-      if (['note', 'board'].includes(target) && !room.steps.some((s) => (target === 'note' ? KINDS[s.kind].fed === 'note' : false))) fail(`nextTarget points at ${target} but the room has no such step`);
+      if (target === 'note' && !room.steps.some((s) => KINDS[s.kind].fed === 'note')) fail(`nextTarget points at the note but the room has no note step`);
       if (target.startsWith('hide') && !room.steps.some((s) => s.kind === 'key')) fail('nextTarget points at a hide spot without a key step');
     }
-  };
-  for (let i = 0; i < DATE_COUNT; i++) {
-    const { key, day } = dateAt(i);
-    const difficulty = difficultyFor(day);
-    const room = generateRoom(key, difficulty, ALL_THEMES);
-    exercise(room);
     checked++;
     if (!room.steps.some((s) => s.kind === 'key')) noKey++;
     if (!room.steps.some((s) => s.kind === 'scramble')) noScramble++;
-    if (clueFedIds.length >= 3) {
-      const triple = clueFedIds.slice(0, 3);
-      const steps = triple.map((k) => KINDS[k].gen(subRng(key, 0, `robust${k}`), difficulty, THEMES[room.theme]));
-      const clueMap = { clue1: [], clue2: [], clue3: [] };
-      steps.forEach((step, si) => ['clue1', 'clue2', 'clue3'].forEach((id, j) => clueMap[id].push({ step: si, stmt: j })));
-      const synthetic = { v: 2, theme: room.theme, difficulty, steps, clueMap, order: triple };
-      exercise(synthetic);
-      checked++;
-    }
   }
-  console.log(`robustness: ${checked} rooms (including all-clue-fed synthetic rooms) pass notebook, nextTarget and prop text; ${noKey} real rooms without a key step, ${noScramble} without a scramble step`);
+  console.log(`robustness: ${checked} rooms pass notebook, nextTarget and prop text; ${noKey} rooms without a key step, ${noScramble} without a scramble step`);
 }
 
 {
@@ -275,53 +270,24 @@ console.log(`per-theme weights: high-weight kinds reach >= 15% of each theme's r
     const errs = validateHideTags(THEMES[t], t);
     if (errs.length) fail(errs.join('; '));
   }
-  console.log(`hide tags contract: ${ALL_THEMES.length} themes, every pair of hides differs in >= 2 tags, weights 0-4, key voice present`);
-  const themeRooms = {};
-  const tierSeen = {};
+  console.log(`theme puzzle contract: ${ALL_THEMES.length} themes, hide tags and key voice well formed, weights 0-4`);
   let keyRooms = 0;
-  let keyDemoted = 0;
-  let longestKeyStmt = 0;
   for (let i = 0; i < DATE_COUNT; i++) {
     const { key, day } = dateAt(i);
-    const difficulty = difficultyFor(day);
-    const room = generateRoom(key, difficulty, ALL_THEMES, { kinds: ['deduce', 'scramble', 'key'] });
-    (themeRooms[room.theme] ??= new Set()).add(key);
+    const room = generateRoom(key, difficultyFor(day), ALL_THEMES, { kinds: ['deduce', 'scramble', 'key'] });
     const step = room.steps.find((s) => s.kind === 'key');
-    if (step) {
-      keyRooms++;
-      tierSeen[`${difficulty}:${step.tier}`] = (tierSeen[`${difficulty}:${step.tier}`] ?? 0) + 1;
-      if (step.tier < difficulty) keyDemoted++;
-      if (step.tier === 0 && step.stmts.length !== 1) fail(`key tier 0 on ${key} must have one direct line`);
-      if (step.tier > 0) {
-        const th = THEMES[room.theme];
-        if (step.stmts.length !== 2 && step.stmts.length !== 3) fail(`key tier ${step.tier} on ${key} has ${step.stmts.length} statements`);
-        if (JSON.stringify(step.tags) !== JSON.stringify(th.hideTags)) fail(`key tags on ${key} do not match the theme`);
-        if (KINDS.key.solutions(step).length !== 1 || KINDS.key.solutions(step)[0] !== step.hide) fail(`key deduction on ${key} (${room.theme}) is not unique`);
-        step.stmts.forEach((_, j) => {
-          if (KINDS.key.solutions(step, j).length < 2) fail(`key statement ${j} on ${key} (${room.theme}) is not necessary`);
-          const text = renderStatement(step, j, room.theme);
-          if (!text || text.length > 60) fail(`key statement too long (${text.length}) on ${key} in ${room.theme}`);
-          longestKeyStmt = Math.max(longestKeyStmt, text.length);
-        });
-        const note = noteText(room, step, th);
-        if (note.split('\n').length > 3) fail(`key note on ${key} has more than 3 lines`);
-      }
-    }
+    if (!step) fail(`forced key draw has no key on ${key}`);
+    keyRooms++;
+    const th = THEMES[room.theme];
+    if (step.stmts.length !== 1 || step.stmts[0].k !== 'hint' || step.stmts[0].spot !== step.hide || 'tags' in step) fail(`key on ${key} should be one plain hint`);
+    if (KINDS.key.solutions(step).join() !== step.hide || KINDS.key.solutions(step, 0).length !== 3) fail(`key hint on ${key} does not pin the hide spot`);
+    if (!noteText(room, step, th).includes(th.hides[step.hide].hint)) fail(`key note on ${key} does not show the hide hint`);
   }
-  for (const t of ALL_THEMES) if (!themeRooms[t]) fail(`theme ${t} never drawn in the forced key checks`);
-  if (keyDemoted / keyRooms >= 0.02) fail(`key tier demotion rate ${((keyDemoted / keyRooms) * 100).toFixed(2)}% is not under 2%`);
-  if (!tierSeen['1:1'] || !tierSeen['0:0']) fail(`key tiers not all exercised: ${JSON.stringify(tierSeen)}`);
-  console.log(`key deduction: ${keyRooms} forced rooms unique, every statement necessary, longest ${longestKeyStmt} chars, tiers ${JSON.stringify(tierSeen)}, demotions ${keyDemoted}`);
-
-  const flipped = structuredClone(generateRoom('2026-03-04', 2, ALL_THEMES, { kinds: ['deduce', 'scramble', 'key'] }));
+  const flipped = structuredClone(generateRoom('2026-03-04', 1, ALL_THEMES, { kinds: ['deduce', 'scramble', 'key'] }));
   const kStep = flipped.steps.find((s) => s.kind === 'key');
-  if (kStep && kStep.tier > 0) {
-    kStep.hide = ['hideA', 'hideB', 'hideC'].find((h) => h !== kStep.hide);
-    if (isSolvable(flipped)) fail('isSolvable accepted a key step whose hide is not the unique deduction');
-    kStep.stmts = [kStep.stmts[0]];
-    if (isSolvable(flipped)) fail('isSolvable accepted an under-determined key step');
-  }
-  console.log('isSolvable rejects wrong key hides and thin key notes');
+  kStep.hide = ['hideA', 'hideB', 'hideC'].find((h) => h !== kStep.hide);
+  if (isSolvable(flipped)) fail('isSolvable accepted a key step whose hide does not match its hint');
+  console.log(`key lock: ${keyRooms} forced rooms all use one plain hint; isSolvable rejects a hide that does not match`);
 }
 
 const nbStateT = (over = {}) => ({ step: 0, found: new Set(), notes: {}, noteSeen: false, boardSeen: false, hasKey: false, ...over });
@@ -499,9 +465,9 @@ try {
 if (!threw) fail('generateRoom with fewer than three enabled kinds should throw');
 const a = subRng('k', 0, 'step0')();
 if (a !== subRng('k', 0, 'step0')() || a === subRng('k', 0, 'step1')() || a === subRng('k', 1, 'step0')()) fail('subRng is not deterministic and label-sensitive');
-const base = generateRoom('2026-03-04', 2, ALL_THEMES);
+const base = generateRoom('2026-03-04', 2, ALL_THEMES, { kinds: ['deduce', 'scramble', 'pipes'] });
 const mixedOrder = base.steps.findIndex((s) => s.kind === 'scramble');
-const again = generateRoom('2026-03-04', 2, ALL_THEMES);
+const again = generateRoom('2026-03-04', 2, ALL_THEMES, { kinds: ['deduce', 'scramble', 'pipes'] });
 if (JSON.stringify(base.steps[mixedOrder]) !== JSON.stringify(again.steps[mixedOrder])) fail('sub-rng streams are not independent');
 const broken = structuredClone(base);
 const deduceStep = broken.steps.find((s) => s.kind === 'deduce');
@@ -509,59 +475,50 @@ deduceStep.stmts.pop();
 if (isSolvable(broken)) fail('isSolvable accepted a deduce step with a missing statement');
 const dup = structuredClone(base);
 const dd = dup.steps.find((s) => s.kind === 'deduce');
-dd.stmts[2] = { ...dd.stmts[0] };
+dd.stmts.push({ ...dd.stmts[0] });
 if (isSolvable(dup)) fail('isSolvable accepted a deduce step with a redundant statement');
 console.log('sub-rng, kind filter and isSolvable negative cases ok');
 
-const withKinds = (from, kinds) => {
-  for (let i = from; i < from + 200; i++) {
-    const room = generateRoom(dateAt(i % DATE_COUNT).key, 2, ALL_THEMES, { kinds });
-    if (kinds.every((k) => room.steps.some((s) => s.kind === k))) return room;
-  }
-  return null;
-};
-const nbBase = withKinds(0, ['deduce', 'scramble', 'key']);
-const nbOther = withKinds(300, ['deduce', 'scramble', 'key']);
-const nbKey = nbBase.steps.find((s) => s.kind === 'key') ?? nbOther.steps.find((s) => s.kind === 'key');
-const nbSelf = nbBase.steps.find((s) => s.kind === 'scramble') ?? nbOther.steps.find((s) => s.kind === 'scramble');
+const nbBase = generateRoom(dateAt(0).key, 1, ALL_THEMES, { kinds: ['deduce', 'scramble', 'key'] });
+const nbKey = nbBase.steps.find((s) => s.kind === 'key');
+const nbSelf = nbBase.steps.find((s) => s.kind === 'scramble');
 const dedA = structuredClone(nbBase.steps.find((s) => s.kind === 'deduce'));
-const dedB = structuredClone(nbOther.steps.find((s) => s.kind === 'deduce'));
-if (!nbKey || !nbSelf || !dedA || !dedB) fail('could not assemble fake two-clue room');
 const fakeTheme = THEMES.kitchen;
 const fake = {
   v: 2,
   theme: 'kitchen',
-  difficulty: 2,
-  steps: [dedA, nbKey, dedB],
-  clueMap: { clue1: [{ step: 0, stmt: 2 }, { step: 2, stmt: 0 }], clue2: [{ step: 0, stmt: 0 }, { step: 2, stmt: 1 }], clue3: [{ step: 0, stmt: 1 }, { step: 2, stmt: 2 }] },
+  difficulty: 1,
+  steps: [dedA, nbKey, nbSelf],
+  clueMap: { clue1: [], clue2: [{ step: 0, stmt: 0 }], clue3: [] },
 };
-for (const id of ['clue1', 'clue2', 'clue3']) {
-  const lines = propLines(fake, id, fakeTheme);
-  if (lines.length !== 2 || !lines.every((l) => l.startsWith(`${KINDS.deduce.icon} `))) fail(`two-clue prop ${id} lines wrong: ${JSON.stringify(lines)}`);
-  const text = propText(fake, id, fakeTheme);
-  if (!lines.every((l) => text.includes(l))) fail(`two-clue prop ${id} text misses a line`);
+{
+  const lines = propLines(fake, 'clue2', fakeTheme);
+  if (lines.length !== 1 || lines[0] !== renderStatement(dedA, 0, fakeTheme)) fail(`clue prop clue2 should show one plain line: ${JSON.stringify(lines)}`);
+  if (!propText(fake, 'clue2', fakeTheme).includes(lines[0])) fail('clue prop clue2 text misses its line');
+  for (const id of ['clue1', 'clue3']) if (propLines(fake, id, fakeTheme).length || !/nothing useful/.test(propText(fake, id, fakeTheme))) fail(`clue prop ${id} should be blank`);
 }
 const nbState = (over = {}) => ({ step: 0, found: new Set(), notes: {}, noteSeen: false, boardSeen: false, hasKey: false, ...over });
 let rows = notebookRows(fake, nbState(), fakeTheme);
-if (rows.length !== 3 || rows.map((r) => r.kind).join() !== 'deduce,key,deduce') fail('notebook rows should follow door order');
-if (!rows[0].current || rows[1].current || new Set(rows.map((r) => r.color)).size !== 3) fail('notebook current flag or colours wrong');
+if (rows.map((r) => r.kind).join() !== 'deduce,key') fail('notebook rows should follow door order and skip self-contained locks');
+if (!rows[0].current || rows[1].current || new Set(rows.map((r) => r.color)).size !== 2) fail('notebook current flag or colours wrong');
 if (!rows.every((r) => r.slots.every((sl) => sl.text === '?' && !sl.found))) fail('notebook should start with ? slots');
-rows = notebookRows(fake, nbState({ notes: { 0: [2], 2: [0, 2] }, noteSeen: true }), fakeTheme);
-if (rows[0].slots[2].text !== renderStatement(dedA, 2, fakeTheme) || rows[0].slots[0].text !== '?') fail('notebook row 0 slots wrong');
-if (rows[2].slots.filter((sl) => sl.found).length !== 2) fail('notebook row 2 found count wrong');
+if (rows[0].slots.length !== 1) fail('code lock row should have one slot');
+if (nextLine(fake, nbState()) !== 'Next: find the hint (0/1)') fail(`code lock strip line wrong: ${nextLine(fake, nbState())}`);
+rows = notebookRows(fake, nbState({ notes: { 0: [0] }, noteSeen: true }), fakeTheme);
+if (rows[0].slots[0].text !== renderStatement(dedA, 0, fakeTheme) || !rows[0].slots[0].found) fail('notebook row 0 slot wrong');
 if (rows[1].slots[0].text === '?' || !rows[1].slots[0].found) fail('key row should show the note once seen');
 const tgt = (over) => nextTarget(fake, nbState(over));
-if (tgt({}) !== 'clue1') fail(`nextTarget deduce should be clue1, got ${tgt({})}`);
-if (tgt({ found: new Set(['clue1']) }) !== 'clue2') fail('nextTarget should move to the next unfound clue');
-if (tgt({ found: new Set(['clue1', 'clue2', 'clue3']) }) !== 'door') fail('nextTarget should be door when all clues found');
+if (tgt({}) !== 'clue2') fail(`nextTarget deduce should be the prop with the hint, got ${tgt({})}`);
+if (tgt({ found: new Set(['clue1']) }) !== 'clue2') fail('nextTarget should skip blank clue props');
+if (tgt({ found: new Set(['clue2']) }) !== 'door') fail('nextTarget should be door once the hint is found');
 if (tgt({ step: 1 }) !== 'note' || tgt({ step: 1, noteSeen: true }) !== nbKey.hide || tgt({ step: 1, noteSeen: true, hasKey: true }) !== 'door') fail('nextTarget key chain wrong');
-if (tgt({ step: 2 }) !== 'clue1' || tgt({ step: 2, found: new Set(['clue1']) }) !== 'clue2') fail('nextTarget second deduce wrong');
-const selfRoom = { ...fake, steps: [nbSelf, nbKey, dedA], clueMap: { clue1: [{ step: 2, stmt: 0 }], clue2: [{ step: 2, stmt: 1 }], clue3: [{ step: 2, stmt: 2 }] } };
+if (tgt({ step: 2 }) !== 'door') fail('a self-contained lock should hint the door');
+const selfRoom = { ...fake, steps: [nbSelf, nbKey, dedA], clueMap: { clue1: [{ step: 2, stmt: 0 }], clue2: [], clue3: [] } };
 if (nextTarget(selfRoom, nbState()) !== 'door') fail('a self-contained lock should hint the door');
 if (notebookRows(selfRoom, nbState(), fakeTheme).some((r) => r.kind === 'scramble')) fail('a self-contained lock should have no notebook row');
 const noClueRoom = { ...fake, steps: [nbSelf, nbKey, nbSelf], clueMap: { clue1: [], clue2: [], clue3: [] } };
 for (const id of ['clue1', 'clue2', 'clue3']) if (!/nothing useful/.test(propText(noClueRoom, id, fakeTheme))) fail('clue props with nothing on them should say so');
-console.log('two clue-fed room: prop lines, notebook rows and nextTarget ok');
+console.log('clue props, notebook rows and nextTarget ok');
 
 
 const addDaysEarly = (n) => {

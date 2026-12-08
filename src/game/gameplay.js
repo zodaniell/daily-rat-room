@@ -6,14 +6,13 @@ import { propText, noteText } from '../puzzles/statements.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
 import { setMusicLevel } from '../audio/music.js';
 import { net, submitRun } from '../net/server.js';
-import { state, isSolved, currentStep, HINT_PENALTY } from '../game/state.js';
+import { state, isSolved, currentStep } from '../game/state.js';
 import { openPad } from '../puzzles/code.js';
 import { openChoice } from '../puzzles/ui/choice.js';
 import { openPipes } from '../puzzles/ui/pipes.js';
 import { openScramble } from '../puzzles/ui/scramble.js';
 import { CHOICE_KINDS } from '../puzzles/kinds/choice-kinds.js';
 import { KINDS } from '../puzzles/kinds/index.js';
-import { openMath } from '../puzzles/ui/math.js';
 import { showResult } from '../ui/result.js';
 import { THEME_MODULES } from '../themes/index.js';
 import { walkBounds, standPoint, doorStandPoint, startWalk, cancelWalk } from '../rat/walk.js';
@@ -40,7 +39,7 @@ export function onTap(id, point) {
   if (state.phase !== 'playing' || state.paused) return;
   ensureAudio();
   fxPoke(fx);
-  if (!$('padOverlay').hidden || !$('mathOverlay').hidden || !$('choiceOverlay').hidden || !$('pipesOverlay').hidden || !$('scrambleOverlay').hidden) return;
+  if (!$('padOverlay').hidden || !$('choiceOverlay').hidden || !$('pipesOverlay').hidden || !$('scrambleOverlay').hidden) return;
   if (!$('confirmCard').hidden) $('confirmCard').hidden = true;
   state.started = true;
   const it = interactables.get(id);
@@ -115,7 +114,6 @@ function onArrive(id, it, wp) {
         const list = (state.notes[e.step] ??= []);
         if (!list.includes(e.stmt)) list.push(e.stmt);
       }
-      markNote();
     }
   } else if (it.type === 'note') {
     if (noteStep) {
@@ -139,6 +137,7 @@ function onArrive(id, it, wp) {
   } else if (id === 'window') {
     showClue(THEME.moon);
   }
+  markNote();
 }
 
 function onDoorTap() {
@@ -148,8 +147,6 @@ function onDoorTap() {
     openPad();
   } else if (CHOICE_KINDS.includes(type)) {
     openChoice();
-  } else if (type === 'math') {
-    openMath();
   } else if (type === 'scramble') {
     openScramble();
   } else if (type === 'pipes') {
@@ -258,7 +255,7 @@ const nextTarget = () => pickTarget(room, state);
 export function askHint() {
   if (state.phase !== 'playing' || state.paused || state.hintUsed) return;
   hideClue();
-  $('confirmText').textContent = `Use your daily hint? It adds ${HINT_PENALTY} seconds to your time.`;
+  $('confirmText').textContent = 'Want a hint? It is free, but today tops out at 2 stars.';
   $('confirmCard').hidden = false;
 }
 export function applyHint() {
@@ -266,7 +263,6 @@ export function applyHint() {
   if (state.hintUsed || state.phase !== 'playing') return;
   state.hintUsed = true;
   state.started = true;
-  state.elapsed += HINT_PENALTY;
   $('hintBtn').disabled = true;
   const id = nextTarget();
   const it = interactables.get(id);
@@ -277,7 +273,7 @@ export function applyHint() {
   hintArrow.visible = true;
   state.hintT = 0;
   sfx.pop();
-  toast(`Hint: look at the ${it.label}! (+${HINT_PENALTY}s)`, 3600);
+  toast(`Hint: look at the ${it.label}!`, 3600);
 }
 
 export function pauseGame() {

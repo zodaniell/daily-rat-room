@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { createWalk } from '../rat/walk.js';
 
-export const HINT_PENALTY = 30;
 export const CHOICE_PENALTY = 5;
 
 let currentRoom = null;

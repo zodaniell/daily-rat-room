@@ -7,7 +7,6 @@ import { padKey, closePad } from '../puzzles/code.js';
 import { closeChoice } from '../puzzles/ui/choice.js';
 import { closePipes } from '../puzzles/ui/pipes.js';
 import { closeScramble } from '../puzzles/ui/scramble.js';
-import { closeMath } from '../puzzles/ui/math.js';
 
 export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
   const raycaster = new THREE.Raycaster();
@@ -98,8 +97,6 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
       if (e.key === 'Escape') closePipes();
     } else if (!$('scrambleOverlay').hidden) {
       if (e.key === 'Escape') closeScramble();
-    } else if (!$('mathOverlay').hidden) {
-      if (e.key === 'Escape') closeMath();
     }
   });
 }

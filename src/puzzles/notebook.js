@@ -47,3 +47,16 @@ export function nextTarget(room, st) {
   }
   return 'door';
 }
+
+export function nextLine(room, st) {
+  const step = room.steps[st.step];
+  if (!step) return 'You are out!';
+  const target = nextTarget(room, st);
+  if (target === 'door') return 'Next: tap the door';
+  if (target === 'note') return 'Next: tap the note';
+  if (KINDS[step.kind].fed !== 'clue') return 'Next: find the key';
+  const total = step.stmts.length;
+  const got = (st.notes?.[st.step] ?? []).length;
+  const what = total === 1 ? 'the hint' : `the ${total} clues`;
+  return `Next: find ${what} (${got}/${total})`;
+}

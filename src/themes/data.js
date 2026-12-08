@@ -30,7 +30,7 @@ export const THEMES = {
     flavor: 'The kitchen is quiet. Too quiet.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Spice rack',
         start: 'start of the spice rack',
@@ -92,7 +92,7 @@ export const THEMES = {
     flavor: 'Something in here hums. Probably fine.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Potion shelf',
         start: 'start of the potion shelf',
@@ -154,7 +154,7 @@ export const THEMES = {
     flavor: 'The pantry creaks. Spooky, but cute.',
     lex: { digit: 'spooky digit', digits: 'spooky digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Jar row',
         start: 'start of the jar row',
@@ -216,7 +216,7 @@ export const THEMES = {
     flavor: 'The cabin sways. Yo ho ho, little rat.',
     lex: { digit: 'number', digits: 'numbers' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Treasure shelf',
         start: 'start of the treasure shelf',
@@ -290,7 +290,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Deal pipeline',
         start: 'first stage of the pipeline',
@@ -372,7 +372,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Docking queue',
         start: 'front of the queue',
@@ -452,7 +452,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Reading shelf',
         start: 'start of the shelf',
@@ -534,7 +534,7 @@ export const THEMES = {
     },
     lex: { digit: 'sweet digit', digits: 'sweet digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Candy belt',
         start: 'start of the belt',
@@ -618,7 +618,7 @@ export const THEMES = {
     },
     lex: { digit: 'acorn digit', digits: 'acorn digits' },
     puzzle: {
-      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
+      weights: { deduce: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Branch row',
         start: 'trunk end',
