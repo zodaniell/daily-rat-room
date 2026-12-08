@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createWalk } from '../rat/walk.js';
 
 export const HINT_PENALTY = 30;
+export const CHOICE_PENALTY = 5;
 
 let currentRoom = null;
 
@@ -20,7 +21,6 @@ export const state = {
   hasKey: false,
   keyFound: false,
   noteSeen: false,
-  boardSeen: false,
   hintUsed: false,
   doorT: 0,
   escapeT: 0,
@@ -31,8 +31,6 @@ export const state = {
   entered: [],
   found: new Set(),
   notes: {},
-  patInput: [],
-  patPlaying: false,
   keyAnim: -1,
   keyFrom: new THREE.Vector3(),
   hintT: -1,

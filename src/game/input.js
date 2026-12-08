@@ -4,12 +4,10 @@ import { pickMeshes, padTap, interactables, hoverRef } from '../scene/builders.j
 import { closet, preview } from '../ui/closet.js';
 import { state } from './state.js';
 import { padKey, closePad } from '../puzzles/code.js';
-import { patPress, closePattern } from '../puzzles/pattern.js';
-import { closeDial } from '../puzzles/ui/dial.js';
-import { closeWire } from '../puzzles/ui/wire.js';
-import { closeSort } from '../puzzles/ui/sort.js';
+import { closeChoice } from '../puzzles/ui/choice.js';
+import { closePipes } from '../puzzles/ui/pipes.js';
+import { closeScramble } from '../puzzles/ui/scramble.js';
 import { closeMath } from '../puzzles/ui/math.js';
-import { closeSwitch } from '../puzzles/ui/switch.js';
 
 export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
   const raycaster = new THREE.Raycaster();
@@ -94,19 +92,14 @@ export function initInput({ $, canvas, camera, orbit, hideClue, onTap }) {
       else if (e.key === 'Backspace') padKey('del');
       else if (e.key === 'Enter') padKey('go');
       else if (e.key === 'Escape') closePad();
-    } else if (!$('dialOverlay').hidden) {
-      if (e.key === 'Escape') closeDial();
-    } else if (!$('wireOverlay').hidden) {
-      if (e.key === 'Escape') closeWire();
-    } else if (!$('sortOverlay').hidden) {
-      if (e.key === 'Escape') closeSort();
+    } else if (!$('choiceOverlay').hidden) {
+      if (e.key === 'Escape') closeChoice();
+    } else if (!$('pipesOverlay').hidden) {
+      if (e.key === 'Escape') closePipes();
+    } else if (!$('scrambleOverlay').hidden) {
+      if (e.key === 'Escape') closeScramble();
     } else if (!$('mathOverlay').hidden) {
       if (e.key === 'Escape') closeMath();
-    } else if (!$('switchOverlay').hidden) {
-      if (e.key === 'Escape') closeSwitch();
-    } else if (!$('patOverlay').hidden) {
-      if (/^[1-4]$/.test(e.key)) patPress(Number(e.key) - 1);
-      else if (e.key === 'Escape') closePattern();
     }
   });
 }

@@ -3,7 +3,6 @@ import { net } from '../net/server.js';
 import { closet, renderCoinsLine } from './closet.js';
 import { state, HINT_PENALTY } from '../game/state.js';
 import { closePad } from '../puzzles/code.js';
-import { closePattern } from '../puzzles/pattern.js';
 
 let $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue;
 
@@ -30,7 +29,6 @@ export function showResult(time, newBest) {
   $('strip').hidden = true;
   $('inv').hidden = true;
   closePad();
-  closePattern();
   $('confirmCard').hidden = true;
   hideClue();
   const hint = stats.days[todayKey]?.hint ?? state.hintUsed;

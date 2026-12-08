@@ -156,10 +156,10 @@ To share it, host the folder on any static host (GitHub Pages works) and add tha
 ## 8. Optional: sync players to HubSpot contacts
 
 Once a player confirms their email, they become a HubSpot contact. Their contact is updated whenever
-they sign in, escape a room, or buy or equip something (and press Start, once the game version that reports starts is live). Test dates never sync.
+they sign in, press Start on a room, escape a room, or buy or equip something. Test dates never sync.
 
 1. In HubSpot, create a **private app** (Settings > Integrations > Private Apps) with the scopes
-   `crm.objects.contacts.write`, `crm.objects.contacts.read` and `crm.schemas.contacts.write`.
+   `crm.objects.contacts.write`, `crm.objects.contacts.read` and `crm.schemas.contacts.write`. For shop purchases (section 9) also add `crm.objects.deals.write`, `crm.objects.deals.read`, `crm.schemas.deals.write`, `crm.objects.line_items.write` and `crm.objects.products.write`, `crm.objects.products.read`.
 2. Create the contact properties (a "Daily Rat Room" group with 25 `rat_*` properties). Safe to re-run:
 
    ```bash
@@ -199,7 +199,7 @@ Notes:
   in **Edge Functions > hubspot-sync > Logs**.
 - The first name is overwritten with the game display name on every sync.
 - Deleting a player in Supabase does not delete their HubSpot contact.
-- The started-room properties stay empty until the game calls `record_start` when Start is pressed. That call is not in this version of the game. Once it is, a start is recorded once per player per day, and players who start while offline are not counted.
+- A start is recorded once per player per day, the first time they press Start. Players who start while offline are not counted.
 - Until step 4's secrets exist, the triggers do nothing, so it is safe to run `007` first.
 
 ## How scoring works
@@ -208,3 +208,25 @@ Notes:
 - The server decides the coins, allows one run per player per day, and recomputes your streak.
 - If you are offline, the run is kept on your device and sent next time you open the game.
 - Test dates (`?date=YYYY-MM-DD`) never send anything to the server.
+
+## 9. Optional: shop items as HubSpot products and purchases as deals
+
+Coins act as US dollars in HubSpot (1 coin = $1). The `shop_items` table stays the source of truth.
+Each item is pushed to HubSpot as a product, and each purchase becomes a closed deal with one line item,
+associated to the player's contact. Nothing is charged.
+
+1. Run `supabase/012_hubspot_deals.sql`. It adds `hubspot_product_id` to `shop_items` and `price_paid` and `hubspot_deal_id` to `inventory`, and `buy_item` starts recording the price paid.
+2. Make sure the private app has the deal, line item and product scopes listed in section 8, then create the deal properties, the "Rat Shop" pipeline (one closed stage, "Purchased") and one product per item. Safe to re-run after changing prices or names in `shop_items`:
+
+   ```bash
+   HUBSPOT_TOKEN=pat-... SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co SUPABASE_SERVICE_ROLE_KEY=... node scripts/hubspot-setup-commerce.mjs
+   ```
+
+3. Redeploy the function (`supabase functions deploy hubspot-sync --no-verify-jwt`), then run the backfill from section 8 step 5 to record purchases made earlier.
+
+Notes:
+
+- Each purchase has a unique key (`rat_purchase_key`, player id and item id), so retries never create a second deal.
+- If a purchase has no `price_paid` (bought before 010), the item's current price is used.
+- If the line item call fails after the deal was created, a retry will not add the line item. Delete the deal in HubSpot and run the sync again.
+- Without the "Rat Shop" pipeline, the function logs a warning and skips purchases. Contacts still sync.

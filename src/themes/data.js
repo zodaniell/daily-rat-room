@@ -30,18 +30,7 @@ export const THEMES = {
     flavor: 'The kitchen is quiet. Too quiet.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 3, dial: 2, wire: 4, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'cheese', emoji: '🧀', name: 'cheese' },
-          { id: 'spoon', emoji: '🥄', name: 'spoon' },
-          { id: 'pan', emoji: '🍳', name: 'pan' },
-          { id: 'tomato', emoji: '🍅', name: 'tomato' },
-          { id: 'carrot', emoji: '🥕', name: 'carrot' },
-          { id: 'salt', emoji: '🧂', name: 'salt' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Spice rack',
         start: 'start of the spice rack',
@@ -52,37 +41,6 @@ export const THEMES = {
           { emoji: '🍯', name: 'Honey' },
           { emoji: '🌿', name: 'Basil' },
           { emoji: '🧄', name: 'Garlic' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '🔥', name: 'Stove' },
-          { emoji: '🌀', name: 'Fan' },
-          { emoji: '📻', name: 'Radio' },
-          { emoji: '🍞', name: 'Toaster' },
-          { emoji: '🥤', name: 'Blender' },
-        ],
-        lights: [
-          { emoji: '💡', name: 'Pendant' },
-          { emoji: '♨️', name: 'Oven glow' },
-          { emoji: '🧊', name: 'Fridge lamp' },
-          { emoji: '✨', name: 'Window string' },
-          { emoji: '🌟', name: 'Under-cabinet' },
-          { emoji: '🌙', name: 'Night glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '🥄', name: 'Whisk' },
-          { emoji: '🥣', name: 'Ladle' },
-          { emoji: '🪵', name: 'Rolling pin' },
-          { emoji: '🔪', name: 'Grater' },
-        ],
-        right: [
-          { emoji: '🍳', name: 'Omelette' },
-          { emoji: '🍲', name: 'Soup' },
-          { emoji: '🥧', name: 'Pie' },
-          { emoji: '🧀', name: 'Cheese pile' },
         ],
       },
     },
@@ -134,18 +92,7 @@ export const THEMES = {
     flavor: 'Something in here hums. Probably fine.',
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 3, lantern: 2, key: 2 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'flask', emoji: '🧪', name: 'flask' },
-          { id: 'scope', emoji: '🔬', name: 'scope' },
-          { id: 'bolt', emoji: '⚡', name: 'bolt' },
-          { id: 'magnet', emoji: '🧲', name: 'magnet' },
-          { id: 'atom', emoji: '⚛️', name: 'atom' },
-          { id: 'dish', emoji: '🧫', name: 'dish' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Potion shelf',
         start: 'start of the potion shelf',
@@ -156,37 +103,6 @@ export const THEMES = {
           { emoji: '🔵', name: 'Blue potion' },
           { emoji: '🟡', name: 'Yellow potion' },
           { emoji: '🟣', name: 'Purple potion' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '⚡', name: 'Tesla coil' },
-          { emoji: '🌀', name: 'Fan' },
-          { emoji: '🔥', name: 'Bunsen' },
-          { emoji: '🖥️', name: 'Monitor' },
-          { emoji: '🔌', name: 'Zapper' },
-        ],
-        lights: [
-          { emoji: '🟢', name: 'Green flask' },
-          { emoji: '🔴', name: 'Red alarm' },
-          { emoji: '🔵', name: 'Blue lamp' },
-          { emoji: '🟣', name: 'Purple tube' },
-          { emoji: '🟡', name: 'Yellow bulb' },
-          { emoji: '🌙', name: 'Night glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '🔥', name: 'Bunsen burner' },
-          { emoji: '🌀', name: 'Centrifuge' },
-          { emoji: '🧪', name: 'Beaker' },
-          { emoji: '🧲', name: 'Magnet' },
-        ],
-        right: [
-          { emoji: '🍞', name: 'Toast' },
-          { emoji: '🥛', name: 'Cream' },
-          { emoji: '🟢', name: 'Green goo' },
-          { emoji: '🧦', name: 'Sticky socks' },
         ],
       },
     },
@@ -238,18 +154,7 @@ export const THEMES = {
     flavor: 'The pantry creaks. Spooky, but cute.',
     lex: { digit: 'spooky digit', digits: 'spooky digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 3, wire: 3, sort: 2, math: 2, switch: 1, lantern: 2, key: 4 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'pumpkin', emoji: '🎃', name: 'pumpkin' },
-          { id: 'ghost', emoji: '👻', name: 'ghost' },
-          { id: 'candle', emoji: '🕯️', name: 'candle' },
-          { id: 'bat', emoji: '🦇', name: 'bat' },
-          { id: 'spider', emoji: '🕷️', name: 'spider' },
-          { id: 'skull', emoji: '💀', name: 'skull' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Jar row',
         start: 'start of the jar row',
@@ -260,37 +165,6 @@ export const THEMES = {
           { emoji: '🕸️', name: 'Cobweb' },
           { emoji: '🍄', name: 'Toadstool' },
           { emoji: '🦶', name: 'Pickled toe' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '🕸️', name: 'Cobweb lever' },
-          { emoji: '🦇', name: 'Bat chain' },
-          { emoji: '💀', name: 'Skull knob' },
-          { emoji: '🫕', name: 'Cauldron dial' },
-          { emoji: '🚪', name: 'Creaky hinge' },
-        ],
-        lights: [
-          { emoji: '🏮', name: 'Lantern' },
-          { emoji: '🕯️', name: 'Candle' },
-          { emoji: '👻', name: 'Ghost jar' },
-          { emoji: '🎃', name: 'Pumpkin' },
-          { emoji: '🌕', name: 'Moon window' },
-          { emoji: '🟢', name: 'Eerie glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '👻', name: 'Ghost' },
-          { emoji: '🦇', name: 'Bat' },
-          { emoji: '🕷️', name: 'Spider' },
-          { emoji: '💀', name: 'Skeleton' },
-        ],
-        right: [
-          { emoji: '🫙', name: 'Jar' },
-          { emoji: '🪵', name: 'Rafters' },
-          { emoji: '🕸️', name: 'Web' },
-          { emoji: '🦴', name: 'Bone box' },
         ],
       },
     },
@@ -342,18 +216,7 @@ export const THEMES = {
     flavor: 'The cabin sways. Yo ho ho, little rat.',
     lex: { digit: 'number', digits: 'numbers' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 1, lantern: 2, key: 4 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'anchor', emoji: '⚓', name: 'anchor' },
-          { id: 'parrot', emoji: '🦜', name: 'parrot' },
-          { id: 'compass', emoji: '🧭', name: 'compass' },
-          { id: 'gem', emoji: '💎', name: 'gem' },
-          { id: 'kraken', emoji: '🐙', name: 'kraken' },
-          { id: 'moon', emoji: '🌙', name: 'moon' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Treasure shelf',
         start: 'start of the treasure shelf',
@@ -364,37 +227,6 @@ export const THEMES = {
           { emoji: '💎', name: 'Ruby' },
           { emoji: '💀', name: 'Skull' },
           { emoji: '🧭', name: 'Compass' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '🔔', name: 'Bell rope' },
-          { emoji: '⛵', name: 'Mast lever' },
-          { emoji: '⚙️', name: 'Lantern crank' },
-          { emoji: '⚓', name: 'Anchor chain' },
-          { emoji: '💣', name: 'Cannon fuse' },
-        ],
-        lights: [
-          { emoji: '🏮', name: 'Stern lantern' },
-          { emoji: '🪟', name: 'Porthole' },
-          { emoji: '🧭', name: 'Compass lamp' },
-          { emoji: '💰', name: 'Chest glow' },
-          { emoji: '🌟', name: 'Mast light' },
-          { emoji: '🌙', name: 'Moon glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '🏴‍☠️', name: 'Captain' },
-          { emoji: '🍳', name: 'Cook' },
-          { emoji: '🦜', name: 'Parrot' },
-          { emoji: '🧭', name: 'Navigator' },
-        ],
-        right: [
-          { emoji: '🪙', name: 'Gold' },
-          { emoji: '🍪', name: 'Biscuits' },
-          { emoji: '🥨', name: 'Cracker' },
-          { emoji: '🗺️', name: 'Map' },
         ],
       },
     },
@@ -446,12 +278,7 @@ export const THEMES = {
     flavor: 'Cheddar & Co is hiring: one (1) rat, fully remote from the vents.',
     words: {
       note: 'A sticky note, stuck to your tail',
-      boardRepeat: 'The status lights blink a pattern. Tap the door when you can repeat it. Please sync.',
-      boardRemember: 'The status lights blink a pattern. Take notes. Rats love notes.',
-      patternName: 'workflow lock',
-      wireName: 'routing lock',
       patternTitle: 'Workflow lock',
-      patternWatch: 'Watch the deal board...',
       patternWin: 'Workflow activated! Deals are flowing.',
       boardLabel: 'status board',
       noKey: 'Locked. IT says the key is "somewhere in the building". Thanks, IT.',
@@ -463,18 +290,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 1, wire: 4, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'clip', emoji: '📎', name: 'clip' },
-          { id: 'coffee', emoji: '☕', name: 'coffee' },
-          { id: 'phone', emoji: '📞', name: 'phone' },
-          { id: 'chart', emoji: '📊', name: 'chart' },
-          { id: 'printer', emoji: '🖨️', name: 'printer' },
-          { id: 'folder', emoji: '🗂️', name: 'folder' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Deal pipeline',
         start: 'first stage of the pipeline',
@@ -485,37 +301,6 @@ export const THEMES = {
           { emoji: '🌙', name: 'Moonbeam Mills' },
           { emoji: '🌷', name: 'Tulip Tools' },
           { emoji: '🥜', name: 'Nimbus Nuts' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '🏢', name: 'Lobby breaker' },
-          { emoji: '☕', name: 'Kitchen breaker' },
-          { emoji: '🖥️', name: 'Server breaker' },
-          { emoji: '📈', name: 'Sales floor breaker' },
-          { emoji: '🗄️', name: 'Supply closet breaker' },
-        ],
-        lights: [
-          { emoji: '📊', name: 'Deal board' },
-          { emoji: '☕', name: 'Coffee lamp' },
-          { emoji: '🔥', name: 'Hot lead lamp' },
-          { emoji: '🟢', name: 'Server LED' },
-          { emoji: '🚪', name: 'Exit sign' },
-          { emoji: '🌙', name: 'After-hours glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '📞', name: 'Dana' },
-          { emoji: '📊', name: 'Raj' },
-          { emoji: '☕', name: 'Mo' },
-          { emoji: '🖨️', name: 'Lee' },
-        ],
-        right: [
-          { emoji: '🧀', name: 'Cheddar & Co' },
-          { emoji: '🥒', name: 'Pickle Partners' },
-          { emoji: '🌙', name: 'Moonbeam Mills' },
-          { emoji: '🌷', name: 'Tulip Tools' },
         ],
       },
     },
@@ -573,11 +358,7 @@ export const THEMES = {
     flavor: 'Ring Station Nibble-7 hums softly. Nothing is nailed down, snacks included.',
     words: {
       note: 'A sticky note, floating at whisker height',
-      boardRepeat: 'The beacon lights flash a pattern. Tap the airlock when you can repeat it. Over and out.',
-      boardRemember: 'The beacon lights flash a pattern. Remember it. Gravity will not help.',
-      patternName: 'beacon lock',
       patternTitle: 'Beacon lock',
-      patternWatch: 'Watch the beacon...',
       patternWin: 'Beacon locked on! The airlock is cycling.',
       boardLabel: 'beacon strip',
       noKey: 'Sealed. Mission control says the key is "somewhere on the ring". Very helpful.',
@@ -591,18 +372,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 3, lantern: 1, key: 2 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'rocket', emoji: '🚀', name: 'rocket' },
-          { id: 'planet', emoji: '🪐', name: 'planet' },
-          { id: 'star', emoji: '⭐', name: 'star' },
-          { id: 'moon', emoji: '🌙', name: 'moon' },
-          { id: 'alien', emoji: '👽', name: 'alien' },
-          { id: 'satellite', emoji: '🛰️', name: 'satellite' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Docking queue',
         start: 'front of the queue',
@@ -613,37 +383,6 @@ export const THEMES = {
           { emoji: '⭐', name: 'Star' },
           { emoji: '🪐', name: 'Planet' },
           { emoji: '🛰️', name: 'Satellite' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '⚛️', name: 'Reactor' },
-          { emoji: '🚪', name: 'Airlock' },
-          { emoji: '🧭', name: 'Nav console' },
-          { emoji: '💨', name: 'Life support' },
-          { emoji: '🚀', name: 'Aux thruster' },
-        ],
-        lights: [
-          { emoji: '📡', name: 'Beacon' },
-          { emoji: '🔥', name: 'Thruster glow' },
-          { emoji: '🪟', name: 'Window lamp' },
-          { emoji: '🎛️', name: 'Console' },
-          { emoji: '🟦', name: 'Hull strip' },
-          { emoji: '🌌', name: 'Nebula glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '🧑‍🚀', name: 'Pilot' },
-          { emoji: '🍳', name: 'Cook' },
-          { emoji: '🩺', name: 'Doctor' },
-          { emoji: '🔧', name: 'Mechanic' },
-        ],
-        right: [
-          { emoji: '🕹️', name: 'Cockpit' },
-          { emoji: '🍽️', name: 'Galley' },
-          { emoji: '💊', name: 'Med bay' },
-          { emoji: '⚙️', name: 'Engine room' },
         ],
       },
     },
@@ -701,11 +440,7 @@ export const THEMES = {
     flavor: 'The Sunken Library is quiet. Every book is a little soggy.',
     words: {
       note: 'A soggy overdue notice, pinned to a brass stand',
-      boardRepeat: 'The pearl lanterns glow a pattern. Tap the vault door when you can repeat it. Shh.',
-      boardRemember: 'The pearl lanterns glow a pattern. Memorise it. Libraries love memorising.',
-      patternName: 'pearl lock',
       patternTitle: 'Pearl lock',
-      patternWatch: 'Watch the pearl lanterns...',
       patternWin: 'The vault wheel spins! Quietly. This is a library.',
       boardLabel: 'pearl lantern board',
       noKey: 'The vault is sealed. The librarian says the key is "filed somewhere". Helpful.',
@@ -717,18 +452,7 @@ export const THEMES = {
     },
     lex: { digit: 'digit', digits: 'digits' },
     puzzle: {
-      weights: { deduce: 4, dial: 2, wire: 2, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'shell', emoji: '🐚', name: 'shell' },
-          { id: 'anchor', emoji: '⚓', name: 'anchor' },
-          { id: 'book', emoji: '📖', name: 'book' },
-          { id: 'fish', emoji: '🐠', name: 'fish' },
-          { id: 'crab', emoji: '🦀', name: 'crab' },
-          { id: 'coral', emoji: '🪸', name: 'coral' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Reading shelf',
         start: 'start of the shelf',
@@ -739,37 +463,6 @@ export const THEMES = {
           { emoji: '🗺️', name: 'Tide Atlas' },
           { emoji: '🦑', name: 'Squid Ink' },
           { emoji: '🪸', name: 'Reef Rhymes' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '🫧', name: 'Bubble pump' },
-          { emoji: '🐡', name: 'Lamp-fish tap' },
-          { emoji: '🌊', name: 'Current lever' },
-          { emoji: '⚓', name: 'Anchor winch' },
-          { emoji: '🦪', name: 'Clam latch' },
-        ],
-        lights: [
-          { emoji: '🐠', name: 'Lantern fish' },
-          { emoji: '🪸', name: 'Glow coral' },
-          { emoji: '⚪', name: 'Pearl lamp' },
-          { emoji: '🐚', name: 'Clam glow' },
-          { emoji: '🔵', name: 'Porthole' },
-          { emoji: '🌙', name: 'Deep glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '🦀', name: 'Crab' },
-          { emoji: '🐙', name: 'Octopus' },
-          { emoji: '🐠', name: 'Fish' },
-          { emoji: '🐢', name: 'Turtle' },
-        ],
-        right: [
-          { emoji: '📖', name: 'Pinch Tales' },
-          { emoji: '🖋️', name: 'Ink Poems' },
-          { emoji: '💧', name: 'Wet Reads' },
-          { emoji: '📜', name: 'Slow Epics' },
         ],
       },
     },
@@ -827,11 +520,7 @@ export const THEMES = {
     flavor: 'The Candy Factory is humming. Everything here is 40 percent sugar, 60 percent bounce.',
     words: {
       note: 'A sticky wrapper note, propped on a candy-striped post',
-      boardRepeat: 'The gumdrops glow a pattern. Tap the chocolate door when you can repeat it. Sprinkle carefully.',
-      boardRemember: 'The gumdrops glow a pattern. Remember it, sugar rush or not.',
-      patternName: 'sprinkle lock',
       patternTitle: 'Sprinkle lock',
-      patternWatch: 'Watch the gumdrops...',
       patternWin: 'Sprinkle lock popped! The chocolate door is wide open.',
       boardLabel: 'gumdrop board',
       noKey: 'The chocolate door is locked tight. The foreman says the key is "somewhere sweet". Narrows it down to everywhere.',
@@ -845,18 +534,7 @@ export const THEMES = {
     },
     lex: { digit: 'sweet digit', digits: 'sweet digits' },
     puzzle: {
-      weights: { deduce: 2, dial: 4, wire: 2, sort: 2, math: 2, switch: 1, lantern: 2, key: 2 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'wrapped', emoji: '🍬', name: 'wrapped sweet' },
-          { id: 'lolli', emoji: '🍭', name: 'lolly' },
-          { id: 'choc', emoji: '🍫', name: 'choc bar' },
-          { id: 'donut', emoji: '🍩', name: 'donut' },
-          { id: 'cupcake', emoji: '🧁', name: 'cupcake' },
-          { id: 'cherry', emoji: '🍒', name: 'cherry' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Candy belt',
         start: 'start of the belt',
@@ -867,37 +545,6 @@ export const THEMES = {
           { emoji: '🍫', name: 'Toffee' },
           { emoji: '🫘', name: 'Jelly bean' },
           { emoji: '🖤', name: 'Licorice' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '🏭', name: 'Conveyor' },
-          { emoji: '🌀', name: 'Mixer' },
-          { emoji: '🎊', name: 'Sprinkler' },
-          { emoji: '🔥', name: 'Oven' },
-          { emoji: '🔴', name: 'Gumball chute' },
-        ],
-        lights: [
-          { emoji: '🍭', name: 'Sugar sign' },
-          { emoji: '🔴', name: 'Gumball glow' },
-          { emoji: '🧁', name: 'Cupcake neon' },
-          { emoji: '🍯', name: 'Vat light' },
-          { emoji: '🚪', name: 'Exit lamp' },
-          { emoji: '🌙', name: 'Sweet glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '🏭', name: 'Extruder' },
-          { emoji: '🌀', name: 'Spinner' },
-          { emoji: '🥣', name: 'Mixer' },
-          { emoji: '🔨', name: 'Press' },
-        ],
-        right: [
-          { emoji: '➰', name: 'Licorice' },
-          { emoji: '☁️', name: 'Floss' },
-          { emoji: '🍫', name: 'Fudge' },
-          { emoji: '🔶', name: 'Lozenge' },
         ],
       },
     },
@@ -956,12 +603,8 @@ export const THEMES = {
     flavor: 'The Treehouse is creaking happily. Everything here is 30 percent wood, 70 percent rope.',
     words: {
       note: 'A leaf-pressed note, pinned to a little stake',
-      boardRepeat: 'The lanterns glow a pattern. Tap the round door when you can repeat it. Ignore the moths.',
-      boardRemember: 'The lanterns glow a pattern. Remember it, moths or no moths.',
       noteBlank: 'A leaf-pressed note with nothing useful on it. Even the leaf looks bored.',
-      patternName: 'lantern lock',
       patternTitle: 'Lantern lock',
-      patternWatch: 'Watch the lanterns...',
       patternWin: 'Lantern lock lit! The round door creaks open.',
       boardLabel: 'lantern sign',
       noKey: 'The round door is shut tight. The sign says the key is "somewhere up a tree". That narrows it down to a forest.',
@@ -975,18 +618,7 @@ export const THEMES = {
     },
     lex: { digit: 'acorn digit', digits: 'acorn digits' },
     puzzle: {
-      weights: { deduce: 3, dial: 2, wire: 3, sort: 2, math: 2, switch: 3, lantern: 3, key: 3 },
-      dial: {
-        rings: ['outer', 'middle', 'inner'],
-        symbols: [
-          { id: 'leaf', emoji: '🍂', name: 'leaf' },
-          { id: 'acorn', emoji: '🌰', name: 'acorn' },
-          { id: 'owl', emoji: '🦉', name: 'owl' },
-          { id: 'squirrel', emoji: '🐿️', name: 'squirrel' },
-          { id: 'mushroom', emoji: '🍄', name: 'mushroom' },
-          { id: 'nest', emoji: '🪺', name: 'nest' },
-        ],
-      },
+      weights: { deduce: 2, math: 2, key: 3, trivia: 3, oddone: 2, scramble: 2, pipes: 2 },
       sort: {
         heading: 'Branch row',
         start: 'trunk end',
@@ -997,37 +629,6 @@ export const THEMES = {
           { emoji: '🪶', name: 'Feather' },
           { emoji: '🫐', name: 'Berry' },
           { emoji: '🪵', name: 'Twig' },
-        ],
-      },
-      switch: {
-        switches: [
-          { emoji: '🪢', name: 'Rope pulley' },
-          { emoji: '🔔', name: 'Dinner bell' },
-          { emoji: '🎐', name: 'Wind chime' },
-          { emoji: '🚪', name: 'Trapdoor' },
-          { emoji: '⚙️', name: 'Spare crank' },
-        ],
-        lights: [
-          { emoji: '🏮', name: 'Porch lantern' },
-          { emoji: '🪟', name: 'Window glow' },
-          { emoji: '✨', name: 'String lights' },
-          { emoji: '🫙', name: 'Firefly jar' },
-          { emoji: '🕯️', name: 'Door lamp' },
-          { emoji: '🌙', name: 'Night glow' },
-        ],
-      },
-      wire: {
-        left: [
-          { emoji: '🐿️', name: 'Squirrel' },
-          { emoji: '🦉', name: 'Owl' },
-          { emoji: '🐦', name: 'Robin' },
-          { emoji: '🐛', name: 'Caterpillar' },
-        ],
-        right: [
-          { emoji: '🌰', name: 'Acorn stash' },
-          { emoji: '🪵', name: 'Log roost' },
-          { emoji: '🪺', name: 'Nest' },
-          { emoji: '🍂', name: 'Leaf pile' },
         ],
       },
     },

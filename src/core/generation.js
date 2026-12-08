@@ -3,6 +3,8 @@ import { THEMES, THEME_KEYS } from '../themes/data.js';
 import { themeForDate } from '../themes/pick.js';
 import { KINDS, enabledKinds } from '../puzzles/kinds/index.js';
 import { HIDE_IDS, KEY_STMT_MAX } from '../puzzles/kinds/key.js';
+import { CHOICE_KINDS } from '../puzzles/kinds/choice-kinds.js';
+import * as PIPES from '../puzzles/pipes-logic.js';
 import { renderStatement, propText } from '../puzzles/statements.js';
 
 export const CLUE_IDS = ['clue1', 'clue2', 'clue3'];
@@ -14,6 +16,7 @@ export const stepOfKind = (room, kind) => room.steps.find((s) => s.kind === kind
 export const stepIndexOfKind = (room, kind) => room.steps.findIndex((s) => s.kind === kind);
 export const clueFedSteps = (room) => room.steps.filter((s) => KINDS[s.kind].fed === 'clue');
 
+const sharedPropClash = (kinds) => ['note', 'board'].some((f) => kinds.filter((k) => KINDS[k].fed === f).length > 1);
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const STMT_MAX = 90;
 const PROP_MAX = 190;
@@ -24,8 +27,10 @@ export function isSolvable(room) {
   const kinds = kindsOf(room);
   if (new Set(kinds).size !== 3 || !kinds.every((k) => KINDS[k])) return false;
   if (!sameJson(room.order, kinds)) return false;
+  if (sharedPropClash(kinds)) return false;
   const fedSteps = room.steps.map((s, i) => [s, i]).filter(([s]) => KINDS[s.kind].fed === 'clue');
-  if (fedSteps.length < 1 || fedSteps.length > clueCap(room.difficulty)) return false;
+  if (fedSteps.length > clueCap(room.difficulty)) return false;
+  if (!room.steps.some((s) => KINDS[s.kind].fed !== 'self')) return false;
   for (const step of room.steps) {
     const kind = KINDS[step.kind];
     if (!kind.solutions || !kind.enabled) return false;
@@ -36,9 +41,18 @@ export function isSolvable(room) {
       const text = renderStatement(step, i, theme);
       if (!text || text.length > STMT_MAX) return false;
     }
-    if (step.kind === 'lantern') {
-      if (step.seq.length < 4 || new Set(step.seq).size < 3 || !step.seq.every((s) => Number.isInteger(s) && s >= 0 && s <= 3)) return false;
-      if (step.reverse && (room.difficulty !== 2 || step.seq.length !== 4)) return false;
+    if (CHOICE_KINDS.includes(step.kind)) {
+      if (!Array.isArray(step.choices) || step.choices.length !== 4 || new Set(step.choices).size !== 4) return false;
+      if (!step.choices.every((c) => typeof c === 'string' && c.length > 0 && c.length <= 40)) return false;
+      if (!Number.isInteger(step.answer) || step.answer < 0 || step.answer > 3) return false;
+      if (step.kind === 'oddone' ? step.stmts.length !== 0 || !step.prompt : step.stmts.length !== 1) return false;
+    }
+    if (step.kind === 'scramble') {
+      if (!/^[A-Z]{4,7}$/.test(step.word) || step.letters.length !== step.word.length || step.letters.join('') === step.word) return false;
+      if (step.letters.slice().sort().join('') !== step.word.split('').sort().join('') || !step.hint) return false;
+    }
+    if (step.kind === 'pipes') {
+      if (!PIPES.valid(step)) return false;
     }
     if (step.kind === 'key') {
       if (!HIDE_IDS.includes(step.hide) || !theme.hides[step.hide]) return false;
@@ -83,12 +97,12 @@ function drawKinds(key, attempt, difficulty, theme, enabled) {
   const pool = enabled.filter((k) => weightOf(k) > 0);
   if (pool.length < 3) throw new Error('Need at least three enabled kinds');
   const rand = subRng(key, attempt, 'kinds');
-  const hasNovel = pool.some((k) => KINDS[k].novel);
   for (let t = 0; t < 50; t++) {
     const draw = weightedDraw(pool, weightOf, rand, 3);
     const fed = draw.filter((k) => KINDS[k].fed === 'clue').length;
-    if (fed < 1 || fed > clueCap(difficulty)) continue;
-    if (hasNovel && !draw.some((k) => KINDS[k].novel)) continue;
+    if (fed > clueCap(difficulty)) continue;
+    if (draw.every((k) => KINDS[k].fed === 'self')) continue;
+    if (sharedPropClash(draw)) continue;
     return draw;
   }
   return null;

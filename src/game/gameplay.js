@@ -8,12 +8,12 @@ import { setMusicLevel } from '../audio/music.js';
 import { net, submitRun } from '../net/server.js';
 import { state, isSolved, currentStep, HINT_PENALTY } from '../game/state.js';
 import { openPad } from '../puzzles/code.js';
-import { LANTERN_IDLE, flashTimers, renderPatDots, clearFlashTimers, playSequence, openPattern } from '../puzzles/pattern.js';
-import { openDial } from '../puzzles/ui/dial.js';
-import { openWire } from '../puzzles/ui/wire.js';
-import { openSort } from '../puzzles/ui/sort.js';
+import { openChoice } from '../puzzles/ui/choice.js';
+import { openPipes } from '../puzzles/ui/pipes.js';
+import { openScramble } from '../puzzles/ui/scramble.js';
+import { CHOICE_KINDS } from '../puzzles/kinds/choice-kinds.js';
+import { KINDS } from '../puzzles/kinds/index.js';
 import { openMath } from '../puzzles/ui/math.js';
-import { openSwitch } from '../puzzles/ui/switch.js';
 import { showResult } from '../ui/result.js';
 import { THEME_MODULES } from '../themes/index.js';
 import { walkBounds, standPoint, doorStandPoint, startWalk, cancelWalk } from '../rat/walk.js';
@@ -21,15 +21,14 @@ import { emote } from '../rat/emote.js';
 import { refreshTapList } from '../ui/hud.js';
 import { fx, fxPoke } from '../core/markers.js';
 
-let $, room, THEME, keyStep, lanternSeq, lanternReverse, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
-let stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns;
+let $, room, THEME, keyStep, noteStep, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock;
+let stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory;
 
 export function initGameplay(d) {
   ({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock } = d);
-  ({ stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns } = d);
+  ({ stats, saveStats, todayKey, yesterdayKey, syncRuns, dust, burst, toast, showClue, hideClue, markNote, renderSteps, setInventory } = d);
   keyStep = stepOfKind(room, 'key');
-  lanternSeq = stepOfKind(room, 'lantern')?.seq ?? [];
-  lanternReverse = !!stepOfKind(room, 'lantern')?.reverse;
+  noteStep = room.steps.find((s) => KINDS[s.kind].fed === 'note');
 }
 
 function lookAt(worldPos) {
@@ -41,15 +40,7 @@ export function onTap(id, point) {
   if (state.phase !== 'playing' || state.paused) return;
   ensureAudio();
   fxPoke(fx);
-  if (!$('patOverlay').hidden) {
-    if (id === 'board' && !state.patPlaying) {
-      state.patInput = [];
-      renderPatDots();
-      playSequence();
-    }
-    return;
-  }
-  if (!$('padOverlay').hidden || !$('dialOverlay').hidden || !$('wireOverlay').hidden || !$('sortOverlay').hidden || !$('mathOverlay').hidden || !$('switchOverlay').hidden) return;
+  if (!$('padOverlay').hidden || !$('mathOverlay').hidden || !$('choiceOverlay').hidden || !$('pipesOverlay').hidden || !$('scrambleOverlay').hidden) return;
   if (!$('confirmCard').hidden) $('confirmCard').hidden = true;
   state.started = true;
   const it = interactables.get(id);
@@ -127,24 +118,14 @@ function onArrive(id, it, wp) {
       markNote();
     }
   } else if (it.type === 'note') {
-    if (keyStep) {
+    if (noteStep) {
       state.noteSeen = true;
-      showClue(noteText(room, keyStep, THEME));
+      showClue(noteText(room, noteStep, THEME));
     } else {
       showClue(THEME.words?.noteBlank ?? 'A crumpled note with nothing useful on it. Rude.');
     }
   } else if (it.type === 'board') {
-    if (!lanternSeq.length) {
-      showClue(THEME.words?.boardBlank ?? 'The board is dark today. Nothing to see here.');
-      return;
-    }
-    state.boardSeen = true;
-    flashSequenceOnBoard();
-    const boardText =
-      currentStep() === 'lantern'
-        ? THEME.words?.boardRepeat ?? 'The lantern board glows in a pattern. Tap the door when you can repeat it!'
-        : THEME.words?.boardRemember ?? 'The lantern board glows in a pattern. Remember it!';
-    showClue(lanternReverse ? `${boardText} Play it back to front!` : boardText);
+    showClue(THEME.words?.boardBlank ?? 'A board of glowing lanterns. Pretty, but no use today.');
   } else if (it.type === 'hide') {
     const spec = THEME.hides[id];
     if (keyStep && id === keyStep.hide && !state.keyFound) {
@@ -160,42 +141,25 @@ function onArrive(id, it, wp) {
   }
 }
 
-function flashSequenceOnBoard() {
-  clearFlashTimers();
-  lanternSeq.forEach((s, k) => {
-    flashTimers.push(
-      setTimeout(() => {
-        lanterns[s].mat.emissiveIntensity = 2.4;
-        sfx.note(s);
-        setTimeout(() => (lanterns[s].mat.emissiveIntensity = LANTERN_IDLE), 420);
-      }, 300 + k * 680)
-    );
-  });
-}
-
 function onDoorTap() {
   if (isSolved()) return;
   const type = currentStep();
   if (type === 'deduce') {
     openPad();
-  } else if (type === 'lantern') {
-    openPattern();
-  } else if (type === 'dial') {
-    openDial();
-  } else if (type === 'wire') {
-    openWire();
-  } else if (type === 'sort') {
-    openSort();
+  } else if (CHOICE_KINDS.includes(type)) {
+    openChoice();
   } else if (type === 'math') {
     openMath();
-  } else if (type === 'switch') {
-    openSwitch();
-  } else if (state.hasKey) {
+  } else if (type === 'scramble') {
+    openScramble();
+  } else if (type === 'pipes') {
+    openPipes();
+  } else if (type === 'key' && state.hasKey) {
     state.hasKey = false;
     setInventory(false);
     sfx.click();
     completeStep();
-  } else {
+  } else if (type === 'key') {
     sfx.buzz();
     showClue(THEME.words?.noKey ?? 'This lock needs a tiny key. Where would a rat hide one?');
   }
@@ -313,8 +277,7 @@ export function applyHint() {
   hintArrow.visible = true;
   state.hintT = 0;
   sfx.pop();
-  const extra = id === 'door' && currentStep() === 'switch' ? ' Try one switch at a time and watch which lights change.' : '';
-  toast(`Hint: look at the ${it.label}! (+${HINT_PENALTY}s)${extra}`, 3600);
+  toast(`Hint: look at the ${it.label}! (+${HINT_PENALTY}s)`, 3600);
 }
 
 export function pauseGame() {

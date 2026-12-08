@@ -32,22 +32,24 @@ Work happens on branch `go-big-rooms`. There are nine ready themes: kitchen, lab
 
 Every room has three locks (`room.steps`), drawn from seven kinds in `src/puzzles/kinds/`:
 - Deduce code (`deduce`): a digit code cracked from deduction statements found on the three clue props.
-- Dial rings (`dial`): three rings with six positions each, set by clues so one setting fits.
-- Wire pairing (`wire`): connect pairs, with clues that leave exactly one matching.
-- Order or sort (`sort`): put items in the right order from relative clues.
-- Light switches (`switch`): find the switch combination from the rules shown; it carries its own logic.
-- Lantern memory (`lantern`): watch a lantern sequence on the board and repeat it; on hard days some rooms ask for it in reverse.
+- Number lock (`math`): picture sums (an emoji worth a number from 1 to 9), solved from three statements on the clue props. It reads each theme's `puzzle.sort.items` for its emoji, so that theme data stays even though the order lock is gone.
 - Key hunt (`key`): the key is in one of three hiding places, found by deducing from the tags on a note (the tag-deduction note).
+- Trivia (`trivia`): the question is written on the note and stays hidden until the player reads it; at the lock they pick one of four answers. The pool in `src/puzzles/trivia-bank.js` mixes general knowledge and riddles by tier (0 easy, 1 medium, 2 hard). Only tiers 0 and 1 are drawn while the game has no hard day, and tier 2 stays in the banks for later. A wrong pick greys that answer out and adds 5 seconds.
+- Odd one out (`oddone`): four emoji items, one from a different set (`src/puzzles/oddone-bank.js`). On a tier 2 day (none right now) the intruder comes from a close set, such as a vegetable among fruit. Same overlay and penalty as trivia.
+- Word scramble (`scramble`): tap scrambled letter tiles into order; the hint names a category (`src/puzzles/scramble-bank.js`). Word length grows with the tier (4 to 5 letters, then 6, then 7 for the unused tier 2), and the checks keep anagram twins out of the bank.
+- Pipe rotation (`pipes`): tap tiles to turn them until water flows from the source to the door. The grid is 3x3 on easy days, 3x4 on medium days and 4x4 for tier 2, which is not drawn right now. The generator carves a path first, so it is always solvable; any connected route wins (`src/puzzles/pipes-logic.js`).
+
+Dial rings, wire pairing, light switches, the order lock and the lantern memory lock were removed. The lantern board stays in every room as a prop with no puzzle. Key and trivia both use the note, so they never share a room. Deduce and math are the locks that use the clue props, so rooms with neither have blank clue props.
 
 How it fits together:
 - Deduction statements are generated so that each has exactly one valid answer set and every statement is necessary. Brute-force uniqueness checks run in `tests/run-checks.mjs` over hundreds of dates.
 - `src/core/generation.js` picks the kinds, builds `room.steps` and `room.clueMap` (which clue prop shows which statement of which step), and retries until the room is valid.
 - Weekday tiers: Monday to Wednesday easy, Thursday to Sunday medium. There is no hard tier in play any more (it was Monday and Tuesday easy, Wednesday and Thursday medium, Friday to Sunday hard); the tier 2 generators are still in the code, unused, for a possible weekly special. Easy days have at most 1 clue-fed lock, harder days at most 2.
-- Per-theme weights: `THEME.puzzle.weights` biases which kinds a theme draws. A novelty rule requires at least one non-classic kind (dial, wire, sort or switch) in each room.
+- Per-theme weights: `THEME.puzzle.weights` biases which kinds a theme draws. There is no novelty rule. Rooms need at least one lock that is not self-contained (deduce, math, key or trivia), so there is always something to explore. Pipes, scramble and odd one out are solved at the door.
 - Notebook strip (`src/puzzles/notebook.js`): a strip that lists the locks, their colours and which clues you found, and points to the next target.
-- Hints: the hint arrow points at the next thing to tap for whichever lock you are on, whatever its kind (`nextTarget` in `src/puzzles/notebook.js`).
+- Hints: the hint arrow points at the next thing to tap for whichever lock you are on, whatever its kind (`nextTarget` in `src/puzzles/notebook.js`); self-contained locks point at the door.
 - Rat walk and emotes: the rat walks to what you tap (`src/rat/walk.js`, using `layout.walk` and `blocked` rectangles per theme) and shows a sparkle on success or a question mark on failure (`src/rat/emote.js`).
-- Wording read-back test: the checks render every statement in every theme and fail on empty text or text longer than 90 characters.
+- Wording read-back test: the checks render every statement in every theme and fail on empty text or text longer than 90 characters. The trivia bank is checked for four distinct answers per question, lengths and brand names.
 
 ## 5. Next
 
@@ -73,7 +75,7 @@ Standing rules: cozy cartoon look, no HubSpot logo, sprocket, artwork or fonts, 
 - `src/themes/data.js` still has unused `bg`, `hemi` and `key` fields.
 - The picker spread over a year can differ by 2 between the most and least used theme.
 
-- Final sweep findings (all low): in the Library at a short landscape window (about 782x483) the pattern overlay covers the lantern board during playback; a few small hit areas give no feedback when missed (Treehouse lantern board while the camera sways, Office plant and cork board, Library jellyfish); the hard-day key tag note can read oddly ("it does not sit low and/or is not dull") and is easy to overlook; the 4-row wire overlay needs scrolling on a short window (Plug in button below the fold); the audit page takes about a minute to finish with nine themes and shows "Running..." until then.
+- Final sweep findings (all low): a few small hit areas give no feedback when missed (Treehouse lantern board while the camera sways, Office plant and cork board, Library jellyfish); the hard-day key tag note can read oddly ("it does not sit low and/or is not dull") and is easy to overlook; the audit page takes about a minute to finish with nine themes and shows "Running..." until then.
 
 ## 7. SQL files to run
 
@@ -121,6 +123,6 @@ Checklist: tap size at least 40 px, whole room visible in all three viewports, r
 ## 10. How a puzzle kind is built
 
 1. Create `src/puzzles/kinds/<id>.js`: a pure module (no DOM or Three.js) exporting an object with `gen(rng, difficulty, theme)` that returns the step data, `solutions(step, ...)` that lists every valid answer (so tests can prove there is exactly one), `isAnswer(step, input)` and `render` for the lock UI.
-2. Set the registry flags: `enabled` (in the draw pool), `novel` (counts for the novelty rule) and `fed` (`'clue'` when its statements go on the clue props, `'board'` or `'note'` when it reads from the board or the note, `'self'` when it carries its own logic). Add `name` for the lock label.
+2. Set the registry flags: `enabled` (in the draw pool) and `fed` (`'clue'` when its statements go on the clue props, `'note'` when it reads from the note, `'self'` when it carries its own logic). Only one `'note'` lock fits in a room. Add `name` for the lock label.
 3. Register it in `src/puzzles/kinds/index.js` and give it a weight in each theme's `THEME.puzzle.weights`.
 4. Add checks to `tests/run-checks.mjs` for uniqueness over many dates, then regenerate goldens with `node tests/golden/record.mjs` and review the diff.

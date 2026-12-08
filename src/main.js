@@ -9,7 +9,7 @@ import { THEME_MODULES, READY_THEME_IDS } from './themes/index.js';
 import { applyOutfit } from './rat/outfits.js';
 import { ensureAudio, sfx, isMuted, setMuted } from './audio/sfx.js';
 import { initMusic, startMusic, applyMute } from './audio/music.js';
-import { net, initServer, connectServer } from './net/server.js';
+import { net, initServer, connectServer, recordStart } from './net/server.js';
 import { authState, initAuth, readAuthError, setMode, showLoginMessage, friendlyAuthError, enterAfterAuth, onAuthSubmit, signOut, onPasswordRecovery, toggleMode } from './net/auth.js';
 import { closet, initCloset, loadClosetData, layoutPreviewCamera, refreshUserLine, openCloset, closeCloset, buyTryOn } from './ui/closet.js';
 import { THEMES } from './themes/data.js';
@@ -18,12 +18,10 @@ import { initGameplay, onTap, completeStep, askHint, applyHint, pauseGame, resum
 import { initResult, showResult, share } from './ui/result.js';
 import { initHud, initTapList, fmt, toast, showClue, hideClue, markNote, renderSteps, setInventory, toggleNotes, initMarkerSettings } from './ui/hud.js';
 import { initCode, buildPad } from './puzzles/code.js';
-import { initPattern, buildPatternUi } from './puzzles/pattern.js';
-import { initDial, buildDialUi } from './puzzles/ui/dial.js';
-import { initWire, buildWireUi } from './puzzles/ui/wire.js';
-import { initSort, buildSortUi } from './puzzles/ui/sort.js';
+import { initChoice, buildChoiceUi } from './puzzles/ui/choice.js';
+import { initPipes, buildPipesUi } from './puzzles/ui/pipes.js';
+import { initScramble, buildScrambleUi } from './puzzles/ui/scramble.js';
 import { initMath, buildMathUi } from './puzzles/ui/math.js';
-import { initSwitch, buildSwitchUi } from './puzzles/ui/switch.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
 import { generateRoom, isSolvable } from './core/generation.js';
@@ -89,6 +87,7 @@ function startPlaying() {
   renderSteps();
   state.phase = 'playing';
   clock.getDelta();
+  if (syncRuns && net.session) recordStart();
 }
 
 function init() {
@@ -100,24 +99,20 @@ function init() {
   ({ frame, clock } = createLoop({ $, reduceMotion, renderer, scene, camera, orbit, rig, camFocus, hintArrow, keyMesh, doorPivot, rat, ratParts: roomRat.ratParts, particles, ambient }));
   initCloset({ $, toast, state, reduceMotion, shortest, ratModel });
   initCode({ $, room, toast, completeStep });
-  initDial({ $, THEME, toast, completeStep });
-  initWire({ $, THEME, toast, completeStep });
-  initSort({ $, THEME, toast, completeStep });
+  initChoice({ $, THEME, toast, completeStep });
+  initPipes({ $, THEME, toast, completeStep });
+  initScramble({ $, THEME, toast, completeStep });
   initMath({ $, THEME, toast, completeStep });
-  initSwitch({ $, THEME, toast, completeStep });
-  initPattern({ $, room, lanterns, hideClue, completeStep, words: THEME.words });
   initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
   initGameplay({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock, stats, saveStats, todayKey, yesterdayKey, syncRuns, dust: particles.dust, burst: particles.burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns });
   initInput({ $, canvas, camera, orbit, hideClue, onTap });
   initTapList(onTap);
   initMarkerSettings({ storage });
   buildPad();
-  buildPatternUi();
-  buildDialUi();
-  buildWireUi();
-  buildSortUi();
+  buildChoiceUi();
+  buildPipesUi();
+  buildScrambleUi();
   buildMathUi();
-  buildSwitchUi();
   $('roomLabel').innerHTML = `<span class="long">Room </span>#${roomNumber}`;
   $('startRoom').textContent = `Room #${roomNumber} · ${THEME.name}`;
   $('startFlavor').textContent = THEME.flavor;

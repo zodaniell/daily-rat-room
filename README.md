@@ -5,7 +5,7 @@ Find clues, crack three locks and escape as fast as you can.
 
 - Everyone gets the same room on the same day, generated from the date.
 - Nine themes: Cozy Kitchen, Mad Scientist Lab, Haunted Pantry, Pirate Cabin, Pipeline Office, Ring Station (space), Sunken Library, Candy Factory and Treehouse. One shows up each day, and never the same theme two days in a row.
-- Seven puzzle kinds: deduce a code, set dial rings, pair wires, put things in order, flip light switches, repeat a lantern pattern and hunt for a key. Each room mixes three of them, easier on Monday and Tuesday and harder from Friday to Sunday, and every deduction has exactly one answer.
+- Six puzzle kinds: deduce a code, hunt for a key, answer a trivia question or riddle whose text is hidden on a note, turn pipes so the water reaches the door, unscramble a word and spot the odd one out. Each room mixes three of them, easier on Monday and Tuesday and harder from Friday to Sunday, and every deduction has exactly one answer.
 - The rat walks to whatever you tap and reacts with a sparkle or a question mark.
 - Sign in to save your times, build a streak and earn coins.
 - Spend coins in the closet on hats, glasses, scarves, capes and fur colours for your rat.

@@ -209,12 +209,8 @@ export function renderNotebook() {
   renderNotes(wrap, { compactable: true });
   const pad = $('padNotes');
   if (pad) renderNotes(pad);
-  const dialNotes = $('dialNotes');
-  if (dialNotes) renderNotes(dialNotes);
-  const wireNotes = $('wireNotes');
-  if (wireNotes) renderNotes(wireNotes);
-  const sortNotes = $('sortNotes');
-  if (sortNotes) renderNotes(sortNotes);
+  const choiceNotes = $('choiceNotes');
+  if (choiceNotes) renderNotes(choiceNotes);
   const mathNotes = $('mathNotes');
   if (mathNotes) renderNotes(mathNotes);
 }
