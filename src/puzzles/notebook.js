@@ -27,8 +27,6 @@ export function notebookRows(room, st, theme) {
     } else if (kind.fed === 'note') {
       const slots = step.stmts.map((_, j) => ({ found: !!st.noteSeen, text: st.noteSeen ? renderStatement(step, j, t) : '?' }));
       rows.push({ ...base, slots });
-    } else if (kind.fed === 'board') {
-      rows.push({ ...base, slots: [{ found: !!st.boardSeen, text: st.boardSeen ? t.words?.boardLabel ?? 'Watched the board' : '?' }] });
     }
   });
   return rows;
@@ -42,8 +40,8 @@ export function nextTarget(room, st) {
   if (fed === 'clue') {
     return CLUE_IDS.find((id) => !st.found.has(id) && room.clueMap[id].some((e) => e.step === idx)) ?? 'door';
   }
-  if (fed === 'board') return st.boardSeen ? 'door' : 'board';
   if (fed === 'note') {
+    if (step.kind !== 'key') return st.noteSeen ? 'door' : 'note';
     if (st.hasKey) return 'door';
     return st.noteSeen ? step.hide : 'note';
   }

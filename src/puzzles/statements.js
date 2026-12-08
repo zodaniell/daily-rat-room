@@ -20,7 +20,9 @@ export function propLines(room, id, theme) {
 
 export function propText(room, id, theme) {
   const t = themeOf(theme);
-  return t.clues[id].frame(propLines(room, id, t).join('\n'));
+  const lines = propLines(room, id, t);
+  if (!lines.length) return `The ${t.clues[id].label} has nothing useful on it today.`;
+  return t.clues[id].frame(lines.join('\n'));
 }
 
 export function noteText(room, step, theme) {

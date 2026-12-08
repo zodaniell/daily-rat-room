@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { mat, mesh, rbox, sphere, cyl, grp, canvasTexture, planeWithTexture, register, interactables } from './builders.js';
 import { placeSlot } from '../themes/contract.js';
-import { PATTERN_COLORS, PATTERN_GLYPHS, LANTERN_IDLE } from '../puzzles/pattern.js';
+
+const PATTERN_COLORS = [0xff6b6b, 0x6bb6ff, 0x6be08a, 0xffd75e];
+const PATTERN_GLYPHS = ['●', '■', '▲', '★'];
+const LANTERN_IDLE = 0.32;
 
 export const DOOR_POS = new THREE.Vector3(2.4, 0, -3.86);
 
