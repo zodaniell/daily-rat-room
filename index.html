@@ -24,15 +24,15 @@
   <div id="timer" aria-live="off">0:00.0</div>
   <div class="hud-btns">
     <button id="revealBtn" class="icon-btn" aria-label="Show tappable things" title="Show tappable things (T)">👁</button>
-    <button id="hintBtn" class="icon-btn" aria-label="Use your daily hint (adds 30 seconds)">💡</button>
+    <button id="hintBtn" class="icon-btn" aria-label="Use your free daily hint">💡</button>
     <button id="pauseBtn" class="icon-btn" aria-label="Pause">⏸</button>
     <button id="muteBtn" class="icon-btn" aria-label="Toggle sound">🔊</button>
   </div>
 </header>
 
 <div id="strip" hidden>
-  <div id="notes" aria-label="Clues found"></div>
   <div id="steps" aria-label="Door locks"></div>
+  <div id="notes" aria-label="What to do next"></div>
 </div>
 <div id="inv" hidden aria-label="Inventory"></div>
 
@@ -48,7 +48,7 @@
 </section>
 
 <section id="confirmCard" class="card" hidden>
-  <p id="confirmText">Use your daily hint? It adds 30 seconds to your time.</p>
+  <p id="confirmText">Want a hint? It is free, but today tops out at 2 stars.</p>
   <div class="row">
     <button id="confirmYes" class="btn small">Yes</button>
     <button id="confirmNo" class="btn ghost small">No</button>
@@ -57,8 +57,9 @@
 
 <section id="padOverlay" hidden>
   <div id="pad" class="card">
-    <h2>Door lock</h2>
-    <div id="padNotes" class="notes"></div>
+    <h2>Code lock</h2>
+    <p id="padKnown" aria-label="Digits found"><small>Found</small><span class="kslot">?</span><span class="kslot">?</span><span class="kslot">?</span></p>
+    <div id="padNotes" hidden></div>
     <div id="padDisplay" aria-live="polite">
       <span class="slot"></span><span class="slot"></span><span class="slot"></span>
     </div>
@@ -70,7 +71,6 @@
 <section id="choiceOverlay" hidden>
   <div id="choice" class="card" role="dialog" aria-label="Lock">
     <div id="choiceHead"><h2 id="choiceHeading">Lock</h2><button id="choiceClose" class="btn ghost small" type="button" aria-label="Close lock">✕</button></div>
-    <div id="choiceNotes" class="notes"></div>
     <p id="choiceQuestion"></p>
     <p id="choiceStatus" aria-live="polite"></p>
     <div id="choiceChoices" role="group" aria-label="Answers"></div>
@@ -82,19 +82,6 @@
     <div id="pipesHead"><h2>Pipe lock</h2><button id="pipesClose" class="btn ghost small" type="button" aria-label="Close pipe lock">✕</button></div>
     <p id="pipesStatus" aria-live="polite">Tap a pipe to turn it. Get the water to the door.</p>
     <div id="pipesBoard"><span id="pipesSource" aria-hidden="true">💧</span><div id="pipesGrid" role="group" aria-label="Pipe grid"></div><span id="pipesExit" aria-hidden="true">🚪</span></div>
-  </div>
-</section>
-
-<section id="mathOverlay" hidden>
-  <div id="math" class="card" role="dialog" aria-label="Number lock">
-    <div id="mathHead"><h2>Number lock</h2><button id="mathClose" class="btn ghost small" type="button" aria-label="Close number lock">✕</button></div>
-    <div id="mathNotes" class="notes"></div>
-    <p id="mathStatus" aria-live="polite">Each picture hides a number from 1 to 9.</p>
-    <div id="mathList" role="group" aria-label="Numbers to set"></div>
-    <p id="mathNow" aria-hidden="true"></p>
-    <div class="row" id="mathBtns">
-      <button id="mathGo" class="btn small" type="button">Check</button>
-    </div>
   </div>
 </section>
 
@@ -134,7 +121,7 @@
     <h1>Daily Rat Room</h1>
     <p class="sub" id="startRoom">Room #1</p>
     <p class="flavor" id="startFlavor"></p>
-    <p class="how">You're locked in. Tap the things that softly glow and twinkle to find clues, crack the door code and escape. Your timer starts at your first tap.</p>
+    <p class="how">Find clues. Open 3 locks. Escape.</p>
     <button id="playBtn" class="btn" aria-describedby="startKeys">Play</button>
     <p class="keys-hint" id="startKeys">Keyboard: Tab to move, Enter to tap, T to show tappable things.</p>
     <button id="hintsLink" class="link hints-link" type="button">Tappable hints: Subtle</button>
@@ -151,6 +138,7 @@
   <div class="panel">
     <div class="logo" aria-hidden="true">🧀</div>
     <h1>Escaped!</h1>
+    <p class="stars" id="resultStars"></p>
     <p class="big" id="resultTime">0:00.0</p>
     <p class="flag" id="resultFlag" hidden>New best!</p>
     <p class="meta tight" id="resultHint"></p>

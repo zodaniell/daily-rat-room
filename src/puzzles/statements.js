@@ -9,13 +9,7 @@ export function renderStatement(step, i, theme) {
 }
 
 export function propLines(room, id, theme) {
-  const entries = room.clueMap[id] ?? [];
-  const multi = new Set(entries.map((e) => e.step)).size > 1;
-  return entries.map((e) => {
-    const step = room.steps[e.step];
-    const text = renderStatement(step, e.stmt, theme);
-    return multi ? `${KINDS[step.kind].icon} ${text}` : text;
-  });
+  return (room.clueMap[id] ?? []).map((e) => renderStatement(room.steps[e.step], e.stmt, theme));
 }
 
 export function propText(room, id, theme) {

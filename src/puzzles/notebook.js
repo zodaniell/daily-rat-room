@@ -47,3 +47,25 @@ export function nextTarget(room, st) {
   }
   return 'door';
 }
+
+export function knownDigits(step, found = []) {
+  const digits = [null, null, null];
+  found.forEach((j) => {
+    const s = step.stmts[j];
+    if (s?.k === 'eq') digits[s.p] = s.v;
+  });
+  return digits;
+}
+
+export function nextLine(room, st) {
+  const step = room.steps[st.step];
+  if (!step) return 'You are out!';
+  const target = nextTarget(room, st);
+  if (target === 'door') return 'Next: tap the door';
+  if (target === 'note') return 'Next: tap the note';
+  if (KINDS[step.kind].fed !== 'clue') return 'Next: find the key';
+  const total = step.stmts.length;
+  const got = (st.notes?.[st.step] ?? []).length;
+  const what = step.kind === 'deduce' ? 'digits' : 'clues';
+  return `Next: find the ${total} ${what} (${got}/${total})`;
+}

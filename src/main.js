@@ -21,7 +21,6 @@ import { initCode, buildPad } from './puzzles/code.js';
 import { initChoice, buildChoiceUi } from './puzzles/ui/choice.js';
 import { initPipes, buildPipesUi } from './puzzles/ui/pipes.js';
 import { initScramble, buildScrambleUi } from './puzzles/ui/scramble.js';
-import { initMath, buildMathUi } from './puzzles/ui/math.js';
 import { initInput } from './game/input.js';
 import { createLoop, shortest } from './game/loop.js';
 import { generateRoom, isSolvable } from './core/generation.js';
@@ -87,6 +86,7 @@ function startPlaying() {
   renderSteps();
   state.phase = 'playing';
   clock.getDelta();
+  if (stats.total === 0) toast('Tap the door to see your first lock.', 4000);
   if (syncRuns && net.session) recordStart();
 }
 
@@ -102,8 +102,7 @@ function init() {
   initChoice({ $, THEME, toast, completeStep });
   initPipes({ $, THEME, toast, completeStep });
   initScramble({ $, THEME, toast, completeStep });
-  initMath({ $, THEME, toast, completeStep });
-  initResult({ $, override, todayKey, roomNumber, THEME, stats, fmt, toast, hideClue });
+  initResult({ $, override, todayKey, roomNumber, stats, fmt, toast, hideClue });
   initGameplay({ $, room, THEME, rat, interactables, camFocus, lightMats, keyMesh, hintArrow, DOOR_POS, reduceMotion, clock, stats, saveStats, todayKey, yesterdayKey, syncRuns, dust: particles.dust, burst: particles.burst, toast, showClue, hideClue, markNote, renderSteps, setInventory, lanterns });
   initInput({ $, canvas, camera, orbit, hideClue, onTap });
   initTapList(onTap);
@@ -112,7 +111,6 @@ function init() {
   buildChoiceUi();
   buildPipesUi();
   buildScrambleUi();
-  buildMathUi();
   $('roomLabel').innerHTML = `<span class="long">Room </span>#${roomNumber}`;
   $('startRoom').textContent = `Room #${roomNumber} · ${THEME.name}`;
   $('startFlavor').textContent = THEME.flavor;

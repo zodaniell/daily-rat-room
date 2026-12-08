@@ -1,5 +1,5 @@
 import { KINDS, kindName } from '../puzzles/kinds/index.js';
-import { notebookRows } from '../puzzles/notebook.js';
+import { notebookRows, nextLine, knownDigits } from '../puzzles/notebook.js';
 import { hoverRef, interactables } from '../scene/builders.js';
 import { orderTapList, tapLabel, fx, fxReveal, loadMarkerMode, saveMarkerMode, nextMode, normalizeMode, MODE_LABELS, REVEAL_KEY } from '../core/markers.js';
 
@@ -19,17 +19,7 @@ export function initHud(d) {
       renderNotebook();
     }
   }, true);
-  let wasShort = isShort();
-  window.addEventListener('resize', () => {
-    const now = isShort();
-    if (now === wasShort) return;
-    wasShort = now;
-    notesOpen = false;
-    renderNotebook();
-  });
 }
-
-const isShort = () => window.innerHeight < SHORT_HEIGHT;
 
 export const fmt = (t) => {
   const tenths = Math.floor(t * 10);
@@ -63,7 +53,7 @@ export function showClue(text) {
   announce(text);
 }
 
-const TAP_BLOCKERS = ['startScreen', 'pauseScreen', 'resultScreen', 'loginScreen', 'padOverlay', 'dialOverlay', 'wireOverlay', 'sortOverlay', 'mathOverlay', 'switchOverlay', 'patOverlay', 'closetScreen', 'confirmCard'];
+const TAP_BLOCKERS = ['startScreen', 'pauseScreen', 'resultScreen', 'loginScreen', 'padOverlay', 'choiceOverlay', 'pipesOverlay', 'scrambleOverlay', 'closetScreen', 'confirmCard'];
 const tapButtons = new Map();
 let tapListEl = null;
 let tapBlocked = null;
@@ -138,90 +128,74 @@ export function initMarkerSettings({ storage }) {
 }
 export const hideClue = () => ($('clueCard').hidden = true);
 
-const SHORT_HEIGHT = 560;
 let notesOpen = false;
 
-export function renderNotes(container, opts = {}) {
-  const rows = notebookRows(room, state, THEME);
-  const short = !!opts.compactable && isShort();
-  const long = !!opts.compactable && (short || rows.filter((r) => r.slots.length > 1).length > 1);
-  const collapsed = long && !notesOpen;
+const currentSlots = () => notebookRows(room, state, THEME).find((r) => r.current)?.slots ?? [];
+
+function clueLines(container, lines) {
   container.innerHTML = '';
-  container.classList.toggle('collapsible', long);
-  container.classList.toggle('collapsed', collapsed);
-  container.classList.toggle('short', short);
-  if (opts.compactable) container.parentElement?.classList.toggle('short', short);
-  if (short && collapsed) {
-    const all = rows.flatMap((r) => r.slots);
-    const got = all.filter((sl) => sl.found).length;
-    const el = document.createElement('div');
-    el.className = 'nrow nsummary current';
-    const current = rows.find((r) => r.current) ?? rows[rows.length - 1];
-    el.style.setProperty('--lock', current?.color ?? '#ffd166');
-    const icon = document.createElement('span');
-    icon.className = 'nicon';
-    icon.textContent = '📒';
-    el.appendChild(icon);
-    const body = document.createElement('span');
-    body.className = 'nbody';
-    const sl = document.createElement('span');
-    sl.className = 'nslot' + (got === all.length ? ' found' : '');
-    sl.textContent = `${got}/${all.length} clues found (tap to read)`;
-    body.appendChild(sl);
-    el.appendChild(body);
-    container.appendChild(el);
-    return rows;
-  }
-  rows.forEach((row) => {
-    const el = document.createElement('div');
-    el.className = 'nrow' + (row.current ? ' current' : '') + (row.done ? ' done' : '');
-    el.style.setProperty('--lock', row.color);
-    const icon = document.createElement('span');
-    icon.className = 'nicon';
-    icon.textContent = row.icon;
-    icon.title = row.name;
-    el.appendChild(icon);
-    const body = document.createElement('span');
-    body.className = 'nbody';
-    if (collapsed && row.slots.length > 1) {
-      const got = row.slots.filter((sl) => sl.found).length;
-      const s = document.createElement('span');
-      s.className = 'nslot' + (got === row.slots.length ? ' found' : '');
-      s.textContent = `${got}/${row.slots.length} clues found (tap to read)`;
-      body.appendChild(s);
-    } else {
-      row.slots.forEach((slot) => {
-        const s = document.createElement('span');
-        s.className = 'nslot' + (slot.found ? ' found' : '');
-        s.textContent = slot.text;
-        body.appendChild(s);
-      });
-    }
-    el.appendChild(body);
-    container.appendChild(el);
+  lines.forEach((text) => {
+    const p = document.createElement('p');
+    p.className = 'nclue';
+    p.textContent = text;
+    container.appendChild(p);
   });
-  return rows;
+  container.hidden = !lines.length;
+}
+
+export function renderPadNotes() {
+  const step = room.steps[state.step];
+  if (!step) return;
+  const found = state.notes[state.step] ?? [];
+  const digits = knownDigits(step, found);
+  const known = $('padKnown');
+  [...known.querySelectorAll('.kslot')].forEach((el, i) => {
+    el.textContent = digits[i] ?? '?';
+    el.classList.toggle('found', digits[i] !== null);
+  });
+  known.setAttribute('aria-label', `Digits found: ${digits.map((d) => d ?? 'unknown').join(', ')}`);
+  const slots = currentSlots();
+  clueLines($('padNotes'), slots.filter((sl, j) => sl.found && step.stmts[j]?.k !== 'eq').map((sl) => sl.text));
 }
 
 export function renderNotebook() {
   const wrap = $('notes');
-  wrap.setAttribute('aria-label', 'Clues found');
-  renderNotes(wrap, { compactable: true });
-  const pad = $('padNotes');
-  if (pad) renderNotes(pad);
-  const choiceNotes = $('choiceNotes');
-  if (choiceNotes) renderNotes(choiceNotes);
-  const mathNotes = $('mathNotes');
-  if (mathNotes) renderNotes(mathNotes);
+  const clues = currentSlots().filter((sl) => sl.found).map((sl) => sl.text);
+  if (!clues.length) notesOpen = false;
+  wrap.innerHTML = '';
+  wrap.classList.toggle('collapsible', clues.length > 0);
+  const line = document.createElement('button');
+  line.type = 'button';
+  line.className = 'nnext';
+  line.textContent = nextLine(room, state);
+  if (clues.length) {
+    line.setAttribute('aria-expanded', String(notesOpen));
+    const caret = document.createElement('span');
+    caret.className = 'ncaret';
+    caret.setAttribute('aria-hidden', 'true');
+    caret.textContent = notesOpen ? '▴' : '▾';
+    line.appendChild(caret);
+  }
+  wrap.appendChild(line);
+  if (notesOpen) {
+    const list = document.createElement('div');
+    list.className = 'nlist';
+    clueLines(list, clues);
+    wrap.appendChild(list);
+  }
 }
 export const markNote = renderNotebook;
 
 export function toggleNotes() {
-  const wrap = $('notes');
-  if (!wrap.classList.contains('collapsible')) return;
+  if (!$('notes').classList.contains('collapsible')) return;
   notesOpen = !notesOpen;
   renderNotebook();
 }
+
+const shortName = (kind) => {
+  const name = kindName(kind, THEME).replace(/ lock$/, '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
 
 export function renderSteps() {
   const wrap = $('steps');
@@ -229,12 +203,14 @@ export function renderSteps() {
   renderNotebook();
   room.steps.forEach((step, i) => {
     const type = step.kind;
-    const name = kindName(type, THEME);
+    const status = i < state.step ? 'done' : i === state.step ? 'current' : 'locked';
     const s = document.createElement('span');
-    s.className = 'step' + (i < state.step ? ' done' : i === state.step ? ' current' : '');
-    s.textContent = KINDS[type].icon;
-    s.title = name;
-    s.setAttribute('aria-label', `${name}: ${i < state.step ? 'open' : i === state.step ? 'current' : 'locked'}`);
+    s.className = `step ${status}`;
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = KINDS[type].icon;
+    s.append(icon, ` ${shortName(type)}`);
+    s.setAttribute('aria-label', `Lock ${i + 1}, ${kindName(type, THEME)}: ${status === 'done' ? 'open' : status}`);
     wrap.appendChild(s);
   });
 }

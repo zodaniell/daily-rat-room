@@ -1,5 +1,4 @@
 import { currentStep, currentStepData, isSolved, state, CHOICE_PENALTY } from '../../game/state.js';
-import { renderNotes } from '../../ui/hud.js';
 import { KINDS, kindName } from '../kinds/index.js';
 import { CHOICE_KINDS } from '../kinds/choice-kinds.js';
 import { ensureAudio, sfx } from '../../audio/sfx.js';
@@ -78,7 +77,6 @@ export function openChoice() {
   const name = kindName(step.kind, THEME);
   $('choiceHeading').textContent = name.charAt(0).toUpperCase() + name.slice(1);
   $('choice').setAttribute('aria-label', name);
-  renderNotes($('choiceNotes'));
   clearShake();
   say(isKnown() ? 'Pick the right answer. A wrong guess costs time.' : findHint());
   paint();
