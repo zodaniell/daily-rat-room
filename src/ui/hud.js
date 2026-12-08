@@ -1,5 +1,5 @@
 import { KINDS, kindName } from '../puzzles/kinds/index.js';
-import { notebookRows, nextLine, knownDigits } from '../puzzles/notebook.js';
+import { notebookRows, nextLine } from '../puzzles/notebook.js';
 import { hoverRef, interactables } from '../scene/builders.js';
 import { orderTapList, tapLabel, fx, fxReveal, loadMarkerMode, saveMarkerMode, nextMode, normalizeMode, MODE_LABELS, REVEAL_KEY } from '../core/markers.js';
 
@@ -144,18 +144,7 @@ function clueLines(container, lines) {
 }
 
 export function renderPadNotes() {
-  const step = room.steps[state.step];
-  if (!step) return;
-  const found = state.notes[state.step] ?? [];
-  const digits = knownDigits(step, found);
-  const known = $('padKnown');
-  [...known.querySelectorAll('.kslot')].forEach((el, i) => {
-    el.textContent = digits[i] ?? '?';
-    el.classList.toggle('found', digits[i] !== null);
-  });
-  known.setAttribute('aria-label', `Digits found: ${digits.map((d) => d ?? 'unknown').join(', ')}`);
-  const slots = currentSlots();
-  clueLines($('padNotes'), slots.filter((sl, j) => sl.found && step.stmts[j]?.k !== 'eq').map((sl) => sl.text));
+  clueLines($('padNotes'), currentSlots().filter((sl) => sl.found).map((sl) => sl.text));
 }
 
 export function renderNotebook() {

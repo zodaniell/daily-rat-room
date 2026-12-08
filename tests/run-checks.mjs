@@ -15,7 +15,7 @@ import { renderStatement, propText, noteText } from '../src/puzzles/statements.j
 import { THEMES } from '../src/themes/data.js';
 import { subRng } from '../src/core/seed.js';
 import { CLUE_CAP } from '../src/core/generation.js';
-import { notebookRows, nextTarget } from '../src/puzzles/notebook.js';
+import { notebookRows, nextTarget, nextLine } from '../src/puzzles/notebook.js';
 import { propLines } from '../src/puzzles/statements.js';
 import { TRIVIA_BANK } from '../src/puzzles/trivia-bank.js';
 import { ODDONE_SETS, ODDONE_NEAR, ODDONE_PROMPT } from '../src/puzzles/oddone-bank.js';
@@ -100,8 +100,7 @@ for (let i = 0; i < DATE_COUNT; i++) {
       else longestStmt = Math.max(longestStmt, text.length);
     }
     if (step.kind === 'deduce') {
-      if (step.stmts.length !== 3 || !step.stmts.every((t, p) => t.k === 'eq' && t.p === p && t.v === step.code[p])) fail(`code lock on ${key} is not one plain digit per position`);
-      if (step.code[0] === step.code[1] && step.code[1] === step.code[2]) fail(`code lock on ${key} has three equal digits`);
+      if (step.stmts.length !== 1 || step.code.length !== 1) fail(`code lock on ${key} is not one hint for one digit`);
     }
     if (step.kind === 'deduce' || step.kind === 'key') {
       if ('tier' in step) fail(`${step.kind} on ${key} still carries a logic tier`);
@@ -115,8 +114,11 @@ for (let i = 0; i < DATE_COUNT; i++) {
   if (fed > CLUE_CAP) fail(`clue-fed count ${fed} over the cap on ${key}`);
   if (room.steps.every((st) => KINDS[st.kind].fed === 'self')) fail(`room on ${key} has no lock that needs exploring`);
   fedHist[fed] = (fedHist[fed] ?? 0) + 1;
+  const fedLines = room.steps.filter((st) => KINDS[st.kind].fed === 'clue').reduce((n, st) => n + st.stmts.length, 0);
+  const shownLines = ['clue1', 'clue2', 'clue3'].reduce((n, id) => n + propLines(room, id, theme).length, 0);
+  if (shownLines !== fedLines) fail(`clue props on ${key} show ${shownLines} lines for ${fedLines} clue-fed statements`);
   for (const id of ['clue1', 'clue2', 'clue3']) {
-    if (propLines(room, id, theme).length !== fed) fail(`clue prop ${id} on ${key} shows ${propLines(room, id, theme).length} lines for ${fed} clue-fed locks`);
+    if (propLines(room, id, theme).length > fed) fail(`clue prop ${id} on ${key} shows more lines than clue-fed locks`);
     const text = propText(room, id, room.theme);
     longestProp = Math.max(longestProp, text.length);
     if (text.length > 190) fail(`clue card too long (${text.length}) for ${id} on ${key} in ${room.theme}`);
@@ -175,36 +177,55 @@ console.log(`per-theme weights: high-weight kinds reach >= 15% of each theme's r
   console.log(`no number lock anywhere; generation succeeds for 365 dates x ${ALL_THEMES.length} themes (${yearRooms} rooms)`);
 }
 {
-  const ORD = ['first', 'second', 'third'];
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const codes = new Set();
+  const SUMS = [
+    ['dbl', /^double (\d+)$/, (a) => a * 2],
+    ['half', /^half of (\d+)$/, (a) => a / 2],
+    ['add', /^(\d+) plus (\d+)$/, (a, b) => a + b],
+    ['sub', /^(\d+) minus (\d+)$/, (a, b) => (a > b ? a - b : NaN)],
+    ['mul', /^(\d+) times (\d+)$/, (a, b) => a * b],
+  ];
+  const forms = {};
+  const digits = {};
+  const props = {};
   let rooms = 0;
-  for (let i = 0; i < DATE_COUNT; i++) {
-    const { key, day } = dateAt(i);
-    const room = generateRoom(key, difficultyFor(day), ALL_THEMES, { kinds: ['deduce', 'scramble', 'pipes'] });
-    const step = room.steps.find((s) => s.kind === 'deduce');
-    if (!step) fail(`forced code lock draw has no code lock on ${key}`);
-    const th = THEMES[room.theme];
-    const sols = KINDS.deduce.solutions(step);
-    if (sols.length !== 1 || sols[0].join() !== step.code.join()) fail(`code lock on ${key} is not unique`);
-    for (let j = 0; j < 3; j++) if (KINDS.deduce.solutions(step, j).length !== 10) fail(`code lock statement ${j} on ${key} does not pin exactly one digit`);
-    if (!KINDS.deduce.isAnswer(step, step.code) || KINDS.deduce.isAnswer(step, step.code.map((d, j) => (j === 0 ? (d + 1) % 10 : d)))) fail(`code lock isAnswer wrong on ${key}`);
-    const read = [null, null, null];
-    for (const id of ['clue1', 'clue2', 'clue3']) {
-      const lines = propLines(room, id, th);
-      if (lines.length !== 1) fail(`clue prop ${id} on ${key} should show exactly one digit, got ${lines.length} lines`);
-      const m = lines[0].match(new RegExp(`^The (first|second|third) ${esc(th.lex.digit)} is (\\d)\\.$`));
-      if (!m) fail(`clue prop ${id} on ${key} is not a plain digit reading: ${lines[0]}`);
-      const p = ORD.indexOf(m[1]);
-      if (read[p] !== null) fail(`two clue props on ${key} name the ${m[1]} digit`);
-      read[p] = Number(m[2]);
+  for (const t of ALL_THEMES) {
+    const th = THEMES[t];
+    for (let i = 0; i < 365; i++) {
+      const { key, day } = dateAt(i);
+      const room = generateRoom(key, difficultyFor(day), [t], { kinds: ['deduce', 'scramble', 'pipes'] });
+      const step = room.steps.find((s) => s.kind === 'deduce');
+      if (!step) fail(`forced code lock draw has no code lock on ${key} in ${t}`);
+      const d = step.code[0];
+      const sols = KINDS.deduce.solutions(step);
+      if (sols.length !== 1 || sols[0].join() !== String(d)) fail(`code lock on ${key} in ${t} is not unique`);
+      if (KINDS.deduce.stmtCount(step) !== 1 || KINDS.deduce.solutions(step, 0).length !== 10) fail(`code lock on ${key} in ${t} should rest on one necessary hint`);
+      if (!KINDS.deduce.isAnswer(step, [d])) fail(`code lock isAnswer rejects the digit on ${key}`);
+      for (let x = 0; x < 10; x++) if (x !== d && KINDS.deduce.isAnswer(step, [x])) fail(`code lock isAnswer accepts ${x} for ${d} on ${key}`);
+      if (KINDS.deduce.isAnswer(step, [d, d]) || KINDS.deduce.isAnswer(step, [])) fail(`code lock isAnswer accepts the wrong length on ${key}`);
+      const shown = ['clue1', 'clue2', 'clue3'].filter((id) => propLines(room, id, th).length);
+      if (shown.length !== 1) fail(`code lock on ${key} in ${t} shows its hint on ${shown.length} props`);
+      for (const id of ['clue1', 'clue2', 'clue3']) {
+        if (shown.includes(id)) continue;
+        if (!/nothing useful/.test(propText(room, id, th))) fail(`blank clue prop ${id} on ${key} in ${t} is not blank`);
+      }
+      const lines = propLines(room, shown[0], th);
+      if (lines.length !== 1) fail(`hint prop on ${key} shows ${lines.length} lines`);
+      const m = lines[0].match(new RegExp(`^The ${esc(th.lex.digit)} is (.+)\\.$`));
+      if (!m) fail(`code lock hint on ${key} in ${t} reads oddly: ${lines[0]}`);
+      const form = SUMS.find(([, re]) => re.test(m[1]));
+      if (!form) fail(`code lock hint on ${key} in ${t} is not a tiny sum: ${lines[0]}`);
+      const nums = m[1].match(form[1]).slice(1).map(Number);
+      if (nums.some((n) => n === 0) || form[2](...nums) !== d) fail(`code lock hint "${lines[0]}" on ${key} does not make ${d}`);
+      forms[form[0]] = (forms[form[0]] ?? 0) + 1;
+      digits[d] = (digits[d] ?? 0) + 1;
+      props[shown[0]] = (props[shown[0]] ?? 0) + 1;
+      rooms++;
     }
-    if (read.join() !== step.code.join()) fail(`clue props on ${key} read ${read.join()} but the code is ${step.code.join()}`);
-    codes.add(step.code.join(''));
-    rooms++;
   }
-  if (codes.size < 300) fail(`only ${codes.size} distinct codes in ${rooms} rooms`);
-  console.log(`code lock: ${rooms} forced rooms, each clue prop reads one digit that matches the code, ${codes.size} distinct codes`);
+  for (const [k] of SUMS) if (!forms[k]) fail(`code lock form ${k} never appears in a year`);
+  if (Object.keys(props).length !== 3) fail(`code lock hint never lands on some clue props: ${JSON.stringify(props)}`);
+  console.log(`code lock: ${rooms} forced rooms (365 dates x ${ALL_THEMES.length} themes), one hint on one prop, sum checked, unique; forms ${JSON.stringify(forms)}, digits ${JSON.stringify(digits)}, props ${JSON.stringify(props)}`);
 }
 
 
@@ -220,8 +241,9 @@ console.log(`per-theme weights: high-weight kinds reach >= 15% of each theme's r
     const hasClueSteps = room.steps.some((st) => KINDS[st.kind].fed === 'clue');
     for (const id of ['clue1', 'clue2', 'clue3']) {
       if (!propText(room, id, theme)) fail(`empty prop text ${id} on ${room.theme}`);
-      if (hasClueSteps !== propLines(room, id, theme).length > 0) fail(`clue prop ${id} lines do not match the room's clue-fed steps on ${room.theme}`);
+      if (!hasClueSteps && propLines(room, id, theme).length) fail(`clue prop ${id} has lines in a room with no clue-fed step on ${room.theme}`);
     }
+    if (hasClueSteps !== ['clue1', 'clue2', 'clue3'].some((id) => propLines(room, id, theme).length > 0)) fail(`clue prop lines do not match the room's clue-fed steps on ${room.theme}`);
     for (let stepIdx = 0; stepIdx <= 3; stepIdx++) {
       const found = new Set(['clue1', 'clue2', 'clue3'].slice(0, stepIdx));
       const notes = {};
@@ -453,7 +475,7 @@ deduceStep.stmts.pop();
 if (isSolvable(broken)) fail('isSolvable accepted a deduce step with a missing statement');
 const dup = structuredClone(base);
 const dd = dup.steps.find((s) => s.kind === 'deduce');
-dd.stmts[2] = { ...dd.stmts[0] };
+dd.stmts.push({ ...dd.stmts[0] });
 if (isSolvable(dup)) fail('isSolvable accepted a deduce step with a redundant statement');
 console.log('sub-rng, kind filter and isSolvable negative cases ok');
 
@@ -467,28 +489,31 @@ const fake = {
   theme: 'kitchen',
   difficulty: 1,
   steps: [dedA, nbKey, nbSelf],
-  clueMap: { clue1: [{ step: 0, stmt: 2 }], clue2: [{ step: 0, stmt: 0 }], clue3: [{ step: 0, stmt: 1 }] },
+  clueMap: { clue1: [], clue2: [{ step: 0, stmt: 0 }], clue3: [] },
 };
-for (const id of ['clue1', 'clue2', 'clue3']) {
-  const lines = propLines(fake, id, fakeTheme);
-  if (lines.length !== 1 || lines[0] !== renderStatement(dedA, fake.clueMap[id][0].stmt, fakeTheme)) fail(`clue prop ${id} should show one plain line: ${JSON.stringify(lines)}`);
-  if (!propText(fake, id, fakeTheme).includes(lines[0])) fail(`clue prop ${id} text misses its line`);
+{
+  const lines = propLines(fake, 'clue2', fakeTheme);
+  if (lines.length !== 1 || lines[0] !== renderStatement(dedA, 0, fakeTheme)) fail(`clue prop clue2 should show one plain line: ${JSON.stringify(lines)}`);
+  if (!propText(fake, 'clue2', fakeTheme).includes(lines[0])) fail('clue prop clue2 text misses its line');
+  for (const id of ['clue1', 'clue3']) if (propLines(fake, id, fakeTheme).length || !/nothing useful/.test(propText(fake, id, fakeTheme))) fail(`clue prop ${id} should be blank`);
 }
 const nbState = (over = {}) => ({ step: 0, found: new Set(), notes: {}, noteSeen: false, boardSeen: false, hasKey: false, ...over });
 let rows = notebookRows(fake, nbState(), fakeTheme);
 if (rows.map((r) => r.kind).join() !== 'deduce,key') fail('notebook rows should follow door order and skip self-contained locks');
 if (!rows[0].current || rows[1].current || new Set(rows.map((r) => r.color)).size !== 2) fail('notebook current flag or colours wrong');
 if (!rows.every((r) => r.slots.every((sl) => sl.text === '?' && !sl.found))) fail('notebook should start with ? slots');
-rows = notebookRows(fake, nbState({ notes: { 0: [2] }, noteSeen: true }), fakeTheme);
-if (rows[0].slots[2].text !== renderStatement(dedA, 2, fakeTheme) || rows[0].slots[0].text !== '?') fail('notebook row 0 slots wrong');
+if (rows[0].slots.length !== 1) fail('code lock row should have one slot');
+if (nextLine(fake, nbState()) !== 'Next: find the hint (0/1)') fail(`code lock strip line wrong: ${nextLine(fake, nbState())}`);
+rows = notebookRows(fake, nbState({ notes: { 0: [0] }, noteSeen: true }), fakeTheme);
+if (rows[0].slots[0].text !== renderStatement(dedA, 0, fakeTheme) || !rows[0].slots[0].found) fail('notebook row 0 slot wrong');
 if (rows[1].slots[0].text === '?' || !rows[1].slots[0].found) fail('key row should show the note once seen');
 const tgt = (over) => nextTarget(fake, nbState(over));
-if (tgt({}) !== 'clue1') fail(`nextTarget deduce should be clue1, got ${tgt({})}`);
-if (tgt({ found: new Set(['clue1']) }) !== 'clue2') fail('nextTarget should move to the next unfound clue');
-if (tgt({ found: new Set(['clue1', 'clue2', 'clue3']) }) !== 'door') fail('nextTarget should be door when all clues found');
+if (tgt({}) !== 'clue2') fail(`nextTarget deduce should be the prop with the hint, got ${tgt({})}`);
+if (tgt({ found: new Set(['clue1']) }) !== 'clue2') fail('nextTarget should skip blank clue props');
+if (tgt({ found: new Set(['clue2']) }) !== 'door') fail('nextTarget should be door once the hint is found');
 if (tgt({ step: 1 }) !== 'note' || tgt({ step: 1, noteSeen: true }) !== nbKey.hide || tgt({ step: 1, noteSeen: true, hasKey: true }) !== 'door') fail('nextTarget key chain wrong');
 if (tgt({ step: 2 }) !== 'door') fail('a self-contained lock should hint the door');
-const selfRoom = { ...fake, steps: [nbSelf, nbKey, dedA], clueMap: { clue1: [{ step: 2, stmt: 0 }], clue2: [{ step: 2, stmt: 1 }], clue3: [{ step: 2, stmt: 2 }] } };
+const selfRoom = { ...fake, steps: [nbSelf, nbKey, dedA], clueMap: { clue1: [{ step: 2, stmt: 0 }], clue2: [], clue3: [] } };
 if (nextTarget(selfRoom, nbState()) !== 'door') fail('a self-contained lock should hint the door');
 if (notebookRows(selfRoom, nbState(), fakeTheme).some((r) => r.kind === 'scramble')) fail('a self-contained lock should have no notebook row');
 const noClueRoom = { ...fake, steps: [nbSelf, nbKey, nbSelf], clueMap: { clue1: [], clue2: [], clue3: [] } };

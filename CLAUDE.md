@@ -37,7 +37,7 @@ Run all three test commands before saying a change is done. If a change alters r
 
 ## How puzzles work (short version)
 
-- Each room has three locks drawn from the kinds in `src/puzzles/kinds/`. Current kinds: deduce (a plain code, one digit per clue prop), key (always the plain hint), trivia, odd one out, word scramble, pipes. The number, sort, lantern, dial, wire and switch locks were removed on purpose, so do not bring them back. There are two difficulty levels (easy Monday to Wednesday, medium Thursday to Sunday). Banks keep a tier 2 that is not drawn right now.
+- Each room has three locks drawn from the kinds in `src/puzzles/kinds/`. Current kinds: deduce (a one-digit code from one clue that is a tiny sum, on one clue prop), key (always the plain hint), trivia, odd one out, word scramble, pipes. The number, sort, lantern, dial, wire and switch locks were removed on purpose, so do not bring them back. There are two difficulty levels (easy Monday to Wednesday, medium Thursday to Sunday). Banks keep a tier 2 that is not drawn right now.
 - A lock is "fed" by a clue prop, by the note, or by nothing (`fed: 'clue' | 'note' | 'self'`). Only one note-fed lock fits in a room, and every room needs at least one lock that is not self-contained. A room has at most one clue-fed lock, so a clue prop never mixes two kinds of statement.
 - Rooms come only from the date and must be identical on every device. Use the seeded helpers in `src/core/seed.js`. Never use `Math.random`, `Date.now` or an inconsistent `sort` comparator in anything that builds a room.
 - Statement-based locks must have exactly one answer and every statement must be necessary. The checks prove this by brute force, so keep them passing rather than loosening them.

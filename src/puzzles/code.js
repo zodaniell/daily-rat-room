@@ -1,4 +1,4 @@
-import { state, isSolved, currentStep, currentStepData } from '../game/state.js';
+import { state, isSolved, currentStep, currentStepData, CHOICE_PENALTY } from '../game/state.js';
 import { KINDS } from './kinds/index.js';
 import { renderPadNotes } from '../ui/hud.js';
 import { ensureAudio, sfx } from '../audio/sfx.js';
@@ -54,15 +54,15 @@ export function padKey(k) {
   } else if (k === 'go') {
     submitCode();
     return;
-  } else if (state.entered.length < 3) {
-    state.entered.push(Number(k));
+  } else {
+    state.entered = [Number(k)];
     sfx.click();
   }
   renderPad();
 }
 function submitCode() {
-  if (state.entered.length < 3) {
-    toast('Three digits, please!');
+  if (!state.entered.length) {
+    toast('Pick a digit first!');
     return;
   }
   if (KINDS.deduce.isAnswer(currentStepData(), state.entered)) {
@@ -71,6 +71,8 @@ function submitCode() {
   } else {
     sfx.buzz();
     emote('fail');
+    state.elapsed += CHOICE_PENALTY;
+    toast(`Not that one. +${CHOICE_PENALTY}s`);
     const pad = $('pad');
     pad.classList.remove('shake');
     void pad.offsetWidth;
@@ -78,6 +80,7 @@ function submitCode() {
     setTimeout(() => {
       state.entered = [];
       renderPad();
+      pad.classList.remove('shake');
     }, 450);
   }
 }

@@ -59,10 +59,12 @@ export function isSolvable(room) {
     }
   }
   const seen = new Set();
+  let placed = 0;
   for (const id of CLUE_IDS) {
     const entries = room.clueMap?.[id];
-    if (!entries || entries.length !== fedSteps.length) return false;
-    if (new Set(entries.map((e) => e.step)).size !== fedSteps.length) return false;
+    if (!entries || entries.length > fedSteps.length) return false;
+    placed += entries.length;
+    if (new Set(entries.map((e) => e.step)).size !== entries.length) return false;
     for (const e of entries) {
       const step = room.steps[e.step];
       if (!step || KINDS[step.kind].fed !== 'clue' || !Number.isInteger(e.stmt) || e.stmt < 0 || e.stmt >= step.stmts.length) return false;
@@ -72,7 +74,7 @@ export function isSolvable(room) {
     if (!text || text.length > PROP_MAX) return false;
   }
   const expected = fedSteps.reduce((n, [s]) => n + s.stmts.length, 0);
-  return seen.size === expected;
+  return seen.size === expected && placed === expected;
 }
 
 function weightedDraw(pool, weightOf, rand, n) {
@@ -116,8 +118,8 @@ export function generateRoom(key, difficulty, readyIds = THEME_KEYS, opts = {}) 
     const clueMap = { clue1: [], clue2: [], clue3: [] };
     steps.forEach((step, i) => {
       if (KINDS[step.kind].fed !== 'clue') return;
-      const perm = shuffle(CLUE_IDS.map((_, j) => j), subRng(key, attempt, `clues${i}`));
-      CLUE_IDS.forEach((id, j) => clueMap[id].push({ step: i, stmt: perm[j] }));
+      const props = shuffle(CLUE_IDS.slice(), subRng(key, attempt, `clues${i}`));
+      step.stmts.forEach((_, j) => clueMap[props[j]].push({ step: i, stmt: j }));
     });
     const room = { v: 2, theme, difficulty, special: opts.special ?? null, steps, clueMap, order: kinds };
     if (isSolvable(room)) return room;
